@@ -750,7 +750,7 @@
       "screenshot or capture",
       "npm run verify exits 0"
     ],
-    "passes": true
+    "passes": false
   },
   {
     "id": "g3.template-variants",
@@ -761,7 +761,7 @@
       "screenshot or capture",
       "npm run verify exits 0"
     ],
-    "passes": true
+    "passes": false
   },
   {
     "id": "g3.graph-skeleton",
@@ -772,7 +772,7 @@
       "screenshot or capture",
       "npm run verify exits 0"
     ],
-    "passes": true
+    "passes": false
   },
   {
     "id": "g3.ship-merchant",
