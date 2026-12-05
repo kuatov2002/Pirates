@@ -32,6 +32,20 @@ describe("[Такелаж] yards come down", () => {
     expect(w.cargo.every((c) => c.state === "gone")).toBe(true); // the slung crates came down with it
   });
 
+  it("a foe near the end of a sagging yard reads its shadow and gets clear; one in the middle does not", () => {
+    const w = createWorld(1, "deckhand,cook"), p = w.player;
+    w.foes[0]!.x = 206; w.foes[1]!.x = 244;
+    for (const f of w.foes) f.brain.cooldown = 9999;
+    run(w, 2);
+    p.x = 244; p.y = yardY; p.vy = 0; p.onGround = true; // up on the yard: the foes wait under him
+    run(w, 30);
+    const hp = w.foes.map((f) => f.hp);
+    w.yards[0]!.state = "cut"; w.yards[0]!.t = 0;
+    run(w, YARD.warn + 40);
+    expect(w.foes[0]!.hp).toBe(hp[0]);
+    expect(w.foes[1]!.hp).toBeLessThan(hp[1]!);
+  });
+
   it("a pistol ball crossing the halyard parts it", () => {
     const w = createWorld(1, "deckhand"), p = w.player;
     w.foes[0]!.brain.passive = true; w.foes[0]!.x = 300; p.x = 60; p.facing = 1;

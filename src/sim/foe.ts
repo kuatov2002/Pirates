@@ -154,6 +154,9 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
       else if (dist > AI.idealDist[1]) want = Math.sign(dx);
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
+      // a yard coming down: once its shadow has had time to register, get out from under it by the nearer end
+      const falling = w.yards.find((yd) => ((yd.state === "cut" && yd.t >= YARD.foeReact) || yd.state === "falling") && f.x > yd.x0 - 8 && f.x < yd.x1 + 8 && f.y > yd.y);
+      if (falling) want = f.x - falling.x0 < falling.x1 - f.x ? -1.25 : 1.25;
       // a hero up on a low deck is no refuge: hop up onto it; a hero on the deck below: drop through to him
       const rise = f.y - p.y, under = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && f.x >= q.x0 + 4 && f.x <= q.x1 - 4);
       // a musket keeps its distance and its footing; gun crew stay with the gun and turn it on a hero above

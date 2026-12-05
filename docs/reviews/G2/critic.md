@@ -34,3 +34,11 @@ Major: kitchen trio unwinnable (expert 2%): 175 puddle bites, 23 spike, 20 kettl
 Major: the gust tell still draws the red point and plays the danger sound. Fix: wind-coloured pulse, no danger sound.
 Major: overboard rare in normal fights (1/60 newbie vs witch). Target >= 10% of newbie witch fights.
 Minor: whirl's later hits not booked (23 overlaps in 60 monk fights); gun top is a safe spot and a 0-HP gunner below can't be finished; kettle shadow hidden under the hero's feet; bot runs into its own cut cargo and never leaves puddles.
+
+# G2 feel review, pass 4
+
+Verdict: FAIL. Responsiveness 4, Readability 4, Weight 4, Parry 4, Cause-and-effect 3, Want-another-run 4. No blocker.
+Closed: blob spacing (closest-two median 26.0 px, 0% frames under 22); kitchen trio (expert 63%, skilled 30%); D033 lone cook accepted (a back-step from frame 20-54 of the kettle always clears it; shadow visible from release); gust no red, no danger sound; overboard 17/60 newbie witch fights; whirl booking (2 within 24 f, 0 within 12 f in the monk trio); raised decks: 12/13 types reach a still hero in 1.6-9.9 s; hop 14 f with sound and dust; bell swing 2.
+Major M1: cross-deck musket shot draws flash and tracer at musket height (y~195) while the ball flies at y=174 and hits the chest (musket-up f94-f99). Fix: send the ball's real y in the shot event, draw from muzzle to aim, or climb the ball from the muzzle.
+Major M2: chainshot gunner can't hit a hero on a raised deck (0 hits from 181 shots); roundshot under, chainshot over; on the main deck x<198 untouchable (roundshot dies after 200 px). Fix: aim the barrel at the hero's deck height; when no shot can reach, leave the gun for the rammer; stalemate test.
+Minor: bot answer timing (kettle answered at windup though aim locks at release; whirl back-off ends at first impact + 6; hazard check skipped while a plan is queued: 50 damage from own cut crates). Monk only tolls in a group (8 tolls, 0 swings in 900 f). The yard is a refuge from 11/13 types. Marine trio 7 threats within 24 f (maybe grenade landing vs blast). Shadow end ticks share the hero rim colour.

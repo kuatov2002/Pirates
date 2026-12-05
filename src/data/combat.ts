@@ -103,6 +103,7 @@ export const YARD = {
   damageFoe: 40,
   postureFoe: 80,
   pinReach: 10, // a blade or ball this close to the halyard line parts it
+  foeReact: 12, // frames before a foe under a sagging yard reads its shadow and runs for the nearer end
 } as const;
 
 export const HOP = {
