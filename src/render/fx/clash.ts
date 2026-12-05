@@ -19,7 +19,9 @@ export function create(o: Record<string, unknown>) {
   let t = 0;
   return {
     update(dt: number) { t += dt; ps.update(dt); lights.update(dt); },
-    draw(p: { ring(x: number, y: number, r: number, w: number, c: number, a?: number): void }) {
+    draw(p: { ring(x: number, y: number, r: number, w: number, c: number, a?: number): void; line(x0: number, y0: number, x1: number, y1: number, c: number, a?: number): void }) {
+      // the finisher draws one clean slice through the body for its first frames
+      if (o.slice && t < 0.08) { p.line(-34, -h + 3, 34, -h - 3, pal[6]); p.line(-30, -h + 4, 30, -h - 2, pal[4]); }
       if (t < 0.12) sparkle(p, 0, -h, (t < 0.04 ? 9 : 9 - (t - 0.04) * 75) * big, pal[5], pal[6], 0.35);
       if (t > 0.02 && t < 0.26) {
         const u = (t - 0.02) / 0.24;

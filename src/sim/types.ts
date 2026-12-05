@@ -68,6 +68,7 @@ export interface FoeBrain {
   riposte: boolean;
   thinkIn: number;
   passive: boolean; // a practice dummy: never attacks or guards on its own
+  taken: number; // hits taken in the current stagger-free punish; the guard comes back after AI.punishHits
 }
 
 export interface Player extends Fighter, PlayerExtra {}

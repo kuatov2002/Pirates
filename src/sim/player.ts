@@ -180,7 +180,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (!(held & A.jump)) p.jumpHeld = false;
   if (p.flash > 0) p.flash--;
-  if (p.freeze > 0) { p.freeze--; return; } // hitstop: input is sampled above, nothing else advances
+  if (p.freeze > 0) return; // hitstop: input is sampled above, nothing else advances (world.step counts it down)
 
   p.stateT++;
   if (p.invuln > 0) p.invuln--;

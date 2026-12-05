@@ -12,7 +12,7 @@ export function createDuelist(id: number, x: number, y: number): Foe {
     id, kind: "duelist", x, y, vx: 0, vy: 0, w: 14, h: 40, onGround: true, dropThrough: 0, facing: -1,
     hp: HEALTH.duelist, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0 },
   };
 }
 
@@ -34,7 +34,7 @@ function choose(w: World, dist: number): DuelistAttackId {
 
 export function stepDuelist(w: World, f: Foe): void {
   if (f.flash > 0) f.flash--; // the white flash counts real frames, so it never outlasts a short freeze by much
-  if (f.freeze > 0) { f.freeze--; return; }
+  if (f.freeze > 0) return; // world.step counts hitstop down after every actor has stepped
   f.stateT++;
   const b = f.brain, p = w.player;
   if (b.cooldown > 0) b.cooldown--;
@@ -43,6 +43,7 @@ export function stepDuelist(w: World, f: Foe): void {
     regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax);
   }
   const ends = f.stateLen > 0 && f.stateT >= f.stateLen;
+  if (f.state === "move" || f.state === "attack") b.taken = 0;
   const dx = p.x - f.x, dist = Math.abs(dx), playerAlive = p.state !== "dead" && w.phase === "fight";
   const sameLevel = Math.abs(p.y - f.y) < 20;
 
@@ -105,6 +106,7 @@ export function stepDuelist(w: World, f: Foe): void {
       break;
     case "dead":
       f.vx = approach(f.vx, 0, 0.1);
+      if (f.stateT === 20) w.events.push({ t: "land", x: f.x, y: f.y, speed: 6 }); // the body hits the deck
       break;
   }
   integrate(w, f, FEEL.gravityDown);

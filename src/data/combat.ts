@@ -7,7 +7,7 @@ export const PARRY = {
   stanceFrames: 16, // the deflect pose holds this long even if the button is released
   perfectHitstop: 9,
   blockHitstop: 4,
-  perfectPostureToAttacker: 24,
+  perfectPostureToAttacker: 18,
   perfectPostureCost: 3, // a deflect still nudges the defender's own posture
   perfectTrauma: 0.38,
   blockTrauma: 0.2,

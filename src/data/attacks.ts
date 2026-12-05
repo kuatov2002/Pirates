@@ -23,7 +23,7 @@ const a = (d: AttackDef) => d;
 export const PLAYER_ATTACKS = {
   light1: a({ id: "light1", startup: 6, active: 3, recovery: 12, reach: [4, 30], height: [-38, -8], damage: 10, posture: 8, blockPosture: 10, knockback: 1.4, hitstop: 4, trauma: 0.22, parryable: true, step: 0.7, heavy: false }),
   light2: a({ id: "light2", startup: 5, active: 3, recovery: 12, reach: [4, 30], height: [-40, -6], damage: 10, posture: 8, blockPosture: 10, knockback: 1.4, hitstop: 4, trauma: 0.22, parryable: true, step: 0.7, heavy: false }),
-  light3: a({ id: "light3", startup: 7, active: 3, recovery: 16, reach: [4, 34], height: [-44, -4], damage: 14, posture: 12, blockPosture: 16, knockback: 3.2, hitstop: 6, trauma: 0.34, parryable: true, step: 1.1, heavy: false }),
+  light3: a({ id: "light3", startup: 7, active: 3, recovery: 14, reach: [4, 34], height: [-44, -4], damage: 14, posture: 12, blockPosture: 16, knockback: 3.2, hitstop: 4, trauma: 0.34, parryable: true, step: 1.1, heavy: false }),
   heavy: a({ id: "heavy", startup: 16, active: 4, recovery: 20, reach: [2, 36], height: [-52, 0], damage: 24, posture: 26, blockPosture: 34, knockback: 4.5, hitstop: 8, trauma: 0.5, parryable: true, step: 0.5, heavy: true }),
   finisher: a({ id: "finisher", startup: 8, active: 3, recovery: 26, reach: [0, 30], height: [-48, 0], damage: 999, posture: 0, blockPosture: 0, knockback: 2, hitstop: 14, trauma: 0.75, parryable: false, step: 0.4, heavy: true }),
 } as const;

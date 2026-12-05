@@ -11,7 +11,7 @@ export const costume = {
     pants: ["#ba864a", "#8c5c34", "#5e3a24", "#3a2218"],
     boots: ["#8c5c34", "#5e3a24", "#3a2218", "#140f1c"],
     hair: ["#8c5c34", "#5e3a24", "#3a2218", "#3a2218"],
-    hat: ["#ff5a32", "#d23c3c", "#8e2434", "#4a1426"],
+    hat: ["#d23c3c", "#d23c3c", "#8e2434", "#4a1426"], // danger orange stays reserved for threats
     sash: ["#d23c3c", "#8e2434", "#8e2434", "#4a1426"],
     gold: ["#fff6c0", "#f8d24a", "#c89428", "#6c4c14"],
   },

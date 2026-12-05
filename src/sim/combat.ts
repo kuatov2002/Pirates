@@ -1,6 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS, DUELIST_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH } from "../data/combat.ts";
 import { addPosture, setState } from "./body.ts";
+import { DUELIST_AI } from "../data/enemies.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
 
 export function attackDef(f: Fighter): AttackDef {
@@ -102,6 +103,9 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   p.swingHit = true;
   const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
   if (p.state === "finisher") return finish(w, p, foe, at, dir);
+  // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
+  const recovers = (foe.state === "hurt" || foe.state === "pulled") && foe.brain.taken >= DUELIST_AI.punishHits && !foe.brain.passive;
+  if (recovers) { setState(foe, "guard", DUELIST_AI.guardFrames); foe.facing = p.x >= foe.x ? 1 : -1; }
   const guarding = (foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p);
   if (guarding) {
     foe.brain.blocksInRow++;
@@ -135,6 +139,7 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   foe.vx = push;
   freeze(foe, stop);
   foe.brain.blocksInRow = 0;
+  foe.brain.taken++;
   w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "duelist", damage });
   const broken = addPosture(foe, posture, POSTURE.enemyMax);
   if (foe.state === "stagger") return; // already open: hits land but the window does not close
@@ -151,7 +156,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
   foe.hp = 0;
   foe.flash = HURT.flashFrames * 2;
   setState(foe, "dead");
-  foe.vx = dir * 1.2;
+  foe.vx = dir * 2.8; // the body is thrown clear of the hero so its fall stays visible
   freeze(p, PLAYER_ATTACKS.finisher.hitstop);
   freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
   w.slowmoDelay = PLAYER_ATTACKS.finisher.hitstop; // freeze first, then the slow-motion fall

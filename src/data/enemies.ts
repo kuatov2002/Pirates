@@ -14,4 +14,5 @@ export const DUELIST_AI = {
   guardFrames: 34,
   dodgeMinDist: 50,
   dodgeShotChance: 0.4,
+  punishHits: 2, // a parried duellist eats this many hits, then the next one meets his guard
 } as const;

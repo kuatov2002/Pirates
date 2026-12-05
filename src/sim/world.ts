@@ -1,6 +1,7 @@
 import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { ARENA } from "../data/arena.ts";
+import { FEEL } from "../data/feel.ts";
 import { DEATH, FINISH } from "../data/combat.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createDuelist, stepDuelist } from "./duelist.ts";
@@ -77,9 +78,12 @@ export function step(w: World, held: number): void {
     stepPlayerInputOnly(w, held, pressed);
     return;
   }
+  const frozen = [w.player, ...w.foes].filter((f) => f.freeze > 0);
   stepPlayer(w, w.player, held, pressed);
   for (const f of w.foes) stepDuelist(w, f);
   stepBullets(w);
+  // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames
+  for (const f of frozen) if (f.freeze > 0) f.freeze--;
   separate(w);
   if (w.phase === "fight" && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) {
     w.phase = "won";
@@ -91,7 +95,7 @@ export function step(w: World, held: number): void {
 function stepPlayerInputOnly(w: World, held: number, pressed: number): void {
   const p = w.player;
   const bits = [A.parry, A.light, A.heavy, A.shoot, A.hook];
-  for (const b of bits) if (pressed & b) { p.bufferAction = b; p.bufferLeft = 7; break; }
-  if (pressed & A.jump) p.jumpBuffer = 7;
+  for (const b of bits) if (pressed & b) { p.bufferAction = b; p.bufferLeft = FEEL.actionBufferFrames; break; }
+  if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (!(held & A.jump)) p.jumpHeld = false;
 }

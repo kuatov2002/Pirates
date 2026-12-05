@@ -22,13 +22,15 @@ export const costume = {
 const W = { weapon: "rapier" };
 const EN_GARDE = { crouch: 4, ...W, fx: 14, fy: -26, sa: -0.22, bx: -7, by: -33, ffx: 9, fbx: -8 };
 
-const S_WIND = { ...EN_GARDE, crouch: 3, lean: -4, fx: -6, fy: -37, sa: -2.55, bx: 8, by: -27, armsFront: true, ffx: 8, fbx: -8 };
-const S_HOLD = { ...S_WIND, crouch: 4, lean: -5, fy: -38, sa: -2.65 };
+// the slash cocks low and back over the shoulder, blade near horizontal behind him
+const S_WIND = { ...EN_GARDE, crouch: 4, lean: -4, fx: -7, fy: -33, sa: -2.95, bx: 8, by: -27, armsFront: true, ffx: 8, fbx: -8 };
+const S_HOLD = { ...S_WIND, crouch: 5, lean: -5, fy: -32, sa: -3.0 };
 const S_CUT = { ...EN_GARDE, crouch: 5, lean: 5, fx: 21, fy: -24, sa: 0.3, bx: -9, by: -30, ffx: 13, fbx: -10, toeB: true };
 const S_FOL = { ...S_CUT, fx: 16, fy: -15, sa: 0.95, crouch: 6 };
 
-const O_RISE = { ...EN_GARDE, two: true, crouch: 0, lean: -3, fx: 2, fy: -44, sa: -1.8, ffx: 8, fbx: -8 };
-const O_PEAK = { ...EN_GARDE, two: true, crouch: -1, lean: -5, fx: -4, fy: -47, sa: -2.75, ffx: 9, fbx: -8, toeF: true, toeB: true };
+// the overhead goes tall: both hands above the hat, rapier straight up, up on the toes. Nothing like the slash.
+const O_RISE = { ...EN_GARDE, two: true, crouch: -1, lean: -2, fx: 3, fy: -47, sa: -1.62, ffx: 6, fbx: -6, toeF: true };
+const O_PEAK = { ...EN_GARDE, two: true, crouch: -2, lean: -3, fx: 2, fy: -49, sa: -1.5, ffx: 6, fbx: -6, toeF: true, toeB: true };
 const O_CUT = { ...EN_GARDE, two: true, crouch: 8, lean: 7, fx: 18, fy: -14, sa: 1.0, ffx: 13, fbx: -12, toeB: true };
 const O_FOL = { ...O_CUT, crouch: 9, fy: -10, sa: 1.15 };
 
@@ -44,6 +46,8 @@ export const anims = {
   slash: [[8, S_WIND], [DA.slash.startup - 8, S_HOLD], [DA.slash.active, S_CUT], [DA.slash.recovery - 5, S_FOL], [5, { ...EN_GARDE, crouch: 5 }]],
   overhead: [[8, O_RISE], [DA.overhead.startup - 8, O_PEAK], [DA.overhead.active, O_CUT], [DA.overhead.recovery - 6, O_FOL], [6, { ...EN_GARDE, crouch: 6 }]],
   thrust: [[DA.thrust.startup, T_PULL], [DA.thrust.active, T_LUNGE], [DA.thrust.recovery - 8, { ...T_LUNGE, crouch: 9, fx: 25 }], [8, { ...EN_GARDE, crouch: 6 }]],
+  // the blades locked: shown through the freeze of a perfect parry, rapier angled up across the hero's raised cutlass
+  clash: [[9, { ...EN_GARDE, crouch: 4, lean: 3, fx: 9, fy: -31, sa: -0.5, bx: -8, by: -31, ffx: 11, fbx: -9 }]],
   guard: [[10, { ...EN_GARDE, crouch: 5, lean: -1, fx: 13, fy: -33, sa: -1.3 }]],
   guardhit: [[8, { ...EN_GARDE, crouch: 6, lean: -4, fx: 10, fy: -32, sa: -1.5, fbx: -10 }]],
   parried: [[6, { ...EN_GARDE, crouch: 2, lean: -7, fx: -2, fy: -38, sa: -2.4, bx: -9, by: -30, ffx: 6, fbx: -11 }], [18, { ...EN_GARDE, crouch: 5, lean: -4, fx: 4, fy: -30, sa: -1.9, bx: -8, by: -28, fbx: -11 }]],

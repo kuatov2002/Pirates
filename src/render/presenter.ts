@@ -28,6 +28,7 @@ export class Presenter {
   private trauma = 0;
   private kick = { x: 0, y: 0 };
   private whiteout = 0;
+  private whiteColor: string = C.gold3; // gold for your triumphs, red for your wounds
   private inkout = 0; // impact frames: the scene goes to ink and the fighters to white for two frames
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
@@ -63,7 +64,7 @@ export class Presenter {
           if (e.speed > 5.5) this.shake(0.12);
           break;
         case "strike": {
-          const heavy = e.heavy, kind = e.kind === "duelist" ? (e.attack === "thrust" ? "thrust" : e.attack === "overhead" ? "heavy" : "foe") : e.attack === "heavy" ? "heavy" : e.attack === "light2" ? "rising" : "light";
+          const heavy = e.heavy, kind = e.kind === "duelist" ? (e.attack === "thrust" ? "thrust" : e.attack === "overhead" ? "heavy" : "foe") : e.attack === "heavy" ? "heavy" : e.attack === "light2" ? "rising" : e.attack === "light3" ? "sweep" : "light";
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
           if (e.attack !== "finisher" && !stopped) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
@@ -81,11 +82,11 @@ export class Presenter {
           this.vfx.hit(e.x, e.y, feet(fy), e.dir, e.heavy, onPlayer);
           this.snd(onPlayer ? "hurt" : e.heavy ? "hitHeavy" : "hit", e.x);
           this.shake(onPlayer ? 0.55 : e.heavy ? 0.42 : 0.24, e.dir);
-          if (onPlayer) this.whiteout = Math.max(this.whiteout, 2);
+          if (onPlayer) { this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; }
           break;
         }
         case "block":
-          this.vfx.block(e.x, e.y, e.target === "player" ? w.player.y : e.y + 24, e.dir);
+          this.vfx.block(e.x, e.y, e.target === "player" ? w.player.y : e.y + 24);
           this.snd("block", e.x, e.heavy ? 1.3 : 1);
           this.shake(e.heavy ? 0.3 : 0.18, e.dir);
           break;
@@ -94,6 +95,7 @@ export class Presenter {
           this.snd("parry", e.x);
           this.shake(0.38, e.dir);
           this.whiteout = Math.max(this.whiteout, 2);
+          this.whiteColor = C.gold3;
           break;
         case "parryPress": this.snd("parryPress", e.x); break;
         case "swing": this.snd("windup", e.x, e.heavy ? 1 : 0.6); break;
@@ -163,6 +165,11 @@ export class Presenter {
     switch (f.state) {
       case "attack": return [f.attack, f.stateT];
       case "pulled": return ["hurt", f.stateT];
+      // through the clash freeze the parried swing holds its strike frame, so the blades visibly meet
+      case "parried": {
+        const d = DUELIST_ATTACKS[f.attack as keyof typeof DUELIST_ATTACKS];
+        return f.stateT === 0 && d ? ["clash", 0] : ["parried", f.stateT];
+      }
       case "hurt": return [f.stateLen >= HURT.heavyHitstun ? "hurtheavy" : "hurt", f.stateT];
       case "dead": return ["death", f.stateT];
       case "move": return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
@@ -237,7 +244,7 @@ export class Presenter {
     }
     if (this.whiteout > 0 && s.flash > 0) {
       ctx.globalAlpha = Math.min(1, 0.35 * s.flash * this.whiteout / 2);
-      ctx.fillStyle = C.gold3;
+      ctx.fillStyle = this.whiteColor;
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
@@ -246,6 +253,18 @@ export class Presenter {
   /** In-world cues on the foe: the stagger mark when its guard is broken (the windup glint is an effect). */
   private drawTelegraph(ctx: CanvasRenderingContext2D, w: World, f: Foe, at: { x: number; y: number }) {
     if (f.state === "stagger") this.drawOpen(ctx, w, at);
+    const d = DUELIST_ATTACKS[f.attack as keyof typeof DUELIST_ATTACKS];
+    // an unparryable windup keeps a hot point on the drawn-back hand until the blade goes live
+    if (f.state === "attack" && d && !d.parryable && f.stateT < d.startup) {
+      const x = at.x - f.facing * 4, y = at.y - 24, r = f.stateT % 8 < 4 ? 2 : 1;
+      ctx.fillStyle = C.red1;
+      ctx.fillRect(x - r - 1, y, r * 2 + 3, 1);
+      ctx.fillRect(x, y - r - 1, 1, r * 2 + 3);
+      ctx.fillStyle = C.danger;
+      ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.fillStyle = C.gold3;
+      ctx.fillRect(x, y, 1, 1);
+    }
   }
 
   /** A broken guard shows a pulsing gold mark on the chest: strike now. */
@@ -279,10 +298,11 @@ export class Presenter {
   private drawPostureBar(ctx: CanvasRenderingContext2D, f: Fighter, at: { x: number; y: number }, max: number, hp: number) {
     if (f.state === "dead" || (f.posture < 1 && hp < 0)) return;
     if (hp >= 0 && f.posture < 1 && hp >= 1) return;
-    const half = 12, y = at.y - f.h - 10, k = Math.min(1, f.posture / max), n = Math.round(half * k);
+    // foes carry posture over the head, the hero under the feet: two bars never merge at duelling distance
+    const half = 12, y = f.kind === "player" ? at.y + 3 : at.y - f.h - 10, k = Math.min(1, f.posture / max), n = Math.round(half * k);
     ctx.fillStyle = C.steel0;
     ctx.fillRect(at.x - half, y, half * 2 + 1, 2);
-    ctx.fillStyle = k > 0.75 ? C.danger : C.gold2;
+    ctx.fillStyle = k > 0.75 ? C.gold3 : C.gold2;
     ctx.fillRect(at.x - n, y, n * 2 + 1, 2);
     if (hp >= 0) {
       ctx.fillStyle = C.red0;
@@ -299,7 +319,7 @@ export class Presenter {
       for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
       ctx.fillStyle = full ? C.red2 : C.red0;
       for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
-      if (full) { ctx.fillStyle = C.danger; ctx.fillRect(x - 1, y - 2, 1, 2); }
+      if (full) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y - 2, 1, 1); }
     }
     // the flintlock: bright when loaded, dull when it needs a reload
     const x = 10 + HEALTH.player * 10 + 4, y = 7;

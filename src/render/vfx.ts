@@ -1,11 +1,10 @@
 // pixelfx effects recoloured to the game palette, spawned from sim events and composited in two passes per layer:
-// colour over the scene, then light added with "lighter". Effect timing runs on sim frames, so hitstop and slow-mo
-// freeze the sparks too.
+// colour over the scene, then light added with "lighter". Effects advance on sim steps; during hitstop the presenter
+// runs them at half speed so the clash still moves while the bodies hold.
 import { createFrame, createFx, Particles, Rng, P, type Frame, type FxInstance, type FxModule } from "pixelfx";
 import * as slash from "pixelfx/fx/melee/sword-slash";
 import * as thrust from "pixelfx/fx/melee/thrust";
 import * as hitSpark from "pixelfx/fx/impacts/hit-spark";
-import * as crit from "pixelfx/fx/impacts/crit-hit";
 import * as bulletImpact from "pixelfx/fx/impacts/bullet-impact";
 import * as muzzle from "pixelfx/fx/projectiles/muzzle-pistol";
 import { W, H } from "./screen.ts";
@@ -38,7 +37,7 @@ const dust: FxModule & { create(o: Record<string, unknown>): { update(dt: number
   },
 };
 
-interface Live { fx: FxInstance; layer: "back" | "front" }
+interface Live { fx: FxInstance; layer: "back" | "front"; speed: number }
 
 export class Vfx {
   private live: Live[] = [];
@@ -55,13 +54,13 @@ export class Vfx {
     this.img = this.ctx.createImageData(W, H);
   }
 
-  spawn(mod: FxModule, o: Record<string, unknown>, layer: "back" | "front" = "front"): void {
-    this.live.push({ fx: createFx(mod, { seed: this.seed++, ...o }), layer });
+  spawn(mod: FxModule, o: Record<string, unknown>, layer: "back" | "front" = "front", speed = 1): void {
+    this.live.push({ fx: createFx(mod, { seed: this.seed++, ...o }), layer, speed });
   }
 
   /** dt in seconds of sim time. */
   update(dt: number): void {
-    for (const l of this.live) l.fx.update(dt);
+    for (const l of this.live) l.fx.update(dt * l.speed);
     this.live = this.live.filter((l) => !l.fx.done());
   }
 
@@ -96,26 +95,29 @@ export class Vfx {
   }
 
   // ---- the effect vocabulary, one call per kind of moment
-  slash(x: number, y: number, facing: number, kind: "light" | "rising" | "heavy" | "thrust" | "foe"): void {
-    const flip = facing < 0;
-    if (kind === "heavy") this.spawn(slash, { x: x - facing * 4, y: y + 6, flip, angle: flip ? -0.9 : 0.9, palette: RAMPS.steel, sparks: RAMPS.sparks, radius: 44 });
-    else if (kind === "thrust") this.spawn(thrust, { x, y: y - 22, flip, palette: RAMPS.danger, sparks: RAMPS.sparks, reach: 46 });
-    else this.spawn(slash, { x: x - facing * 6, y: y + (kind === "rising" ? 4 : 0), flip, angle: kind === "rising" ? (flip ? 0.5 : -0.5) : 0, palette: RAMPS.steel, sparks: RAMPS.sparks, radius: kind === "foe" ? 36 : 34 });
+  /** Blade trails sit behind the fighters and run fast, so the hurt pose in hitstop is never covered. */
+  slash(x: number, y: number, facing: number, kind: "light" | "rising" | "sweep" | "heavy" | "thrust" | "foe"): void {
+    const flip = facing < 0, s = (a: number) => (flip ? -a : a);
+    const base = { flip, palette: RAMPS.steel, sparks: RAMPS.sparks };
+    if (kind === "heavy") this.spawn(slash, { ...base, x: x - facing * 4, y: y + 6, angle: s(0.9), radius: 42 }, "back", 1.4);
+    else if (kind === "thrust") this.spawn(thrust, { x, y: y - 22, flip, palette: RAMPS.danger, sparks: RAMPS.sparks, reach: 46 }, "back", 1.3);
+    else if (kind === "rising") this.spawn(slash, { ...base, x: x - facing * 6, y: y + 4, angle: s(-0.7), radius: 30 }, "back", 1.8);
+    else if (kind === "sweep") this.spawn(slash, { ...base, x: x - facing * 2, y: y + 8, angle: s(0.35), radius: 38 }, "back", 1.6);
+    else this.spawn(slash, { ...base, x: x - facing * 6, y, angle: 0, radius: kind === "foe" ? 34 : 32 }, "back", 1.8);
   }
   hit(x: number, y: number, feetY: number, dir: number, heavy: boolean, onPlayer: boolean): void {
     const o = { x, y: feetY, flip: dir < 0, height: Math.max(4, feetY - y), palette: onPlayer ? RAMPS.blood : RAMPS.warm, light: heavy ? 0.7 : 0.5 };
     this.spawn(hitSpark, { ...o, light: heavy ? 0.8 : 0.5 });
     if (heavy) this.spawn(clash as unknown as FxModule, { x, y: feetY, height: Math.max(4, feetY - y), palette: onPlayer ? RAMPS.blood : RAMPS.warm, big: 0.9, light: 0.4 });
   }
-  block(x: number, y: number, feetY: number, dir: number): void {
-    void dir;
+  block(x: number, y: number, feetY: number): void {
     this.spawn(clash as unknown as FxModule, { x, y: feetY, height: Math.max(4, feetY - y), palette: RAMPS.steel, big: 0.7, light: 0.4 });
   }
   parry(x: number, y: number, feetY: number): void {
     this.spawn(clash as unknown as FxModule, { x, y: feetY, height: Math.max(4, feetY - y), palette: RAMPS.gold, big: 1.2, light: 0.7 });
   }
   finisher(x: number, y: number): void {
-    this.spawn(crit, { x, y: y + 20, height: 20, palette: RAMPS.gold, light: 0.6 });
+    this.spawn(clash as unknown as FxModule, { x, y: y + 20, height: 20, palette: RAMPS.gold, big: 1.5, slice: 1, light: 0.8 });
   }
   muzzle(x: number, y: number, dir: number, feetY: number): void {
     this.spawn(muzzle, { x, y: feetY, flip: dir < 0, height: Math.max(4, feetY - y), palette: RAMPS.warm, smoke: RAMPS.smoke, brass: RAMPS.brass });
