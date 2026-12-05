@@ -11,7 +11,15 @@ const ACTORS = { player: await import("./actors/player.mjs"), duelist: await imp
 const MS = 1000 / 60;
 const hex = (c) => "#" + [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("");
 
-function bake(name, { costume, anims }) {
+// every foe can hop onto a low deck or drop off one: derived from his own guard, so the weapon stays where it reads
+function withHop(name, anims) {
+  if (name === "player" || anims.hop || !anims.guard) return anims;
+  const g = anims.guard[0][1];
+  return { ...anims, hop: [[4, { ...g, crouch: (g.crouch ?? 0) + 6, lean: (g.lean ?? 0) + 3 }], [10, { ...g, y: -2, crouch: 1, ffx: (g.ffx ?? 6) - 1, ffy: -9, fbx: (g.fbx ?? -6) + 1, fby: -6 }], [8, { ...g, crouch: 3, ffy: -4, fby: -3 }]] };
+}
+
+function bake(name, { costume, anims: base }) {
+  const anims = withHop(name, base);
   const frames = [], tags = [];
   for (const [tag, keys] of Object.entries(anims)) {
     const from = frames.length;

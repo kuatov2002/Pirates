@@ -7,7 +7,7 @@ export type PlayerState =
   | "hurt" | "dead" | "shoot" | "reload" | "hook" | "zip" | "finisher";
 
 export type FoeState =
-  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled";
+  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled" | "hop";
 
 export interface Fighter {
   id: number;

@@ -92,7 +92,7 @@ function separate(w: World): void {
   for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
     const a = w.foes[i]!, b = w.foes[j]!;
     if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > 16) continue;
-    const min = (a.w + b.w) / 2 + 2, dx = b.x - a.x;
+    const min = Math.max((a.w + b.w) / 2 + 2, 26), dx = b.x - a.x; // foes keep a body's width apart: a crowd, never a blob
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
     a.x -= s * push; b.x += s * push;

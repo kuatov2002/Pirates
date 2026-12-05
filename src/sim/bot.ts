@@ -62,6 +62,7 @@ export function botInput(b: Bot, w: World): number {
       const lead = int(b.rng, pr.parryLead[0], pr.parryLead[1]);
       const at = Math.max(react, arrive - lead);
       // face this attacker just before the parry (a foe behind you, or the second of two)
+      for (let i = Math.max(0, at - 3); i < at + 3; i++) b.plan[i] = (b.plan[i] ?? 0) & ~(A.left | A.right); // stop backing off for the turn
       hold(b, Math.max(0, at - 3), to, 2);
       hold(b, at, A.parry, b.policy === "newbie" ? 2 : 3);
     }
@@ -72,6 +73,11 @@ export function botInput(b: Bot, w: World): number {
     b.mashIn = int(b.rng, 4, 9);
     out |= next(b.rng) < 0.6 ? A.parry : A.light;
   }
+  // hazards first: step out of a scalding puddle, out from under a cut sling
+  const puddle = w.hazards.find((h) => Math.abs(h.x - p.x) <= h.half + 4 && Math.abs(h.y - p.y) < 4);
+  const falling = w.cargo.find((c) => (c.state === "cut" || c.state === "falling") && Math.abs(c.x - p.x) < 20);
+  const danger = puddle ?? falling;
+  if (danger && b.policy !== "newbie") return out | (p.x >= danger.x ? A.right : A.left);
   // open windows: finish a broken guard, punish recovery, otherwise keep a fencing distance and press
   if (f.state === "stagger") return dist > 26 ? toward : w.tick % 2 ? A.light : 0;
   const recovering = f.state === "parried" || f.state === "hurt" || f.state === "pulled" ||

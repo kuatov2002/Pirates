@@ -102,7 +102,7 @@ export const OFFICER_ATTACKS = {
 // Bell monk: swings a hand bell on a chain (parry), and tolls it against the deck so a ringing wave runs both ways
 // along the planks (no parry: jump it). The wave stuns.
 export const MONK_ATTACKS = {
-  swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
+  swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 2, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
   toll: a({ answer: "jump", waves: { speed: 3.2, life: 46 }, tell: [10, -10], id: "toll", startup: 34, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true }),
 } as const;
 
@@ -117,7 +117,7 @@ export const SHADE_ATTACKS = {
 // Storm witch: a gust that throws the hero back (no parry, no wound: but at the rail it means the sea), a slow hex
 // bolt (block it, or perfect-parry it back at her), and a hex that parts a sling over the hero from afar.
 export const WITCH_ATTACKS = {
-  gust: a({ wind: true, answer: "brace", gust: { push: 6, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
+  gust: a({ wind: true, answer: "brace", gust: { push: 6.5, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
   hex: a({ bolt: { speed: 3.4, muzzle: [16, -28] }, id: "hex", startup: 24, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 24, knockback: 2.2, hitstop: 6, trauma: 0.35, parryable: true, step: 0, heavy: false }),
   hexcut: a({ answer: "move", cutsRope: true, id: "hexcut", startup: 30, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: false }),
 } as const;

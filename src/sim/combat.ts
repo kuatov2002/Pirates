@@ -176,7 +176,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
 
 /** Can the player start a finisher on this foe right now? */
 export function canFinish(p: Player, foe: Foe): boolean {
-  return foe.state === "stagger" && Math.abs(foe.x - p.x) <= FINISH.range && Math.abs(foe.y - p.y) < 20;
+  return foe.state === "stagger" && Math.abs(foe.x - p.x) <= FINISH.range && Math.abs(foe.y - p.y) < FINISH.reachY;
 }
 
 /** Bullets fly in 4 sub-steps per frame. The hero's hit foes; foes' bullets hit the hero (no parry: dodge, hook or
@@ -204,7 +204,7 @@ export function stepBullets(w: World): void {
           if (b.kind === "kettle" && p.state !== "dead" && p.invuln === 0 && Math.abs(p.x - b.x) <= THROWN.splash && Math.abs(p.y - gy) < 6)
             hurtPlayer(w, p, 1, Math.sign(p.x - b.x || 1) * 2, { x: b.x, y: gy - 8 }, false);
           w.events.push({ t: "splash", x: b.x, y: gy });
-          if (b.kind === "kettle") w.hazards.push({ x: b.x, y: gy, half: THROWN.splash, life: THROWN.puddle, bite: THROWN.puddleBite });
+          if (b.kind === "kettle") w.hazards.push({ x: b.x, y: gy, half: THROWN.puddleHalf, life: THROWN.puddle, bite: THROWN.puddleBite });
           b.life = 0;
           break;
         }

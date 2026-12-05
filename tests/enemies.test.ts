@@ -469,3 +469,43 @@ describe("critic G2 pass 2 fixes", () => {
     expect(overs).toBeGreaterThan(5);
   });
 });
+
+describe("critic G2 pass 3 fixes", () => {
+  it("foes in a trio keep apart: median closest gap at least 24 px", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    const gaps: number[] = [];
+    for (const group of ["cook,merchant-guard,deckhand", "monk-bell,fog-shade,novice-flail", "marine-officer,grenadier,iron-marine"]) for (let s = 1; s <= 10; s++) {
+      const w = createWorld(s, group), b = createBot("skilled", s);
+      for (let i = 0; i < 1200 && w.phase === "fight"; i++) {
+        step(w, botInput(b, w));
+        const xs = w.foes.filter((f) => f.state !== "dead" && Math.abs(f.y - w.player.y) < 10).map((f) => f.x).sort((a, c) => a - c);
+        if (xs.length >= 2 && i % 10 === 0) { let m = 1e9; for (let k = 1; k < xs.length; k++) m = Math.min(m, xs[k]! - xs[k - 1]!); gaps.push(m); }
+      }
+    }
+    gaps.sort((a, c) => a - c);
+    expect(gaps[Math.floor(gaps.length / 2)]!).toBeGreaterThanOrEqual(24);
+  });
+  it("a broken foe one deck below can still be finished", async () => {
+    const { FINISH } = await import("../src/data/combat.ts");
+    expect(FINISH.reachY).toBeGreaterThanOrEqual(22 + 6);
+  });
+  it("a blade foe hops up onto the low deck the hero stands on; a gunman shoots up at him", () => {
+    for (const [type, want] of [["novice-flail", "hop"], ["musketeer", "shot"]] as const) {
+      const w = createWorld(3, type), p = w.player, f = w.foes[0]!;
+      for (let i = 0; i < 60; i++) step(w, 0);
+      p.x = 60; p.y = 200; p.vx = 0; p.vy = 0; p.onGround = true; // on the forecastle, 22 px up
+      f.x = type === "musketeer" ? 170 : 90; f.y = w.level.floorY; f.vx = 0; f.brain.cooldown = 0;
+      let done = false;
+      for (let i = 0; i < 400 && !done; i++) { step(w, 0); p.x = 60; done = want === "hop" ? Math.abs(f.y - p.y) < 1 && f.onGround : f.state === "attack" && f.attack === "shot"; }
+      expect(done, type).toBe(true);
+    }
+  });
+  it("no trio fight stalls: an expert bot never runs out the clock", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    for (let s = 1; s <= 6; s++) {
+      const w = createWorld(500 + s, "monk-bell,fog-shade,novice-flail"), b = createBot("expert", 500 + s);
+      for (let i = 0; i < 7200 && w.phase === "fight"; i++) step(w, botInput(b, w));
+      expect(w.phase, `seed ${500 + s}`).not.toBe("fight");
+    }
+  });
+});

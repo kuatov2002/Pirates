@@ -4,22 +4,22 @@ Each cell: win rate / median time to kill / perfect parries per foe swing met.
 
 | foes | newbie | skilled | expert |
 |---|---|---|---|
-| duelist | 28% / 11.6s / 32% | 97% / 5.5s / 74% | 100% / 4.9s / 88% |
-| musketeer | 10% / 43.5s / 7% | 82% / 4.9s / 70% | 95% / 4.8s / 82% |
-| merchant-guard | 53% / 9.6s / 47% | 90% / 6.9s / 57% | 100% / 5.0s / 93% |
-| cook | 32% / 7.7s / 5% | 97% / 5.6s / 48% | 100% / 5.1s / 41% |
-| grenadier | 48% / 32.8s / 14% | 93% / 5.3s / 41% | 100% / 2.8s / 20% |
-| novice-flail | 35% / 9.0s / 17% | 92% / 6.1s / 20% | 100% / 5.9s / 34% |
-| marine-officer | 33% / 9.3s / 35% | 100% / 5.0s / 85% | 100% / 4.8s / 89% |
-| monk-bell | 60% / 19.4s / 31% | 100% / 6.8s / 76% | 100% / 5.3s / 87% |
-| fog-shade | 40% / 6.4s / 20% | 100% / 4.3s / 58% | 100% / 4.4s / 61% |
-| storm-witch | 5% / 9.8s / 20% | 67% / 9.4s / 27% | 85% / 8.9s / 20% |
-| iron-marine | 22% / 9.4s / 41% | 98% / 6.1s / 79% | 100% / 5.4s / 96% |
-| chainshot-gunner | 2% / 4.9s / 30% | 77% / 6.0s / 66% | 73% / 5.9s / 75% |
-| deckhand | 25% / 11.4s / 29% | 97% / 6.5s / 67% | 100% / 6.0s / 78% |
-| deckhand,musketeer | 8% / 20.0s / 17% | 45% / 14.0s / 47% | 52% / 14.8s / 54% |
-| cook,merchant-guard,deckhand | 0% / - / 7% | 2% / 28.6s / 18% | 2% / 16.6s / 18% |
-| monk-bell,fog-shade,novice-flail | 2% / 29.1s / 29% | 3% / 36.7s / 47% | 13% / 28.7s / 56% |
-| marine-officer,grenadier,iron-marine | 2% / 19.9s / 26% | 38% / 13.7s / 59% | 83% / 13.2s / 74% |
+| duelist | 28% / 10.1s / 34% | 98% / 5.5s / 76% | 100% / 4.9s / 90% |
+| musketeer | 32% / 18.6s / 9% | 93% / 5.0s / 71% | 97% / 4.8s / 82% |
+| merchant-guard | 52% / 9.5s / 49% | 90% / 6.9s / 57% | 100% / 5.0s / 93% |
+| cook | 52% / 8.8s / 16% | 97% / 5.0s / 59% | 100% / 4.6s / 54% |
+| grenadier | 50% / 32.2s / 14% | 95% / 5.3s / 41% | 100% / 2.8s / 20% |
+| novice-flail | 27% / 8.9s / 13% | 92% / 6.1s / 20% | 100% / 5.9s / 34% |
+| marine-officer | 28% / 9.8s / 34% | 100% / 5.0s / 85% | 100% / 4.8s / 89% |
+| monk-bell | 20% / 15.5s / 25% | 90% / 6.3s / 76% | 97% / 5.3s / 88% |
+| fog-shade | 42% / 6.1s / 20% | 100% / 4.3s / 62% | 100% / 4.1s / 81% |
+| storm-witch | 10% / 8.9s / 22% | 65% / 8.6s / 25% | 85% / 8.9s / 21% |
+| iron-marine | 25% / 11.8s / 44% | 98% / 6.1s / 79% | 100% / 5.4s / 96% |
+| chainshot-gunner | 5% / 7.6s / 22% | 98% / 5.8s / 66% | 100% / 5.8s / 75% |
+| deckhand | 28% / 10.7s / 27% | 97% / 6.5s / 66% | 100% / 6.0s / 78% |
+| deckhand,musketeer | 7% / 23.5s / 26% | 70% / 17.9s / 54% | 90% / 16.4s / 72% |
+| cook,merchant-guard,deckhand | 0% / - / 23% | 30% / 19.3s / 46% | 63% / 18.8s / 59% |
+| monk-bell,fog-shade,novice-flail | 2% / 51.2s / 35% | 15% / 30.0s / 57% | 53% / 31.1s / 74% |
+| marine-officer,grenadier,iron-marine | 5% / 22.9s / 30% | 82% / 16.2s / 73% | 98% / 14.7s / 86% |
 
-Newbie (mashes parry, slow reactions) overall win rate: **23.8%** (gate: under 25%).
+Newbie (mashes parry, slow reactions) overall win rate: **24.2%** (gate: under 25%).

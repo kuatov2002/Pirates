@@ -41,6 +41,7 @@ export const HURT = {
 
 export const FINISH = {
   range: 34, // px between feet for the finisher prompt-free trigger (light attack near a broken enemy)
+  reachY: 34, // a broken foe a raised deck below or above can still be finished (a plunge or a leap)
   slowmoFrames: 36,
   slowmoRate: 0.35, // sim steps per real step during slow-mo
 } as const;
@@ -96,9 +97,16 @@ export const OVERBOARD = {
   playerDamage: 2, // the hero climbs back aboard, but it costs
 } as const;
 
+export const HOP = {
+  maxRise: 44, // a foe hops onto a deck up to this far above him (the forecastle is 22 px up)
+  reach: 40, // only when the hero on it is this close
+  frames: 40, // the hop state ends on landing; this is only its cap
+} as const;
+
 export const THROWN = {
-  splash: 14, // a kettle scalds within this many px of where it lands (the shadow is this wide)
-  puddle: 120, // frames the spilt water stays scalding on the deck
+  splash: 12, // a kettle scalds within this many px of where it lands (the shadow is this wide)
+  puddleHalf: 10, // the puddle it leaves
+  puddle: 60, // frames the spilt water stays scalding on the deck
   puddleBite: 45, // a hero standing in it is scalded again after this many frames
 } as const;
 

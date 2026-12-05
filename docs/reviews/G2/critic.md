@@ -25,3 +25,12 @@ Closed: B1 (0 hits/deaths within 70 f of 236 hero finishers), M3 (knot glint, un
 Blocker B3: threats with different answers land on the same frames: the windup guard checks ranged starts, not arrivals. Marine trio 29/51 ranged/blast hits with a melee impact within 12 f; monk trio toll wave and backstab both reach the hero at t391 (seed 1). Fix: a group scheduler that books every attack's impact frame (melee landing, kettle landing, wave arrival at the hero, grenade blast) and refuses starts within 24 f of a booked impact; test over 60 seeds per trio.
 Major: kettle aims at the chest, shadow marks the floor past the hero (12 px off at 140 px); marker is 2 px dark on dark planks. Major: overboard never happens in play (witch always blows inward; 0 in 480 fights). Major: roundshot rolls the deck and blows the main-deck barrel at x110 in 47% of gunner fights. Major: the gust shows danger red but the answer is the parry button (brace), and the brace has no event, sound or spark.
 Minor: foes still stack into one mass (14 px spacing vs 30 px sprites; both sides of the hero 40% of frames); the group bot only answers the nearest attacker; monk trio 0% for every bot level.
+
+# G2 feel review, pass 3
+
+Verdict: FAIL. Responsiveness 4, Readability 3, Weight 4, Parry 4, Cause-and-effect 4, Want-another-run 3. No open blocker: B3 closed (0 threats within 24 f of another foe's threat across 2256 arrivals in four group fights over 60 seeds), kettle consistent (lands at the feet; expert hit by 20/209), roundshot no longer blows barrels, brace has sound/dust/spark.
+Major: foes still a blob (closest-two median 16-17 px; under 22 px in 82-91% of multi-foe frames): waiters stop where they stand when approached and bodies only part to ~16 px. Fix: step back into rank and guard; keep the 28 px gap; test median closest gap >= 24 px.
+Major: kitchen trio unwinnable (expert 2%): 175 puddle bites, 23 spike, 20 kettle; three answers on 30 px of deck. Fix: puddle 60 f, half-width 10; cook lobs only from >= 60 px and not while another foe is in contact; bot steps out of puddles.
+Major: the gust tell still draws the red point and plays the danger sound. Fix: wind-coloured pulse, no danger sound.
+Major: overboard rare in normal fights (1/60 newbie vs witch). Target >= 10% of newbie witch fights.
+Minor: whirl's later hits not booked (23 overlaps in 60 monk fights); gun top is a safe spot and a 0-HP gunner below can't be finished; kettle shadow hidden under the hero's feet; bot runs into its own cut cargo and never leaves puddles.

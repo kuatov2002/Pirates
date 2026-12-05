@@ -110,7 +110,8 @@ export class Presenter {
             if (sling) this.vfx.tell(sling.x, sling.yardY + 6, true);
             else this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable && !(cutter && foeAttackOf(cutter, e.attack)?.wind));
           }
-          this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.heavy ? 0.9 : 0.5);
+          const windy = !!(w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.wind);
+          this.snd(e.unparryable && !windy ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.heavy ? 0.9 : 0.5);
           break;
         case "hit": {
           const onPlayer = e.target === "player";
@@ -302,9 +303,10 @@ export class Presenter {
       const k = Math.max(0.25, Math.min(1, 1 - (w.level.floorY - b.y) / 90)), half = Math.round(THROWN.splash * (0.5 + 0.5 * k)); // grows to the scald zone
       const gy = groundBelow(w.level, x, b.y);
       ctx.globalAlpha = 0.45 + 0.45 * k; ctx.fillStyle = C.ink;
-      ctx.fillRect(Math.round(x) - half, gy, half * 2 + 1, 3);
+      // on the planks just below the feet line, so the boots never hide it; light ticks mark its ends
+      ctx.fillRect(Math.round(x) - half, gy + 1, half * 2 + 1, 3);
       ctx.globalAlpha = 1; ctx.fillStyle = C.sea5;
-      ctx.fillRect(Math.round(x) - half - 1, gy + 1, 1, 1); ctx.fillRect(Math.round(x) + half + 1, gy + 1, 1, 1);
+      ctx.fillRect(Math.round(x) - half - 1, gy + 1, 1, 3); ctx.fillRect(Math.round(x) + half + 1, gy + 1, 1, 3);
     }
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
     for (const b of w.bullets) {
@@ -366,6 +368,13 @@ export class Presenter {
     // an unparryable windup keeps a hot point on the drawn-back hand until the blade goes live
     if (f.state === "attack" && d && !d.parryable && f.stateT < d.startup) {
       const tell = d.tell ?? [20, -23], x = at.x + f.facing * tell[0], y = at.y + tell[1], r = f.stateT % 8 < 4 ? 2 : 1; // at the weapon point
+      if (d.wind) {
+        // a wind gathering: pale streaks drawn in towards her hands, no red
+        const k = f.stateT / d.startup;
+        ctx.fillStyle = C.sea5; for (let i = 0; i < 3; i++) ctx.fillRect(x + f.facing * Math.round((1 - k) * (14 + i * 6)), y - 4 + i * 4, 5, 1);
+        ctx.fillStyle = C.steel3; ctx.fillRect(x - 1, y - 1, 3, 3);
+        return;
+      }
       ctx.fillStyle = C.red1;
       ctx.fillRect(x - r - 1, y, r * 2 + 3, 1);
       ctx.fillRect(x, y - r - 1, 1, r * 2 + 3);
