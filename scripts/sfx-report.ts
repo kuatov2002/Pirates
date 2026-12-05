@@ -6,6 +6,9 @@ import { SFX } from "../src/data/sfx.ts";
 
 // ZzFX builds samples with plain math; give it a stub AudioContext so the module loads outside a browser.
 (globalThis as Record<string, unknown>).AudioContext = class { sampleRate = 44100; };
+// ZzFX varies each render with Math.random; a fixed sequence makes the measurement repeatable
+let seed = 12345;
+Math.random = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 const src = readFileSync("node_modules/zzfx/ZzFX.js", "utf8").replace(/export /g, "");
 const ZZFX = new Function(`${src}; return ZZFX;`)() as { volume: number; buildSamples(...p: number[]): number[] };
 const args = process.argv.slice(2), arg = (k: string) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1] ?? null; };

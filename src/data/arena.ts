@@ -1,8 +1,29 @@
-// The G1 duel deck: main deck, a raised fo'c'sle and quarterdeck (one-way, jumpable), a yard up the mast (hook only).
+// Level geometry as data. A level is the space a fight happens in: the hull ends (past them is the sea), the main
+// deck line, one-way decks above it, solid blocks (hull, bulkheads, the hold floor), hook anchors, and the things
+// on deck. The G1 duel deck is one hand-made level; ships (G3) are generated into the same shape.
 export interface Platform { x0: number; x1: number; y: number }
 export interface Anchor { x: number; y: number }
+export interface Solid { x0: number; x1: number; y0: number; y1: number } // blocks from all sides, standable on top
 
-export const ARENA = {
+export interface Level {
+  w: number; // world size in px
+  h: number;
+  left: number; // hull ends: a fighter thrown past these goes over the side
+  right: number;
+  floorY: number; // the main deck line (the lowest walkable surface where no solid says otherwise)
+  platforms: readonly Platform[];
+  solids: readonly Solid[];
+  anchors: readonly Anchor[];
+  barrels: readonly { x: number; y: number }[];
+  cargo: readonly { x: number; y: number; yardY: number }[]; // a crate slung under a yard at yardY, hanging at y
+  cannon: { x: number; facing: number } | null;
+  playerStart: number;
+  foeStart: number;
+}
+
+export const DECK_ARENA: Level = {
+  w: 480,
+  h: 270,
   left: 24,
   right: 456,
   floorY: 222,
@@ -10,16 +31,20 @@ export const ARENA = {
     { x0: 24, x1: 100, y: 200 },
     { x0: 380, x1: 456, y: 200 },
     { x0: 198, x1: 282, y: 132 },
-  ] as readonly Platform[],
+  ],
+  solids: [],
   anchors: [
     { x: 200, y: 130 },
     { x: 280, y: 130 },
-  ] as readonly Anchor[],
+  ],
   // powder barrels: one on the main deck, one up on the quarterdeck behind the gun (out of its line of fire)
-  barrels: [{ x: 110, y: 222 }, { x: 446, y: 200 }] as readonly { x: number; y: number }[],
-  // cargo slung under the yard: x of the sling and the height the crate hangs at
-  cargo: [{ x: 216, y: 168 }, { x: 266, y: 168 }] as readonly { x: number; y: number }[],
+  barrels: [{ x: 110, y: 222 }, { x: 446, y: 200 }],
+  // cargo slung under the yard
+  cargo: [{ x: 216, y: 168, yardY: 132 }, { x: 266, y: 168, yardY: 132 }],
   cannon: { x: 420, facing: -1 }, // a deck gun on the main deck, run out to port
   playerStart: 150,
   foeStart: 330,
-} as const;
+};
+
+/** The duel deck, for code that draws or tests that specific level. */
+export const ARENA = DECK_ARENA;

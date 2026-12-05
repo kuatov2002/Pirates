@@ -99,10 +99,10 @@ export function stepFoe(w: World, f: Foe): void {
       const waiting = myRanged ? rangedBusy : meleeBusy;
       let want = 0;
       // gun crew: stand behind the gun; the gun shoots only from there
-      const gunX = ARENA.cannon.x - ARENA.cannon.facing * 16, atGun = Math.abs(f.x - gunX) < 6;
-      if (AI.gunCrew) {
+      const gun = w.level.cannon, gunX = gun ? gun.x - gun.facing * 16 : f.x, atGun = !!gun && Math.abs(f.x - gunX) < 6;
+      if (AI.gunCrew && gun) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
-        if (atGun) f.facing = ARENA.cannon.facing as 1 | -1;
+        if (atGun) f.facing = gun.facing as 1 | -1;
       } else if (waiting && dist < AI.idealDist[1] + TOKENS.waitDist) want = -Math.sign(dx) * 0.7;
       else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
       else if (dist > AI.idealDist[1]) want = Math.sign(dx);
@@ -114,11 +114,12 @@ export function stepFoe(w: World, f: Foe): void {
       if (sling && b.cooldown === 0 && p.onGround && tokenFree(w, f, AI.ropeCutter!)) { startFoeAttack(w, f, AI.ropeCutter!); break; }
       // a hero standing with his back to the rail is an invitation to the wind
       const gustId = Object.keys(T.attacks).find((k) => T.attacks[k]!.gust);
-      const rail = f.facing > 0 ? ARENA.right : ARENA.left;
+      const rail = f.facing > 0 ? w.level.right : w.level.left;
       if (gustId && b.cooldown === 0 && Math.abs(rail - p.x) < 80 && dist <= T.attacks[gustId]!.gust!.reach && Math.sign(dx) === f.facing && tokenFree(w, f, gustId)) { startFoeAttack(w, f, gustId); break; }
       if (AI.gunCrew) {
+        // no gun on this deck: he fights with the rammer
         if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
-        else if (b.cooldown === 0 && atGun && Math.sign(dx) === ARENA.cannon.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
+        else if (gun && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       } else if (sameLevel && b.cooldown === 0 && dist <= AI.attackDist) { const id = choose(w, f, dist); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       break;
     }
@@ -127,7 +128,7 @@ export function stepFoe(w: World, f: Foe): void {
       if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into); break; } // the real blow comes now
       if (d.teleport && f.stateT === d.startup) {
         // out of the fog behind the hero, already facing him
-        f.x = Math.max(ARENA.left + 10, Math.min(ARENA.right - 10, p.x - p.facing * d.teleport.behind));
+        f.x = Math.max(w.level.left + 10, Math.min(w.level.right - 10, p.x - p.facing * d.teleport.behind));
         f.y = p.y; f.vx = 0; f.vy = 0;
         f.facing = p.x >= f.x ? 1 : -1;
         w.events.push({ t: "appear", x: f.x, y: f.y });
@@ -149,10 +150,10 @@ export function stepFoe(w: World, f: Foe): void {
         const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
-      } else if (d.cannon && f.stateT === d.startup) {
-        const mx = ARENA.cannon.x + ARENA.cannon.facing * 22, my = ARENA.floorY - 10, aimY = ARENA.floorY + d.cannon.y;
-        w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: ARENA.cannon.facing * d.cannon.speed, life: 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
-        w.events.push({ t: "cannon", x: mx, y: my, dir: ARENA.cannon.facing });
+      } else if (d.cannon && f.stateT === d.startup && w.level.cannon) {
+        const gun = w.level.cannon, mx = gun.x + gun.facing * 22, my = w.level.floorY - 10, aimY = w.level.floorY + d.cannon.y;
+        w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: gun.facing * d.cannon.speed, life: 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
+        w.events.push({ t: "cannon", x: mx, y: my, dir: gun.facing });
       } else if (d.gust && f.stateT === d.startup) {
         w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });
         if (Math.sign(p.x - f.x) === f.facing && Math.abs(p.x - f.x) <= d.gust.reach && p.state !== "dead" && p.invuln === 0) {

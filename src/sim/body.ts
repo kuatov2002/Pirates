@@ -1,5 +1,5 @@
 import { FEEL } from "../data/feel.ts";
-import { ARENA } from "../data/arena.ts";
+import type { Level } from "../data/arena.ts";
 import { OVERBOARD } from "../data/combat.ts";
 import type { Fighter, World } from "./types.ts";
 
@@ -17,23 +17,36 @@ export function setState(f: Fighter, state: Fighter["state"], len = 0): void {
 /** Integrate one frame: gravity (unless suspended), walls, deck and one-way platforms. Emits land events. */
 export function integrate(w: World, f: Fighter, gravity: number, suspended = false): void {
   if (!suspended) f.vy = Math.min(f.vy + gravity, FEEL.maxFall);
-  const prevY = f.y;
+  const prevX = f.x, prevY = f.y, L = w.level;
   f.x += f.vx;
   f.y += f.vy;
   const half = f.w / 2;
   if (f.over) { f.vy = Math.min(f.vy + gravity, FEEL.maxFall); return; } // over the side: nothing to stand on until the sea
   // the ship's ends have a low rail: a fighter thrown hard against it while not in control goes over
   const thrown = Math.abs(f.vx) >= OVERBOARD.speed && OVERBOARD.helpless.includes(f.state);
-  if (f.x < ARENA.left + half) { if (thrown) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = ARENA.left + half; f.vx = Math.max(0, f.vx); }
-  if (f.x > ARENA.right - half) { if (thrown) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = ARENA.right - half; f.vx = Math.min(0, f.vx); }
+  if (f.x < L.left + half) { if (thrown) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = L.left + half; f.vx = Math.max(0, f.vx); }
+  if (f.x > L.right - half) { if (thrown) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = L.right - half; f.vx = Math.min(0, f.vx); }
   if (f.dropThrough > 0) f.dropThrough--;
+
+  // solids block from the sides and from below; their tops are ground
+  for (const s of L.solids) {
+    const overlapY = f.y > s.y0 + 0.5 && f.y - f.h < s.y1;
+    if (!overlapY || f.x + half <= s.x0 || f.x - half >= s.x1) continue;
+    if (prevY - f.h >= s.y1 - 0.01 && f.vy < 0) { f.y = s.y1 + f.h; f.vy = 0; continue; } // head against a deck above
+    if (prevY <= s.y0 + 0.5) continue; // landing on top is handled below
+    if (prevX <= s.x0 - half + 0.5 || f.vx > 0) { f.x = s.x0 - half; f.vx = Math.min(0, f.vx); }
+    else { f.x = s.x1 + half; f.vx = Math.max(0, f.vx); }
+  }
 
   const wasGround = f.onGround;
   let ground: number | null = null;
-  if (f.y >= ARENA.floorY) ground = ARENA.floorY;
-  else if (f.vy >= 0 && f.dropThrough === 0) {
-    for (const p of ARENA.platforms) {
-      if (f.x >= p.x0 && f.x <= p.x1 && prevY <= p.y + 0.01 && f.y >= p.y) { ground = p.y; break; }
+  if (f.y >= L.floorY) ground = L.floorY;
+  if (f.vy >= 0) {
+    for (const s of L.solids) {
+      if (f.x + half > s.x0 + 2 && f.x - half < s.x1 - 2 && prevY <= s.y0 + 0.5 && f.y >= s.y0 && (ground === null || s.y0 < ground)) ground = s.y0;
+    }
+    if (f.dropThrough === 0) for (const p of L.platforms) {
+      if (f.x >= p.x0 && f.x <= p.x1 && prevY <= p.y + 0.01 && f.y >= p.y && (ground === null || p.y < ground)) ground = p.y;
     }
   }
   if (ground !== null) {
@@ -42,10 +55,20 @@ export function integrate(w: World, f: Fighter, gravity: number, suspended = fal
     f.vy = 0;
     f.onGround = true;
   } else {
-    // still standing on a platform if the feet are on its surface
-    f.onGround = f.vy >= 0 && f.dropThrough === 0 && ARENA.platforms.some((p) => f.x >= p.x0 && f.x <= p.x1 && Math.abs(f.y - p.y) < 0.01);
+    // still standing if the feet are on a surface
+    f.onGround = f.vy >= 0 && (
+      L.solids.some((s) => f.x + half > s.x0 + 2 && f.x - half < s.x1 - 2 && Math.abs(f.y - s.y0) < 0.01) ||
+      (f.dropThrough === 0 && L.platforms.some((p) => f.x >= p.x0 && f.x <= p.x1 && Math.abs(f.y - p.y) < 0.01)));
     if (f.onGround) f.vy = 0;
   }
+}
+
+/** The first walkable surface at or below (x, y): a solid top, a one-way deck, or the level's floor line. */
+export function groundBelow(level: Level, x: number, y: number): number {
+  let g = level.floorY;
+  for (const s of level.solids) if (x > s.x0 && x < s.x1 && s.y0 >= y - 0.5 && s.y0 < g) g = s.y0;
+  for (const p of level.platforms) if (x >= p.x0 && x <= p.x1 && p.y >= y - 0.5 && p.y < g) g = p.y;
+  return g;
 }
 
 export function footsteps(w: World, f: Fighter): void {

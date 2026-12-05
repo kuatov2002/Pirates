@@ -85,7 +85,7 @@ export class Presenter {
           {
             // a rope-cutter's tell sits on the knot of the sling he is after, not on his body
             const cutter = w.foes.find((f) => f.id === e.id), sling = cutter && foeAttackOf(cutter, e.attack)?.cutsRope ? w.cargo.find((c) => c.id === cutter.brain.slingId) : undefined;
-            if (sling) this.vfx.tell(sling.x, ARENA.platforms[2]!.y + 6, true);
+            if (sling) this.vfx.tell(sling.x, sling.yardY + 6, true);
             else this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable);
           }
           this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.heavy ? 0.9 : 0.5);
@@ -143,13 +143,13 @@ export class Presenter {
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "cargoLand": this.snd("cargoLand", e.x); this.vfx.dust(e.x - 12, e.y, -1, 10); this.vfx.dust(e.x + 12, e.y, 1, 10); this.vfx.splinters(e.x, e.y); this.shake(0.55); break;
         case "overboard": this.snd("overboard", e.x); break;
-        case "seaSplash": this.vfx.splash(e.x, ARENA.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
+        case "seaSplash": this.vfx.splash(e.x, w.level.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
         case "toll": this.snd("toll", e.x); this.shake(0.35); this.vfx.dust(e.x, e.y, 0, 8); break;
         case "appear": this.snd("appear", e.x); this.vfx.tell(e.x, e.y - 22, false); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "gust": this.snd("gust", e.x); this.vfx.gust(e.x, e.y, e.dir); this.shake(0.3, e.dir); break;
         case "reflect": this.snd("reflect", e.x); break;
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
-        case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, ARENA.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
+        case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, w.level.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -236,7 +236,8 @@ export class Presenter {
     drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
     this.drawCargo(ctx, w);
-    drawSprite(ctx, this.sprites.cannon!, 0, ARENA.cannon.x - ARENA.cannon.facing * Math.round(this.cannonKick / 2), ARENA.floorY, ARENA.cannon.facing);
+    const gun = w.level.cannon;
+    if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), w.level.floorY, gun.facing);
     for (const b of w.barrels) if (b.alive) drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
 
     const lerp = (f: Fighter) => {
@@ -263,10 +264,10 @@ export class Presenter {
     for (const b of w.bullets) {
       if ((b.kind !== "kettle" && b.kind !== "grenade") || b.g === undefined || b.vy === 0) continue;
       let x = b.x, y = b.y, vy = b.vy ?? 0, n = 0;
-      while (y < ARENA.floorY - 2 && n++ < 200) { vy += b.g; x += b.vx; y += vy; }
-      const k = Math.max(0.25, Math.min(1, 1 - (ARENA.floorY - b.y) / 90)), half = Math.round(3 + 5 * k);
+      while (y < w.level.floorY - 2 && n++ < 200) { vy += b.g; x += b.vx; y += vy; }
+      const k = Math.max(0.25, Math.min(1, 1 - (w.level.floorY - b.y) / 90)), half = Math.round(3 + 5 * k);
       ctx.globalAlpha = 0.35 + 0.45 * k; ctx.fillStyle = C.ink;
-      ctx.fillRect(Math.round(x) - half, ARENA.floorY + 1, half * 2 + 1, 2); ctx.fillRect(Math.round(x) - half + 2, ARENA.floorY, half * 2 - 3, 1);
+      ctx.fillRect(Math.round(x) - half, w.level.floorY + 1, half * 2 + 1, 2); ctx.fillRect(Math.round(x) - half + 2, w.level.floorY, half * 2 - 3, 1);
       ctx.globalAlpha = 1;
     }
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
@@ -281,10 +282,10 @@ export class Presenter {
       } else if (b.kind === "wave") {
         // a ringing wave: a bright crescent running along the planks with a dark wake
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, k = b.life;
-        ctx.fillStyle = C.sea1; ctx.fillRect(Math.min(x, x - dir * 12), ARENA.floorY - 3, 12, 3);
-        ctx.fillStyle = C.sea4; ctx.fillRect(x - dir * 4 - 1, ARENA.floorY - 8, 3, 8); ctx.fillRect(x - dir * 8 - 1, ARENA.floorY - 5, 3, 5);
-        ctx.fillStyle = C.sea5; ctx.fillRect(x - 1, ARENA.floorY - 12, 3, 12);
-        ctx.fillStyle = k % 4 < 2 ? C.gold3 : C.steel3; ctx.fillRect(x, ARENA.floorY - 13, 1, 3);
+        ctx.fillStyle = C.sea1; ctx.fillRect(Math.min(x, x - dir * 12), w.level.floorY - 3, 12, 3);
+        ctx.fillStyle = C.sea4; ctx.fillRect(x - dir * 4 - 1, w.level.floorY - 8, 3, 8); ctx.fillRect(x - dir * 8 - 1, w.level.floorY - 5, 3, 5);
+        ctx.fillStyle = C.sea5; ctx.fillRect(x - 1, w.level.floorY - 12, 3, 12);
+        ctx.fillStyle = k % 4 < 2 ? C.gold3 : C.steel3; ctx.fillRect(x, w.level.floorY - 13, 1, 3);
       } else if (b.kind === "kettle" || b.kind === "grenade") drawSprite(ctx, this.sprites[b.kind]!, b.kind === "grenade" && b.fuse !== undefined && (b.fuse >> 2) % 2 ? 1 : 0, b.x, b.y + 3, b.vx < 0 ? -1 : 1);
       else if (b.owner !== p.id) { ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y), 3, 1); }
     }
@@ -341,12 +342,12 @@ export class Presenter {
 
   /** Slings from the yard with their crates; a cut sling throws a growing shadow on the deck before the drop. */
   private drawCargo(ctx: CanvasRenderingContext2D, w: World) {
-    const yard = ARENA.platforms[2]!.y + 5;
+    const yard = (w.cargo[0]?.yardY ?? w.level.floorY - 90) + 5;
     for (const c of w.cargo) {
       if (c.state === "gone") continue;
       // a cutter reaching for this sling: a pale pulsing shadow on the planks from his first windup frame
       const reaching = c.state === "hanging" && w.foes.some((f) => f.state === "attack" && f.brain.slingId === c.id && foeAttackOf(f, f.attack)?.cutsRope);
-      if (reaching && (w.tick >> 2) % 2) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, ARENA.floorY + 1, 17, 2); ctx.globalAlpha = 1; ctx.fillStyle = C.danger; ctx.fillRect(c.x - 1, yard - 1, 3, 3); }
+      if (reaching && (w.tick >> 2) % 2) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, w.level.floorY + 1, 17, 2); ctx.globalAlpha = 1; ctx.fillStyle = C.danger; ctx.fillRect(c.x - 1, yard - 1, 3, 3); }
       if (c.state === "hanging") {
         ctx.fillStyle = C.wood0;
         ctx.fillRect(c.x - 5, yard, 1, c.y - CARGO.h - yard);
@@ -357,9 +358,9 @@ export class Presenter {
         // the shadow sits on the planks and darkens as the drop nears: a telegraph in the world
         ctx.fillStyle = C.ink;
         ctx.globalAlpha = 0.3 + 0.5 * k;
-        ctx.fillRect(c.x - half, ARENA.floorY + 1, half * 2 + 1, 2);
-        ctx.fillRect(c.x - half + 2, ARENA.floorY, half * 2 - 3, 1);
-        ctx.fillRect(c.x - half + 3, ARENA.floorY + 3, half * 2 - 5, 1);
+        ctx.fillRect(c.x - half, w.level.floorY + 1, half * 2 + 1, 2);
+        ctx.fillRect(c.x - half + 2, w.level.floorY, half * 2 - 3, 1);
+        ctx.fillRect(c.x - half + 3, w.level.floorY + 3, half * 2 - 5, 1);
         ctx.globalAlpha = 1;
       }
       drawSprite(ctx, this.sprites.crate!, 0, c.x, c.y, 1);

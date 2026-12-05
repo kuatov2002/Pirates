@@ -87,7 +87,7 @@ function fire(w: World, p: Player, action: number, held: number): void {
 function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
   const hx = p.x + p.facing * 6, hy = p.y - 34;
   let tx = hx + p.facing * 100, ty = hy - 10, best = Infinity;
-  const anchors = () => ARENA.anchors.forEach((a) => {
+  const anchors = () => w.level.anchors.forEach((a) => {
     const dx = a.x - hx, dy = a.y - hy, d = Math.hypot(dx, dy);
     if (d > HOOK.range || Math.sign(dx) !== p.facing && Math.abs(dx) > 24) return;
     if (d < best) { best = d; tx = a.x; ty = a.y; }
@@ -120,12 +120,12 @@ function stepHook(w: World, p: Player): void {
   h.x += h.vx;
   h.y += h.vy;
   h.travelled += HOOK.speed;
-  const ai = ARENA.anchors.findIndex((a) => Math.hypot(a.x - h.x, a.y - h.y) < 9);
+  const ai = w.level.anchors.findIndex((a) => Math.hypot(a.x - h.x, a.y - h.y) < 9);
   if (ai >= 0) {
     h.attached = "anchor";
     h.anchorIx = ai;
-    h.x = ARENA.anchors[ai]!.x;
-    h.y = ARENA.anchors[ai]!.y;
+    h.x = w.level.anchors[ai]!.x;
+    h.y = w.level.anchors[ai]!.y;
     setState(p, "zip");
     w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "anchor" });
     return;
@@ -168,15 +168,15 @@ function batGrenades(w: World, p: Player, d: { reach: readonly [number, number] 
 function cutSlings(w: World, p: Player, d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
   for (const c of w.cargo) {
     if (c.state !== "hanging") continue;
-    const rel = (c.x - p.x) * p.facing, ropeTop = ARENA.platforms[2]!.y, ropeBottom = c.y - CARGO.h;
+    const rel = (c.x - p.x) * p.facing, ropeTop = c.yardY, ropeBottom = c.y - CARGO.h;
     const y0 = p.y + d.height[0], y1 = p.y + d.height[1];
     if (rel >= d.reach[0] - 4 && rel <= d.reach[1] && y0 < ropeBottom && y1 > ropeTop) cutRope(w, c);
   }
 }
 
 /** A committed attack never carries the player off a raised deck: only walking off a ledge drops you. */
-function keepOnLedge(p: Player): void {
-  const pl = ARENA.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
+function keepOnLedge(w: World, p: Player): void {
+  const pl = w.level.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
   if (!pl) return;
   if (p.x + p.vx < pl.x0 + 2 || p.x + p.vx > pl.x1 - 2) p.vx = 0;
 }
@@ -194,7 +194,7 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
   if (!canJump) return;
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (p.jumpBuffer > 0 && p.coyote > 0) {
-    if (held & A.down && p.onGround && p.y < ARENA.floorY) {
+    if (held & A.down && p.onGround && p.y < w.level.floorY) {
       p.dropThrough = 10; // drop through a one-way platform
       p.onGround = false;
     } else {
@@ -238,7 +238,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
     case "finisher": {
       const d = attackDef(p);
       if (p.stateT <= d.startup + d.active) p.vx = p.onGround ? p.facing * d.step : p.vx;
-      if (p.onGround) keepOnLedge(p);
+      if (p.onGround) keepOnLedge(w, p);
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       for (const f of w.foes) playerStrikesFoe(w, p, d, f);
@@ -296,7 +296,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       break;
     case "zip": {
       const h = p.hook;
-      const a = h ? ARENA.anchors[h.anchorIx] : undefined;
+      const a = h ? w.level.anchors[h.anchorIx] : undefined;
       if (!h || !a) { setState(p, "move"); break; }
       const dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
       suspended = true;

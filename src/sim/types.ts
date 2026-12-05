@@ -88,7 +88,7 @@ export interface Bullet {
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
 }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
-export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number }
+export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
 export type SimEvent =
   | { t: "jump"; x: number; y: number }
@@ -131,7 +131,10 @@ export type SimEvent =
 
 export type Phase = "fight" | "dead" | "won";
 
+import type { Level } from "../data/arena.ts";
+
 export interface World {
+  level: Level;
   seed: number;
   tick: number;
   rng: Rng;

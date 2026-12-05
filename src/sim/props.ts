@@ -1,12 +1,12 @@
 // Things on deck that fighters use: powder barrels. A shot or a blast sets one off; the blast hurts everyone near
 // it and sets off neighbouring barrels a few frames later, so a careless line of powder goes up in sequence.
-import { ARENA } from "../data/arena.ts";
+import type { Level } from "../data/arena.ts";
 import { BARREL, CARGO } from "../data/combat.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
 import type { World, Barrel, Cargo } from "./types.ts";
 
-export function createBarrels(): Barrel[] {
-  return ARENA.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0 }));
+export function createBarrels(level: Level): Barrel[] {
+  return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0 }));
 }
 
 export function ignite(b: Barrel, frames: number): void {
@@ -35,8 +35,8 @@ export function explodeAt(w: World, cx: number, cy: number): void {
   for (const o of w.barrels) if (o.alive && Math.abs(o.x - cx) < BARREL.radius) ignite(o, BARREL.chainFuse);
 }
 
-export function createCargo(): Cargo[] {
-  return ARENA.cargo.map((c, i) => ({ id: 200 + i, x: c.x, y: c.y, vy: 0, state: "hanging", t: 0 }));
+export function createCargo(level: Level): Cargo[] {
+  return level.cargo.map((c, i) => ({ id: 200 + i, x: c.x, y: c.y, yardY: c.yardY, vy: 0, state: "hanging", t: 0 }));
 }
 
 /** Cut the sling: a shadow grows on the deck first, then the crate drops. */
@@ -53,8 +53,8 @@ export function stepCargo(w: World): void {
     if (c.state !== "falling") continue;
     c.vy = Math.min(c.vy + 0.5, 9);
     c.y += c.vy;
-    if (c.y < ARENA.floorY) continue;
-    c.y = ARENA.floorY;
+    if (c.y < w.level.floorY) continue;
+    c.y = w.level.floorY;
     c.state = "gone";
     w.events.push({ t: "cargoLand", x: c.x, y: c.y });
     const p = w.player, half = CARGO.w / 2 + 4;

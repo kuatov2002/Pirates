@@ -195,10 +195,10 @@ export function stepBullets(w: World): void {
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;
         b.y += (b.vy ?? 0) / steps;
-        if (b.y >= ARENA.floorY - 2) {
-          b.y = ARENA.floorY - 2;
+        if (b.y >= w.level.floorY - 2) {
+          b.y = w.level.floorY - 2;
           if (b.kind === "grenade") { b.vy = 0; b.vx = 0; b.life = 999; break; }
-          w.events.push({ t: "splash", x: b.x, y: ARENA.floorY });
+          w.events.push({ t: "splash", x: b.x, y: w.level.floorY });
           b.life = 0;
           break;
         }
@@ -206,7 +206,7 @@ export function stepBullets(w: World): void {
       const dir = Math.sign(b.vx);
       if (b.kind === "wave") {
         // a ringing wave along the planks: only feet on the deck feel it
-        if (p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(b.x - p.x) <= p.w / 2 + 2 && Math.abs(p.y - ARENA.floorY) < 4) {
+        if (p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(b.x - p.x) <= p.w / 2 + 2 && Math.abs(p.y - w.level.floorY) < 4) {
           hurtPlayer(w, p, 1, dir * 1.5, { x: p.x, y: p.y - 8 }, false);
           if (p.state === "hurt") p.stateLen += 18; // the toll rings in the head: a longer stun
           b.life = 0;

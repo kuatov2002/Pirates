@@ -1,6 +1,6 @@
 import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
-import { ARENA } from "../data/arena.ts";
+import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
 import { DEATH, FINISH, OVERBOARD } from "../data/combat.ts";
 import { setState } from "./body.ts";
@@ -18,32 +18,33 @@ const WIN_PAUSE = 100; // frames between a finished duellist and the next one st
 function spawnGroup(w: World, x: number): World["foes"] {
   const types = w.duelType.split(",");
   const dir = x > 240 ? -1 : 1;
-  return types.map((t, i) => createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), ARENA.floorY));
+  return types.map((t, i) => createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), w.level.floorY));
 }
 
-export function createWorld(seed: number, foeType = "duelist"): World {
-  const w = createWorldShell(seed, foeType);
-  w.foes = spawnGroup(w, ARENA.foeStart);
+export function createWorld(seed: number, foeType = "duelist", level: Level = DECK_ARENA): World {
+  const w = createWorldShell(seed, foeType, level);
+  w.foes = spawnGroup(w, level.foeStart);
   return w;
 }
 
-function createWorldShell(seed: number, foeType: string): World {
+function createWorldShell(seed: number, foeType: string, level: Level): World {
   return {
+    level,
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
-    player: createPlayer(ARENA.playerStart, ARENA.floorY),
+    player: createPlayer(level.playerStart, level.floorY),
     foes: [],
-    bullets: [], barrels: createBarrels(), cargo: createCargo(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
+    bullets: [], barrels: createBarrels(level), cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
   };
 }
 
 /** Reset the duel in place: same PRNG stream continues, so a session replays exactly from its input log. */
 function restart(w: World): void {
-  w.player = createPlayer(ARENA.playerStart, ARENA.floorY);
-  w.foes = spawnGroup(w, ARENA.foeStart);
+  w.player = createPlayer(w.level.playerStart, w.level.floorY);
+  w.foes = spawnGroup(w, w.level.foeStart);
   w.bullets = [];
-  w.barrels = createBarrels();
-  w.cargo = createCargo();
+  w.barrels = createBarrels(w.level);
+  w.cargo = createCargo(w.level);
   w.phase = "fight";
   w.phaseT = 0;
   w.slowmo = 0;
@@ -59,7 +60,7 @@ function overboard(w: World): void {
     if (f.kind === "foe") { f.hp = 0; setState(f, "dead"); f.y = OVERBOARD.seaY + 400; f.vx = 0; f.vy = 0; continue; }
     f.over = false;
     const p = w.player;
-    p.x = p.x < 240 ? ARENA.left + 40 : ARENA.right - 40; p.y = ARENA.floorY - 60; p.vx = 0; p.vy = 0;
+    p.x = p.x < 240 ? w.level.left + 40 : w.level.right - 40; p.y = w.level.floorY - 60; p.vx = 0; p.vy = 0;
     p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
     if (p.hp === 0) { setState(p, "dead"); w.phase = "dead"; w.phaseT = 0; w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" }); }
     else { setState(p, "move"); p.invuln = 60; }
@@ -97,7 +98,7 @@ export function step(w: World, held: number): void {
 
   if (w.phase === "dead" && w.phaseT > DEATH.restartDelay && pressed & (A.jump | A.light | A.parry)) { restart(w); return; }
   if (w.phase === "won" && w.phaseT > WIN_PAUSE) {
-    w.foes = spawnGroup(w, w.player.x < 240 ? ARENA.right - 40 : ARENA.left + 40);
+    w.foes = spawnGroup(w, w.player.x < 240 ? w.level.right - 40 : w.level.left + 40);
     w.phase = "fight";
     w.phaseT = 0;
   }

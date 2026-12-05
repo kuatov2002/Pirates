@@ -48,3 +48,21 @@ describe("movement", () => {
     expect(peak(2)).toBeLessThan(peak(30) * 0.75);
   });
 });
+
+describe("solid geometry", () => {
+  it("solids are walls from the side, ground on top, and a ceiling from below", async () => {
+    const { DECK_ARENA } = await import("../src/data/arena.ts");
+    const level = { ...DECK_ARENA, barrels: [], cargo: [], cannon: null, solids: [{ x0: 200, x1: 240, y0: 190, y1: 222 }] };
+    const { createWorld: cw, step: st } = await import("../src/sim/world.ts");
+    const w = cw(1, "duelist", level); w.foes[0]!.brain.passive = true; w.foes[0]!.x = 440;
+    w.player.x = 170;
+    for (let i = 0; i < 40; i++) st(w, A.right);
+    expect(w.player.x).toBeLessThanOrEqual(200 - w.player.w / 2 + 0.01); // stopped by the wall
+    for (let i = 0; i < 60; i++) st(w, (i < 22 ? A.right : 0) | (i < 20 ? A.jump : 0));
+    expect(w.player.y, `x ${w.player.x} state ${w.player.state}`).toBe(190); // hopped onto the block
+    const { groundBelow } = await import("../src/sim/body.ts");
+    expect(groundBelow(level, 220, 100)).toBe(132); // the yard is the first surface below y 100
+    expect(groundBelow(level, 220, 150)).toBe(190);
+    expect(groundBelow(level, 100, 150)).toBe(200);
+  });
+});
