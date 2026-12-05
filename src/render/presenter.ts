@@ -31,7 +31,7 @@ export interface Settings { shake: number; flash: number }
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 // each talisman rings with its family's voice
-const TALISMAN_VOICE: Record<string, SfxName> = { "salt-compass": "talismanRail", "sea-salt": "talismanRail", "fuse-in-teeth": "talismanPowder", "scorched-palms": "talismanPowder", "witch-knot": "talismanRope", recoil: "talismanPistol" };
+const TALISMAN_VOICE: Record<string, SfxName> = { "salt-compass": "talismanRail", "sea-salt": "talismanRail", "fuse-teeth": "talismanPowder", "scorched-palms": "talismanPowder", "witch-knot": "talismanRope", recoil: "talismanPistol" };
 
 // 9x9 pixel icons for the ways aboard: # outline, o metal (gold when chosen), w planks, h the dark of a hole
 const ENTRY_ICONS: Record<"yard" | "bow" | "breach", readonly string[]> = {

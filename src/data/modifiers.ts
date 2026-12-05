@@ -7,6 +7,9 @@ import type { Foe, World } from "../sim/types.ts";
 import { setState, addPosture } from "../sim/body.ts";
 import { ignite } from "../sim/props.ts";
 import { POSTURE } from "./combat.ts";
+import type { Slot } from "./chain.ts";
+import type { TrophyId } from "./trophies.ts";
+import type { World as W } from "../sim/types.ts";
 
 export type Tag = "Парирование" | "Добивание" | "За бортом" | "Порох" | "Канат" | "Пистоль";
 export type Kind = "chain-technique" | "chain-modifier" | "trophy-technique" | "talisman" | "cursed" | "tattoo";
@@ -19,7 +22,9 @@ export interface ModRecord extends ModHooks {
   archetype: string;
   desc_ru: string;
   stacking: "linear" | "hyperbolic" | "none";
-  testScenario: string;
+  testScenario: string; // a capture in scripts/capture-scripts.mjs that shows it at work (its GIF; ?sandbox=<id> plays it)
+  slot?: Slot; // a chain technique or chain modifier: what goes into a slot of the row
+  trophy?: TrophyId; // a trophy technique: the captain's blow it is
 }
 
 const fired = (c: HookCtx, id: string) => c.w.events.push({ t: "talisman", id, x: c.w.player.x, y: c.w.player.y - 44 });
@@ -47,15 +52,15 @@ export const MODS: Record<string, ModRecord> = {
       },
     },
   },
-  "fuse-in-teeth": {
-    id: "fuse-in-teeth", name_ru: "Фитиль в зубах", kind: "talisman", tags: ["Добивание", "Порох"], rarity: "rare", archetype: "powder",
+  "fuse-teeth": {
+    id: "fuse-teeth", name_ru: "Фитиль в зубах", kind: "talisman", tags: ["Добивание", "Порох"], rarity: "rare", archetype: "powder",
     desc_ru: "Добивание поджигает ближайшую бочку.", stacking: "none", testScenario: "talisman-fuse",
     hooks: {
       onFinisher: (c) => {
         const w = c.w, b = w.barrels.filter((r) => r.alive && r.fuse === 0 && Math.abs(r.x - w.player.x) < 140).sort((a, r) => Math.abs(a.x - w.player.x) - Math.abs(r.x - w.player.x))[0];
         if (!b) return;
         ignite(b, 40); // long enough to step clear: the blast is the hero's to aim, not to eat
-        fired(c, "fuse-in-teeth");
+        fired(c, "fuse-teeth");
       },
     },
   },
@@ -105,4 +110,45 @@ export const MODS: Record<string, ModRecord> = {
       },
     },
   },
+  // the chain's techniques and the captains' blows, as records: what they are, where they go and the scene that shows
+  // them; their working is the attack data (src/data/attacks.ts) the sim already swings
+  lunge: {
+    id: "lunge", name_ru: "Выпад", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "lunge",
+    desc_ru: "Быстрый дальний укол с шагом вперёд.", stacking: "none", testScenario: "mod-lunge", hooks: {},
+  },
+  sweep: {
+    id: "sweep", name_ru: "Подсечка", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "sweep",
+    desc_ru: "Низкий удар, валит врага на палубу.", stacking: "none", testScenario: "mod-sweep", hooks: {},
+  },
+  "guard-bash": {
+    id: "guard-bash", name_ru: "Удар гардой", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "pommel",
+    desc_ru: "Короткий удар гардой, ломает блок.", stacking: "none", testScenario: "mod-guard-bash", hooks: {},
+  },
+  "anchor-throw": {
+    id: "anchor-throw", name_ru: "Якорный бросок", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "anchor",
+    desc_ru: "Бросок якоря сверху: валит с ног и пробивает палубу над трюмом.", stacking: "none", testScenario: "mod-anchor-throw", hooks: {},
+  },
+  "bosun-squall": {
+    id: "bosun-squall", name_ru: "Шквал боцмана", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "bosun",
+    desc_ru: "Пять ударов подряд, которые не отвести гардой.", stacking: "none", testScenario: "mod-bosun-squall", hooks: {},
+  },
 };
+
+/** Hand a modifier to the hero, by kind: a charm onto his belt, a blow or a chain modifier into the first free slot
+ * of his row (none free: the last), a captain's blow into a trophy slot (both full: the first is pushed out). */
+export function grantMod(h: { build: W["build"]; mods: W["mods"] }, id: string): void {
+  const m = MODS[id];
+  if (!m) throw new Error(`no modifier ${id}`);
+  if (m.slot) { const chain = h.build.chain, i = chain.indexOf(null); chain[i >= 0 ? i : chain.length - 1] = m.slot; return; }
+  if (m.trophy) {
+    const t = h.build.trophies;
+    if (!t.includes(m.trophy)) { if (t.length >= 2) t.shift(); t.push(m.trophy); }
+    h.build.charged[t.indexOf(m.trophy)] = true;
+    return;
+  }
+  const held = h.mods.find((x) => x.id === id);
+  if (held) held.stacks++; else h.mods.push({ id, stacks: 1 });
+}
+
+/** The talismans alone: what the charm seller and a strongroom may hold. */
+export const TALISMANS = Object.keys(MODS).filter((k) => MODS[k]!.kind === "talisman" || MODS[k]!.kind === "cursed");

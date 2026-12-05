@@ -1267,7 +1267,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.gifs",
@@ -1379,7 +1379,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.chop",
@@ -1405,7 +1405,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.guard-bash",
@@ -1418,7 +1418,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.rising-cut",
@@ -1873,7 +1873,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.bosun-squall",
@@ -1886,7 +1886,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.musket-volley",
@@ -2055,7 +2055,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.fuse-teeth",
@@ -2068,7 +2068,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.rusty-measure",

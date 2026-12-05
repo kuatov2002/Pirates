@@ -146,7 +146,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   // an iron shield faces the hero: light blows ring off it (heavy ones still crush posture through it)
   const shielded = foe.brain.shield && facingTo(foe, p) && foe.state !== "stagger";
   if (shielded && !d.heavy && foe.state !== "guard" && foe.state !== "guardhit") setState(foe, "guardhit", 8);
-  const guarding = ((foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p)) || (shielded && !d.heavy);
+  // (a blow no guard can turn, a captain's taken from him, goes through a raised guard as it went through the hero's)
+  const guarding = d.parryable && (((foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p)) || (shielded && !d.heavy));
   if (guarding) {
     foe.brain.blocksInRow++;
     // a heavy thrown again into the same guard is read like a mashed string: the second one is turned aside

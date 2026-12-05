@@ -17,7 +17,7 @@ export const TROPHY_ICONS: Record<TrophyId, readonly string[]> = {
 // 9x9 icons of the talismans: # steel, o gold or brass, w wood
 export const TALISMAN_ICONS: Record<string, readonly string[]> = {
   "salt-compass": ["..#####..", ".#..o..#.", "#...o...#", "#..ooo..#", "#ooo#ooo#", "#..ooo..#", "#...o...#", ".#..o..#.", "..#####.."],
-  "fuse-in-teeth": ["......o..", ".....o.o.", "......o..", ".....w...", "....w....", "..www....", ".wwwww...", ".wwwww...", "..www...."],
+  "fuse-teeth": ["......o..", ".....o.o.", "......o..", ".....w...", "....w....", "..www....", ".wwwww...", ".wwwww...", "..www...."],
   "witch-knot": ["..wwww...", ".w....w..", ".w.ww.w..", "..w..w...", "...ww....", "..w..w...", ".w....w..", "w......w.", "........."],
   recoil: [".........", "o.o......", ".o.######", "o.o###...", "....ww...", "....ww...", "...ww....", ".........", "........."],
   "scorched-palms": ["...o.o...", "....o....", "..o.o.o..", "...ooo...", ".w.w.w.w.", ".wwwwwww.", ".wwwwwww.", "..wwwww..", "...www..."],

@@ -5,7 +5,7 @@
 import { A } from "../sim/actions.ts";
 import { int, type Rng } from "../sim/rng.ts";
 import { CHAIN, type Slot, type TechId, type ChainModId } from "../data/chain.ts";
-import { MODS } from "../data/modifiers.ts";
+import { TALISMANS } from "../data/modifiers.ts";
 import type { RunFlow } from "./runflow.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { HEIRLOOM, HEIRLOOMS, type HeirloomId } from "../data/journal.ts";
@@ -24,7 +24,7 @@ export const PORT = {
 export const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long"];
 
 function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
-  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
+  const owned = new Set(fl.mods.map((m) => m.id)), charms = TALISMANS.filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
   const pick = <T,>(xs: T[]) => xs[int(r, 0, xs.length - 1)]!, techs = TECHS.filter((t) => !fl.locked.has(`tech:${t}`));
   return [
     { kind: "tech", id: pick(techs) }, { kind: "chainMod", id: pick(CMODS) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(CMODS) },

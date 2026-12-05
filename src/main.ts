@@ -138,5 +138,10 @@ function frame(): void {
 requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) {
-  import("./dev.ts").then((m) => m.installDevHook(game));
+  import("./dev.ts").then((m) => {
+    m.installDevHook(game);
+    // ?sandbox=<modifier id>: straight into that modifier's scene, to play it by hand
+    const id = query.get("sandbox");
+    if (id) (window as unknown as { __salt: { sandbox: (id: string) => string } }).__salt.sandbox(id);
+  });
 }

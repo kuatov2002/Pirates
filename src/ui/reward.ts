@@ -4,7 +4,7 @@
 import { A } from "../sim/actions.ts";
 import { int } from "../sim/rng.ts";
 import { CHAIN } from "../data/chain.ts";
-import { MODS } from "../data/modifiers.ts";
+import { TALISMANS } from "../data/modifiers.ts";
 import { apply, usable, TECHS, CMODS, type Ware } from "./port.ts";
 import type { RunFlow } from "./runflow.ts";
 
@@ -13,7 +13,7 @@ export const REWARD_CHOICES = 3;
 
 export function openReward(fl: RunFlow): Reward {
   const r = fl.run.rng, pick = <T,>(xs: readonly T[]) => xs[int(r, 0, xs.length - 1)]!;
-  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
+  const owned = new Set(fl.mods.map((m) => m.id)), charms = TALISMANS.filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
   const pool: Ware[] = [];
   if (fl.build.chain.some((s) => s === null)) pool.push({ kind: "tech", id: pick(TECHS.filter((t) => !fl.locked.has(`tech:${t}`))) }, { kind: "chainMod", id: pick(CMODS) });
   if (fl.build.chain.length < CHAIN.maxSlots) pool.push({ kind: "slot" });

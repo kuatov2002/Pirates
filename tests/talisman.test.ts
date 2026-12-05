@@ -13,7 +13,7 @@ describe("talismans (g4.talismans)", () => {
   it("every talisman is a full record: Russian name and description, tags from the six, a hook, a stacking rule, a scene", () => {
     const tags = new Set(["Парирование", "Добивание", "За бортом", "Порох", "Канат", "Пистоль"]);
     const seen = new Set<string>();
-    for (const m of Object.values(MODS)) {
+    for (const m of Object.values(MODS).filter((x) => x.kind === "talisman")) { // (the other kinds: tests/mods/records.test.ts)
       expect(m.name_ru.length).toBeGreaterThan(3);
       expect(m.desc_ru.length).toBeGreaterThan(10);
       expect(Object.keys(m.hooks).length).toBeGreaterThan(0);
@@ -39,7 +39,7 @@ describe("talismans (g4.talismans)", () => {
 
   it("Фитиль в зубах: a finisher lights the nearest barrel", () => {
     const w = createWorld(7, "duelist"), p = w.player, f = w.foes[0]!;
-    give(w, "fuse-in-teeth");
+    give(w, "fuse-teeth");
     p.x = 160; f.x = 182; f.brain.cooldown = 1e9; f.posture = POSTURE.enemyMax - 1;
     for (let i = 0; i < 40 && f.state !== "stagger"; i++) step(w, i === 0 ? A.heavy : 0);
     let lit = false;

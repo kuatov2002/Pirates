@@ -16,6 +16,8 @@ import { createHub } from "./sim/hub.ts";
 import { recordDeeds } from "./ui/journal.ts";
 import type { TrophyId } from "./data/trophies.ts";
 import { startStorm } from "./sim/storm.ts";
+import { MODS, grantMod } from "./data/modifiers.ts";
+import { CAPTURES } from "../scripts/capture-scripts.mjs";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
 export function installDevHook(game: Game): void {
@@ -46,7 +48,22 @@ export function installDevHook(game: Game): void {
     log: (ids: string[], keepsake: string | null = null) => { recordDeeds(game.journal, ids, keepsake as TrophyId | null); return game.journal.deeds; },
     /** Start again from the kept voyage, as a fresh session would (the save/continue capture). */
     resume: () => { game.flow = loadVoyage(localStorage); game.prev.clear(); return !!game.flow; },
-    give: (id: string) => { game.world.mods.push({ id, stacks: 1 }); return game.world.mods.map((m) => m.id); },
+    /** Hand the hero a modifier of any kind (a charm, a blow or chain modifier into the row, a captain's blow). */
+    give: (id: string) => { grantMod(game.world, id); return game.world.mods.map((m) => m.id); },
+    /** ?sandbox=<id>: the modifier's own scene (its testScenario capture) set up as the capture sets it up, then left to
+     * the player: the scripted presses and the foe's forced blows are not played. */
+    sandbox: (id: string) => {
+      const m = MODS[id], cap = m && (CAPTURES as Record<string, { scenario: string; steps: unknown[][] }>)[m.testScenario];
+      if (!cap) throw new Error(`no modifier or scene for ${id}`);
+      api.loadScenario(cap.scenario);
+      for (const [, op, a, b] of cap.steps as [number, string, string, never][]) {
+        if (op === "give") api.give(a);
+        if (op === "set") api.set(a, Array.isArray(b) ? [...(b as unknown[])] : b); // (a copy: the grant fills the row in place)
+      }
+      if (!game.world.mods.some((x) => x.id === id) && !m.slot && !m.trophy) api.give(id);
+      game.paused = false;
+      return m.name_ru;
+    },
     /** Work the chain at rest as a player would: press these actions for one step, then release. */
     menu: (action: ActionName | ActionName[]) => {
       const mask = (Array.isArray(action) ? action : [action]).reduce((m, a) => m | A[a], 0);

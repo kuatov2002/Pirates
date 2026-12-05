@@ -1,6 +1,7 @@
 // Deterministic capture: runs a scripted scene through the dev build with window.__salt, one sim step per frame,
 // writes every frame as PNG (native 480x270) to captures/<id>/, a 3x mp4 and a contact sheet of every Nth frame.
-//   npm run capture -- --scenario parry-perfect [--every 2] [--scale 3] [--from F --to F]
+//   npm run capture -- --scenario parry-perfect [--every 2] [--scale 3] [--from F --to F] [--gif docs/mods/x.gif]
+// --gif: the clip as a GIF too (2x, 30 fps, the frames' own palette: pixel art keeps its pixels), for docs/mods/
 import { createServer } from "vite";
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
@@ -61,6 +62,8 @@ for (const id of ids) {
   }
   writeFileSync(`${dir}/frames.txt`, states.join("\n") + "\n");
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", `scale=iw*${scale}:ih*${scale}:flags=neighbor`, "-pix_fmt", "yuv420p", `${dir}/clip.mp4`]);
+  const gif = flag("gif", "");
+  if (gif) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", "fps=30,scale=iw*2:ih*2:flags=neighbor,split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none", gif]);
   // contact sheet: every Nth frame in a grid, native size
   const from = Number(flag("from", 1)), to = Math.min(cap.frames, Number(flag("to", cap.frames))), picks = [];
   for (let f = from; f <= to; f += every) picks.push(f);
