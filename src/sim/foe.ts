@@ -6,6 +6,7 @@ import { approach, integrate, footsteps, regenPosture, setState, groundBelow } f
 import { attackDef, foeStrikesPlayer, readSignature } from "./combat.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
 import { wetDepth, swimming, deckDrift } from "./water.ts";
+import { navGraph, surfaceOf, firstMove, clearLine, NAV, type NavEdge } from "./nav.ts";
 import { ARENA } from "../data/arena.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import { next, range } from "./rng.ts";
@@ -17,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, vault: false, noClimbUntil: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false },
     elite: false,
   };
 }
@@ -189,46 +190,44 @@ export function stepFoe(w: World, f: Foe): void {
         // the hero is near a rail: work round to his inner side, so the next blow drives him over (the wind herds from anywhere)
         const inner = p.x < (w.level.left + w.level.right) / 2 ? 1 : -1, spot = p.x + inner * (AI.idealDist[0] + 6);
         want = Math.abs(spot - f.x) > 6 ? Math.sign(spot - f.x) : 0;
-      } else if (!sameLevel) {
-        // under a hero on a raised deck: get under its edge (where the hop can take you), else wait beneath him
-        const deck = p.y < f.y ? w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && p.x >= q.x0 - 2 && p.x <= q.x1 + 2) : undefined;
-        const tx = deck ? Math.max(deck.x0 + 8, Math.min(deck.x1 - 8, p.x)) : p.x;
-        want = Math.abs(tx - f.x) > (deck ? 2 : 8) ? Math.sign(tx - f.x) * (deck ? 1 : 0.6) : 0;
-      }
+      } else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // another deck: the route below takes over
       else if (dist > (b.pressIn ? AI.farDist - 6 : AI.idealDist[1])) want = Math.sign(dx); // pressing in: right up to blade range
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
-      // a hero up on a low deck is no refuge: hop up onto it; a hero on the deck below: drop through to him
-      const rise = f.y - p.y, under = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && f.x >= q.x0 + 4 && f.x <= q.x1 - 4);
       // a musket keeps its distance and its footing; gun crew stay with the gun and turn it on a hero above
       const shooter = !!manned || Object.values(T.attacks).some((d) => d.ranged || d.bolt), lobber = Object.values(T.attacks).some((d) => d.thrown);
       // a gun or a lob at a hero up on another deck needs room: under him there is no shot, so step back until there is
       const gunD = Object.values(T.attacks).find((d) => d.ranged || d.bolt), muz = gunD?.ranged?.muzzle ?? gunD?.bolt?.muzzle;
       const steep = !!muz && Math.abs(p.y - 26 - (f.y + muz[1])) > (gunD!.bolt ? HEX_MAX_SLOPE : MUSKET.maxSlope) * Math.max(24, dist - muz[0]);
-      if ((shooter || lobber) && !manned && !sameLevel && p.y < f.y - 16 && (steep || dist < AI.farDist + 20)) want = -Math.sign(dx) || 1;
-      if (!waiting && !shooter && f.onGround && p.onGround && rise > 16 && rise <= HOP.maxRise && dist < HOP.reach && under) {
-        // the hop aims inboard, toward the middle of the deck, so it lands on the planks and not past their end
-        setState(f, "hop", HOP.frames); f.vy = -Math.sqrt(2 * FEEL.gravityDown * (rise + 6)); f.vx = (Math.sign((under.x0 + under.x1) / 2 - f.x) || Math.sign(dx)) * 0.8; f.onGround = false;
-        w.events.push({ t: "dodge", x: f.x, y: f.y });
-        break;
-      }
-      if (!waiting && f.onGround && rise < -16 && dist < 20 && w.level.platforms.some((q) => Math.abs(q.y - f.y) < 0.5 && f.x >= q.x0 && f.x <= q.x1)) {
-        setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false;
-        break;
-      }
-      // a hero up on a yard is no refuge either: a rope-cutter goes to the halyard's pin to bring it down under him; a
-      // blade goes up the ratlines after him, one at a time
-      if (!waiting && !shooter && !lobber && f.onGround && p.onGround && rise > HOP.maxRise && w.tick >= b.noClimbUntil) {
-        // the pin is only for a cutter who may drop the yard (one who goes to the pin himself)
-        const pin = AI.ropeCutter && (AI.ropeCutRange ?? 64) <= 64 && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
-        // the ratlines whose foot is nearest, of those the hero is not standing at the head of
-        const all = w.level.shrouds ?? [];
-        const ok = all.map((s, i) => ({ s, i })).filter(({ s }) => Math.abs(s.y1 - p.y) < 1 && Math.abs(s.x1 - p.x) > CLIMB_HEAD_CLEAR && w.level.platforms.some((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2 && p.x >= q.x0 && p.x <= q.x1));
-        const si = pin ? -1 : (ok.sort((a, c) => Math.abs(a.s.x0 - f.x) - Math.abs(c.s.x0 - f.x))[0]?.i ?? -1);
-        const s = si >= 0 ? all[si]! : undefined;
-        if (pin) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
-        else if (s && Math.abs(s.y0 - f.y) < 1 && !w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === si)) {
-          if (Math.abs(s.x0 - f.x) > 4) want = Math.sign(s.x0 - f.x);
-          else { setState(f, "climb"); b.shroud = si; b.climbT = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
+      const L = w.level, inSight = (shooter || lobber) && clearLine(L, f.x, f.y - 26, p.x, p.y - 26);
+      if ((shooter || lobber) && inSight && !manned && !sameLevel && p.y < f.y - 16 && (steep || dist < AI.farDist + 20)) want = -Math.sign(dx) || 1;
+      // a hero on a yard: a rope-cutter who goes to the pin himself brings it down under him
+      const pin = AI.ropeCutter && (AI.ropeCutRange ?? 64) <= 64 && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged && p.onGround ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
+      if (pin && f.onGround && !manned) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
+      // getting about the ship: on another surface than the hero (and with no clear shot at him), the first move of
+      // the shortest route: walk to where it starts, then hop up, drop down or take the ratlines
+      else if (f.onGround && !manned && !inSight) {
+        const g = navGraph(L), here = surfaceOf(L, g, f.x, f.y, true), there = surfaceOf(L, g, p.x, p.y, p.onGround);
+        // ratlines are not taken while the hero waits at their head, while another is on them, or when shaken off
+        const blocked = (e: NavEdge) => e.kind === "climb" && (waiting || w.tick < b.noClimbUntil || Math.abs((L.shrouds ?? [])[e.shroud!]!.x1 - p.x) <= CLIMB_HEAD_CLEAR || w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === e.shroud));
+        const e = here && there && here.id !== there.id ? firstMove(g, here.id, there.id, f.x, blocked) : null;
+        if (e) {
+          const at = Math.max(e.fromLo, Math.min(e.fromHi, f.x)), to = g.S[e.to]!;
+          if (Math.abs(f.x - at) > 3) want = Math.sign(at - f.x);
+          else if (e.kind === "hop") {
+            // up onto planks: straight up past their lip first, then across onto them (a hop that drifts early meets the
+            // face of the deck); across a gap: a leap that carries its distance from the start
+            const lip = Math.min(to.y, e.over ?? to.y), rise = f.y - lip, up = rise > 2, beside = to.x1 < f.x - 4 || to.x0 > f.x + 4;
+            const landX = beside ? (to.x1 < f.x ? to.x1 - NAV.inboard : to.x0 + NAV.inboard) : Math.max(to.x0 + 6, Math.min(to.x1 - 6, f.x + Math.sign((to.x0 + to.x1) / 2 - f.x) * 8));
+            const vy = Math.sqrt(2 * FEEL.gravityDown * (Math.max(0, rise) + NAV.clear)), flight = vy / FEEL.gravityDown + Math.sqrt((2 * (NAV.clear + Math.max(0, -rise))) / FEEL.gravityDown);
+            setState(f, "hop", HOP.frames); f.vy = -vy; f.onGround = false;
+            b.hopX = landX; b.hopY = lip; b.hopUp = up && beside;
+            f.vx = b.hopUp ? 0 : Math.max(-3, Math.min(3, (landX - f.x) / flight));
+            w.events.push({ t: "dodge", x: f.x, y: f.y });
+            break;
+          } else if (e.kind === "drop") {
+            if (e.walkOff) want = e.walkOff; // over the edge
+            else { setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false; break; } // through the boards
+          } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
         }
       }
       f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
@@ -365,7 +364,9 @@ export function stepFoe(w: World, f: Foe): void {
       return; // held on the ratlines: no gravity
     }
     case "hop":
-      if ((f.onGround && f.stateT > 4) || ends) { setState(f, "move"); f.vx = 0; }
+      // a hop up beside a deck: no drift until the feet are over the lip, then across onto the planks
+      if (b.hopUp) f.vx = f.y > b.hopY - 2 && f.vy < 0 ? 0 : Math.sign(b.hopX - f.x) * Math.min(2.4, Math.abs(b.hopX - f.x) / 3);
+      if ((f.onGround && f.stateT > 4) || ends) { setState(f, "move"); f.vx = 0; b.hopUp = false; }
       break;
     case "parried":
     case "pulled":

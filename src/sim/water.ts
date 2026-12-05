@@ -54,10 +54,15 @@ export function wetDepth(w: World, f: Fighter): number {
 
 export const swimming = (w: World, f: Fighter) => wetDepth(w, f) > f.h * 0.55;
 
+/** The sea outside at x: the waterline, raised at the end she is settling by. */
+export const seaAt = (w: World, x: number) => (w.level.seaY ?? 1e9) - (x - (w.level.left + w.level.right) / 2) * Math.tan(w.heel.angle);
+
 export function stepFloods(w: World): void {
   for (const fl of w.floods) {
-    if (fl.rate === 0 || fl.level <= fl.top) continue;
-    fl.level = Math.max(fl.top, fl.level - fl.rate);
+    // the sea comes in only up to its own level outside (at the breach), and higher as she settles by that end
+    const cap = Math.max(fl.top, seaAt(w, fl.breachX));
+    if (fl.rate === 0 || fl.level <= cap) continue;
+    fl.level = Math.max(cap, fl.level - fl.rate);
     if (++fl.t % FLOOD.gurgleEvery === 0) w.events.push({ t: "flood", x: fl.breachX, y: fl.level });
   }
 }

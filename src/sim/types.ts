@@ -93,6 +93,7 @@ export interface FoeBrain {
   sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
   vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it
   noClimbUntil: number; // torn off the ratlines: he will not climb again before this tick
+  hopX: number; hopY: number; hopUp: boolean; // where a hop is going, and whether it must rise past a lip first
 }
 
 export interface Player extends Fighter, PlayerExtra {}

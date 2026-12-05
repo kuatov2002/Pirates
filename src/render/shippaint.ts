@@ -4,10 +4,10 @@
 import type { Level } from "../data/arena.ts";
 import type { ShipLayout } from "../sim/shipgen.ts";
 import { DECK_Y } from "../sim/shipgen.ts";
-import { HOLD_FLOOR, DECK_THICK } from "../data/modules.ts";
+import { HOLD_FLOOR, DECK_THICK, WATERLINE } from "../data/modules.ts";
 import { C } from "./scene.ts";
 
-const WATER = DECK_Y + HOLD_FLOOR + 6; // waterline
+const WATER = DECK_Y + WATERLINE; // the sea's surface along the hull (the sim's level.seaY)
 
 // each ship type reads differently from across the water: hull wood, sails, trim, pennant
 const STYLE = {
@@ -149,10 +149,17 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   for (let x = 120; x < level.w; x += 260) if (x + 30 > x0 && x < x1) { const dy = Math.round(-(x - cx) * tan); rect(ctx, C.sea1, x, 146 + dy, 30, 4); rect(ctx, C.sea2, x + 8, 128 + dy, 12, 16); }
 }
 
-/** The sea over the hull's lower edge, in front of it: it climbs the hull at the end she is settling by. */
+/** The sea at the waterline: behind the ship it is the open water (paintSea); here, past the hull's ends, the sea
+ * stands in front, and across the hull a bright line marks where the water meets the planks, so the cutaway holds
+ * stay in view. It climbs the hull at the end she is settling by. */
 export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, angle: number, tick: number): void {
-  const tan = Math.tan(angle), cx = (level.left + level.right) / 2;
-  band(ctx, C.sea3, x0, x1, WATER, 2, cx, tan);
-  band(ctx, C.sea2, x0, x1, WATER + 2, level.h - WATER + Math.ceil(Math.abs(tan) * level.w), cx, tan);
-  for (let x = x0 - (x0 % 17); x < x1; x += 17) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
+  const tan = Math.tan(angle), cx = (level.left + level.right) / 2, hl = level.left - 8, hr = level.right + 8;
+  const deep = level.h - WATER + Math.ceil(Math.abs(tan) * level.w);
+  for (const [a, b] of [[x0, Math.min(x1, hl)], [Math.max(x0, hr), x1]] as const) if (b > a) {
+    band(ctx, C.sea3, a, b, WATER, 2, cx, tan);
+    band(ctx, C.sea2, a, b, WATER + 2, deep, cx, tan);
+  }
+  // the line along the hull, and a darker skin of water over the outer planks below it
+  ctx.globalAlpha = 0.7; band(ctx, C.sea4, Math.max(x0, hl), Math.min(x1, hr), WATER, 1, cx, tan); ctx.globalAlpha = 1;
+  for (let x = x0 - (x0 % 17); x < x1; x += 17) if (x < hl || x > hr) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
 }

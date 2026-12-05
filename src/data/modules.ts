@@ -23,6 +23,7 @@ export interface BelowTemplate { kind: Exclude<Below, null>; tags: Tag[]; varian
 
 export const DECK_THICK = 8;
 export const HOLD_FLOOR = 82; // hold floor below the main deck
+export const WATERLINE = 50; // the sea stands this far below the main deck: a laden hull floats with her holds half under
 export const RAISED = 22; // fo'c'sle and quarterdeck height above the main deck
 
 export const MODULES: Record<ModuleKind, ModuleTemplate> = {

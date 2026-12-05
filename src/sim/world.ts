@@ -85,15 +85,28 @@ function stepHazards(w: World): void {
 }
 
 /** Bodies that went over the side hit the water: foes drown, the hero is hauled back aboard at a cost. */
+/** The highest deck the hero can stand on at x, counting only decks and crates (not yards): where a man hauled
+ * back aboard is set down. Null where there is nothing to stand on or no headroom. */
+export function deckAt(L: Level, x: number): number | null {
+  const tops = L.solids.filter((s) => x - 6 > s.x0 + 2 && x + 6 < s.x1 - 2).map((s) => s.y0).sort((a, b) => a - b);
+  for (const y of tops) if (!L.solids.some((s) => s.x0 < x + 6 && s.x1 > x - 6 && s.y0 < y - 0.5 && s.y1 > y - 38)) return y;
+  return L.solids.length ? null : L.floorY;
+}
+
 function overboard(w: World): void {
+  const seaY = w.level.seaY ?? OVERBOARD.seaY;
   for (const f of [w.player, ...w.foes]) {
-    if (!f.over || f.y < OVERBOARD.seaY || f.y > OVERBOARD.seaY + 50) continue;
-    w.events.push({ t: "seaSplash", x: f.x, y: OVERBOARD.seaY, kind: f.kind });
+    if (!f.over || f.y < seaY || f.y > seaY + 50) continue;
+    w.events.push({ t: "seaSplash", x: f.x, y: seaY, kind: f.kind });
     // a drowned foe stays under: still over the side, far below the waterline
-    if (f.kind === "foe") { f.hp = 0; setState(f, "dead"); f.y = OVERBOARD.seaY + 400; f.vx = 0; f.vy = 0; continue; }
+    if (f.kind === "foe") { f.hp = 0; setState(f, "dead"); f.y = seaY + 400; f.vx = 0; f.vy = 0; continue; }
     f.over = false;
     const p = w.player;
-    p.x = p.x < 240 ? w.level.left + 40 : w.level.right - 40; p.y = w.level.floorY - 60; p.vx = 0; p.vy = 0;
+    // hauled back aboard over the side he went: the first deck he can stand on, working in from that end
+    const L = w.level, side = p.x < (L.left + L.right) / 2 ? -1 : 1;
+    let back = { x: side < 0 ? L.left + 40 : L.right - 40, y: L.floorY };
+    for (let d = 30; d < L.right - L.left; d += 4) { const x = side < 0 ? L.left + d : L.right - d, y = deckAt(L, x); if (y !== null && y < seaY) { back = { x, y }; break; } }
+    p.x = back.x; p.y = back.y - 30; p.vx = 0; p.vy = 0;
     p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
     if (p.hp === 0) { setState(p, "dead"); w.phase = "dead"; w.phaseT = 0; w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" }); }
     else { setState(p, "move"); p.invuln = 60; }

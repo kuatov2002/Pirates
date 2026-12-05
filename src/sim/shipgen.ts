@@ -1,6 +1,6 @@
 // Ship generator: a fixed skeleton per ship type, filled with hand-made modules and their variants, turned into a
 // Level. Spaces below the main deck get a hatch and a crate stair back up. Deterministic for a seed.
-import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
+import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, WATERLINE, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
 import type { Level, Solid, Platform, YardDef } from "../data/arena.ts";
 import { makeRng, next, int } from "./rng.ts";
 
@@ -120,6 +120,11 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   for (const s of L.sections) if (s.kind === "mast") {
     const ys = platforms.filter((q) => q.x0 >= s.x0 && q.x1 <= s.x1 && q.y < DECK_Y - 60).sort((a, b) => b.y - a.y);
     const mastX = Math.round((s.x0 + s.x1) / 2), mastTop = Math.min(...ys.map((q) => q.y), DECK_Y - 90) - 40;
+    // topmast shrouds: from each yard up to the one above, at the end nearer the mast's ratlines
+    for (let k = 0; k + 1 < ys.length; k++) {
+      const lo = ys[k]!, hi = ys[k + 1]!, left = k % 2 === 0;
+      L.shrouds.push({ x0: left ? lo.x0 + 6 : lo.x1 - 6, y0: lo.y, x1: left ? hi.x0 + 4 : hi.x1 - 4, y1: hi.y });
+    }
     ys.forEach((q, k) => {
       const side = k % 2 ? 1 : -1, pinX = side < 0 ? Math.max(MARGIN + 6, q.x0 - 12 - 6 * k) : Math.min(right - 6, q.x1 + 12 + 6 * k);
       yards.push({ x0: q.x0, x1: q.x1, y: q.y, mastX, mastTop, pinX, pinY: DECK_Y - 14 });
@@ -136,7 +141,7 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   }
 
   const level: Level = {
-    w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR,
+    w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,
     platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
