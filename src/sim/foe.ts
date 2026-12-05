@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -231,7 +231,7 @@ export function stepFoe(w: World, f: Foe): void {
       const inReach = !!g0 && gd <= GUN.shotReach - 10 && gd >= GUN.muzzleClear && Math.abs(p.y - g0.y) <= 50;
       b.offGun = inReach ? 0 : b.offGun + 1;
       const coming = !!g0 && p.vx * Math.sign(g0.x - p.x) > 0.3;
-      const manned = g0 && gd >= GUN.muzzleClear && (inReach ? Math.abs(f.x - g0.x) <= Math.abs(f.x - p.x) || Math.abs(f.x - (g0.x - g0.facing * 16)) < 8 : b.offGun < GUN.leaveAfter || coming) ? g0 : null;
+      const manned = g0 && w.tick >= b.gunOffUntil && gd >= GUN.muzzleClear && (inReach ? Math.abs(f.x - g0.x) <= Math.abs(f.x - p.x) || Math.abs(f.x - (g0.x - g0.facing * 16)) < 8 : b.offGun < GUN.leaveAfter || coming) ? g0 : null;
       const gun = manned && manned.turn === 0 ? manned : null, gunX = manned ? manned.x - manned.facing * 16 : f.x, atGun = !!manned && Math.abs(f.x - gunX) < 6;
       if (manned) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
@@ -272,8 +272,13 @@ export function stepFoe(w: World, f: Foe): void {
       const onTakeoff = w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.y - f.y) < 1 && Math.abs(o.brain.goingTo - f.x) < QUEUE_GAP);
       // (a gunner holds his gun's place even so while the hero is in its reach, but not against men who have waited
       // their turn at it all the while: he gives it up until they are past)
-      const queueStuck = onTakeoff && w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.y - f.y) < 1 && Math.abs(o.brain.goingTo - f.x) < QUEUE_GAP && o.brain.queueT >= QUEUE_PATIENCE);
+      const queueStuck = onTakeoff && w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.y - f.y) < 1 && Math.abs(o.brain.goingTo - f.x) < QUEUE_GAP && w.tick - o.brain.stuckAt < 60);
+      // (stuck for a second after a waiter's patience ran out: his first step resets his wait, and the gunner went back
+      // to his place in front of him before he was past)
       // (but a gun's place on the takeoff the others queue for is given up: he heads the queue up the route himself)
+      // (given up, it stays given up a while: back at the gun a moment later he stood in the same men's way again, and
+      // hopped up the route and back down to it over and over)
+      if (manned && onTakeoff && queueStuck) b.gunOffUntil = w.tick + 600;
       if (manned && (!onTakeoff || (inReach && !queueStuck)) && (!gunDeck || !here || gunDeck.id === here.id)) { /* at the gun's own deck: the gun's place is his */ }
       else if (pin && f.onGround && !manned && (!pinDeck || !here || pinDeck.id === here.id)) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
       // getting about the ship: on another surface than the hero (and with no clear shot at him), the first move of
@@ -306,16 +311,21 @@ export function stepFoe(w: World, f: Foe): void {
           const taken = e.kind !== "climb" && (w.foes.some((o) => o !== f && o.state !== "dead" && o.onGround && Math.abs(o.y - to.y) < 1 && Math.abs(o.x - land) < QUEUE_GAP) || (heroOn && Math.abs(p.x - land) < QUEUE_GAP && roomBy.length === 0));
           const atIt = Math.abs(f.x - at) <= 1.5 || walking;
           // waiting his turn at it; a turn that never comes (two each waiting for the other) is taken after a while
-          b.queueT = (ahead && !atIt) || (taken && atIt) ? b.queueT + 1 : 0;
+          // (at it within a nudge: the crowd's jostling a pixel off the takeoff does not start his wait over)
+          b.queueT = (ahead && !atIt) || (taken && Math.abs(f.x - at) <= 6) ? b.queueT + 1 : 0;
+          if (b.queueT >= QUEUE_PATIENCE) b.stuckAt = w.tick;
           if (b.queueT > 0 && b.queueT < QUEUE_PATIENCE) { want = 0; b.goingTo = at; }
           else if (walking) { want = e.walkOff!; planned = true; }
           else if (Math.abs(f.x - at) > 1.5) { want = Math.sign(at - f.x); planned = true; b.goingTo = at; }
           else if (e.kind === "hop") {
             // the same hop the route graph proved with a foe's body (nav.launchHop / steerHop), from the very point
             setState(f, "hop", HOP.frames); f.x = at; f.vx = 0;
-            const plan = launchHop(f, to, e.over);
-            // onto the hero's own planks: come down clear of him, not on his head
-            if (plan.up && Math.abs(to.y - p.y) < 1 && Math.abs(plan.x - p.x) < QUEUE_GAP) plan.x = Math.max(to.x0 + 4, Math.min(to.x1 - 4, p.x + (plan.x >= p.x ? QUEUE_GAP : -QUEUE_GAP)));
+            // onto the hero's own planks, up or down: come down a stride beside him, never on his head (landed inside
+            // him, the two were parted by a shove that swapped their sides)
+            // (no stride of room there, a small platform: the end of it farthest from him)
+            const far = Math.abs(p.x - (to.x0 + 4)) > Math.abs(p.x - (to.x1 - 4)) ? to.x0 + 4 : to.x1 - 4;
+            const beside = heroOn && Math.abs(land - p.x) < QUEUE_GAP ? (roomBy.length ? roomBy.reduce((a, x) => (Math.abs(x - land) < Math.abs(a - land) ? x : a)) : far) : undefined;
+            const plan = launchHop(f, to, e.over, beside);
             b.hopX = plan.x; b.hopY = plan.lip; b.hopUp = plan.up;
             w.events.push({ t: "dodge", x: f.x, y: f.y });
             break;
@@ -328,6 +338,11 @@ export function stepFoe(w: World, f: Foe): void {
       // backing off, waiting his turn or closing in stops short of the end of whatever he stands on (a yard, a castle,
       // a crate): only the route takes him over an edge
       if (!planned && f.onGround && want !== 0 && groundBelow(w.level, f.x + Math.sign(want) * 6, f.y - 1) > f.y + 0.5) want = 0;
+      // a bomb-thrower too close for his own blast who cannot back out of it (an edge or a wall at his heels) closes
+      // to the hanger instead: standing there he could do neither, and stood still for half a minute (G3 pass 7)
+      const bomber = Object.values(T.attacks).some((d) => d.thrown?.kind === "grenade"), back = -Math.sign(dx) || 1;
+      if (bomber && sameLevel && !planned && f.onGround && dist >= AI.farDist - 6 && dist < BARREL.radius + 8 && (want === 0 || want === back) &&
+        (groundBelow(w.level, f.x + back * 8, f.y - 1) > f.y + 0.5 || w.level.solids.some((q) => q.x0 < f.x + back * (f.w / 2 + 4) && q.x1 > f.x + back * (f.w / 2 + 4) && q.y0 < f.y - 0.5 && q.y1 > f.y - f.h))) want = Math.sign(dx);
       f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it

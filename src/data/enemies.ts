@@ -103,7 +103,7 @@ export const COOK_AI: EnemyAI = {
 };
 
 export const GRENADIER_AI: EnemyAI = {
-  openingDelay: 40, cooldown: [50, 100], afterHurtCooldown: 28, idealDist: [50, 110], attackDist: 150, farDist: 40, walkSpeed: 0.9,
+  openingDelay: 40, cooldown: [50, 100], afterHurtCooldown: 28, idealDist: [58, 110], attackDist: 150, farDist: 40, walkSpeed: 0.9,
   weights: { hanger: { near: 0.85, far: 0 }, grenade: { near: 0.15, far: 1 } },
   guardReactDist: 34, guardChance: 0.25, guardFrames: 24, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
   dudChance: 0.3,

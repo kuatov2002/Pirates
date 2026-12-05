@@ -106,6 +106,8 @@ export interface FoeBrain {
   read: boolean; // an elite whose signature the hero has read: finish him and it is the hero's
   lastMelee: number; // tick of his last blade attack: turns go round
   queueT: number; // frames he has waited his turn at a takeoff
+  stuckAt: number; // tick his wait last ran out of patience (the queue counts as stuck for a second after)
+  gunOffUntil: number; // a gunner who gave his place up to a stuck queue fights with the rammer till this tick
   goingTo: number; // x of the takeoff his route walks him to this frame (NaN when none)
   readT: string | null; // the trophy read on him last (a captain may have two): his finisher gives it
   sigNear: boolean; // this signature found the hero in its reach and he answered it as it asks

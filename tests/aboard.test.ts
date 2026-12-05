@@ -187,25 +187,45 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
     expect(worst).toBeLessThan(300);
   }, 180000);
 
-  it("in a skilled bot's boardings the hero and a foe are rarely drawn inside each other on any footing, and nobody jitters", async () => {
+  // G3 pass 7: overlap and pops are asserted together (one can be bought with the other), over 100 bot boardings
+  it("over 100 skilled-bot boardings bodies are rarely inside each other, never snap, never swap sides back and forth", async () => {
     const { shipCrew } = await import("../src/sim/shipgen.ts"), { createBot, botInput } = await import("../src/sim/bot.ts");
-    let frames = 0, inside = 0, jitters = 0;
-    for (const type of TYPES) for (let seed = 9000; seed < 9006; seed++) {
+    const MOVES = ["hop", "dodge", "pulled", "attack"], HERO_MOVES = ["dodge", "roll", "dash"];
+    let frames = 0, inside = 0, heroSnaps = 0, foePops = 0, flipRuns = 0, jitters = 0;
+    for (const type of TYPES) for (let seed = 9000; seed < 9020; seed++) {
       const { level } = generateShip(seed, type);
       const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), b = createBot("skilled", seed), p = w.player;
-      const last = new Map<number, number>(), pops = new Map<number, number[]>();
-      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+      const was = new Map<number, { x: number; state: string; onGround: boolean; d: number }>(), pops = new Map<number, number[]>();
+      let px = p.x, pGround = p.onGround, flips = 0;
+      const pop = (id: number, t: number) => { const ps = (pops.get(id) ?? []).filter((q) => t - q < 60); ps.push(t); pops.set(id, ps); if (ps.length === 5) jitters++; };
+      for (let t = 0; t < 3 * 3600 && w.phase === "fight"; t++) {
         step(w, botInput(b, w)); frames++;
-        if (w.foes.some((f) => f.state !== "dead" && Math.abs(f.x - p.x) < (p.w + f.w) / 4 && Math.abs(f.y - p.y) <= 16)) inside++;
+        if (p.state === "dead") break;
+        // inside: grounded, centres closer than half the narrower body, within 16 px of height
+        if (p.onGround && w.foes.some((f) => f.state !== "dead" && !f.over && f.onGround && Math.abs(f.x - p.x) < Math.min(p.w, f.w) / 2 && Math.abs(f.y - p.y) <= 16)) inside++;
+        // a snap: the hero grounded both frames moves 6+ px sideways in one frame, not by his own dodge
+        if (p.onGround && pGround && Math.abs(p.x - px) >= 6 && !HERO_MOVES.includes(p.state)) { heroSnaps++; pop(-1, t); }
+        let flip = false;
         for (const f of w.foes) {
-          const dx = Math.abs(f.x - (last.get(f.id) ?? f.x)); last.set(f.id, f.x);
-          if (dx >= 6 && f.state !== "dodge" && f.state !== "hop" && f.state !== "attack") { const ps = (pops.get(f.id) ?? []).filter((q) => t - q < 60); ps.push(t); pops.set(f.id, ps); if (ps.length >= 5) { jitters++; pops.set(f.id, []); } }
+          const q = was.get(f.id), d = f.x - p.x;
+          // a pop: a grounded foe moves 6+ px sideways in one frame, not in his own hop, dodge, pull or blow
+          if (q && q.onGround && f.state !== "dead" && !MOVES.includes(f.state) && !MOVES.includes(q.state) && Math.abs(f.x - q.x) >= 6) { foePops++; pop(f.id, t); }
+          // a swap: hero and foe on one footing trade sides by 6+ px in a frame
+          if (q && f.state !== "dead" && f.onGround && p.onGround && Math.abs(f.y - p.y) < 1 && !["hop", "dodge", "pulled"].includes(f.state) && !HERO_MOVES.includes(p.state) && Math.sign(q.d) !== Math.sign(d) && Math.abs(q.d - d) >= 6) flip = true;
+          was.set(f.id, { x: f.x, state: f.state, onGround: f.onGround, d });
         }
+        flips = flip ? flips + 1 : 0;
+        if (flips === 3) flipRuns++; // a flip-flop: swapped back and forth three frames running
+        px = p.x; pGround = p.onGround;
       }
     }
-    expect(inside / frames).toBeLessThan(0.03); // a regression guard on 30 boardings (2.1% here); over 100 boardings it is 0.5% (D068)
-    expect(jitters).toBeLessThanOrEqual(2); // (iron marines on crate stairs, faster parting of bodies inside each other: D068)
-  }, 180000);
+    const perMin = (n: number) => (n / frames) * 3600;
+    expect(inside / frames).toBeLessThanOrEqual(0.01); // 0.27% here (D071)
+    expect(perMin(heroSnaps)).toBeLessThanOrEqual(1); // 0.2
+    expect(perMin(foePops)).toBeLessThanOrEqual(3); // 1.0
+    expect(flipRuns).toBe(0);
+    expect(jitters).toBeLessThanOrEqual(1); // five pops in a second by one body, the hero counted
+  }, 600000);
 
   // G3 pass 6: a crush never locks a man in a hurt pose, and its scrape is one sound, not a buzz
   it("no foe is held in a fresh hurt for half a second, and crush scrapes never buzz", async () => {
@@ -225,5 +245,46 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
     }
     expect(held).toBe(0);
     expect(worstWindow).toBeLessThanOrEqual(6);
+  }, 240000);
+});
+
+describe("standoffs at the bow (G3 critic pass 7)", () => {
+  it("a grenadier never stands still and idle 40-56 px from a standing hero for 2 s: he backs out of his blast or closes to the hanger", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    let boardings = 0, worst = 0;
+    for (const type of ["warship", "fireship"] as const) for (let seed = 9000; seed < 9040; seed++) {
+      const { level } = generateShip(seed, type), crew = shipCrew(seed, type, level.spawns!.length);
+      if (!crew.includes("grenadier")) continue;
+      boardings++;
+      const w = createWorld(seed, crew.join(","), level), p = w.player, run = new Map<number, number>();
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        const hp = p.hp; step(w, 0); p.hp = Math.max(hp, p.hp);
+        for (const f of w.foes) {
+          if (f.type !== "grenadier" || f.state === "dead") continue;
+          const d = Math.abs(f.x - p.x), still = Math.abs(f.y - p.y) < 2 && f.onGround && p.onGround && d >= 40 && d <= 56 && f.state === "move" && Math.abs(f.vx) < 0.05;
+          const n = still ? (run.get(f.id) ?? 0) + 1 : 0; run.set(f.id, n); worst = Math.max(worst, n);
+        }
+      }
+    }
+    expect(boardings).toBeGreaterThan(30);
+    expect(worst).toBeLessThan(120);
+  }, 240000);
+  it("an idle hero on the bow's small platform is reached and hurt within 20 s on every ship that has one", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    let ships = 0, late = 0;
+    for (const type of ["merchant", "warship", "fireship", "ghost"] as const) for (let seed = 5000; seed < 5060; seed++) {
+      const { level } = generateShip(seed, type), plat = level.platforms.find((q) => q.x0 === 50 && q.x1 === 90);
+      if (!plat) continue;
+      ships++;
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), p = w.player, x = (plat.x0 + plat.x1) / 2;
+      let hurt = false;
+      for (let t = 0; t < 1200 && !hurt && w.phase === "fight"; t++) {
+        if (p.state === "move") { p.x = x; p.y = plat.y; p.vx = 0; p.vy = 0; p.onGround = true; }
+        const hp = p.hp; step(w, 0); hurt = p.hp < hp || p.state === "hurt"; p.hp = Math.max(hp, p.hp);
+      }
+      if (!hurt) late++;
+    }
+    expect(ships).toBeGreaterThan(60);
+    expect(late).toBe(0);
   }, 240000);
 });

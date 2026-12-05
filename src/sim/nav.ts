@@ -103,9 +103,9 @@ export function hopAim(x: number, to: Surface): number {
   return beside ? (to.x1 < x ? to.x1 - NAV.inboard : to.x0 + NAV.inboard) : Math.max(to.x0 + 6, Math.min(to.x1 - 6, x + Math.sign((to.x0 + to.x1) / 2 - x) * 8));
 }
 
-export function launchHop(f: Body, to: Surface, over?: number): HopPlan {
+export function launchHop(f: Body, to: Surface, over?: number, aim?: number): HopPlan {
   const lip = Math.min(to.y, over ?? to.y), rise = f.y - lip, beside = to.x1 < f.x - 1 || to.x0 > f.x + 1;
-  const x = hopAim(f.x, to);
+  const x = aim ?? hopAim(f.x, to);
   const vy = Math.sqrt(2 * FEEL.gravityDown * (Math.max(0, rise) + NAV.clear)), flight = vy / FEEL.gravityDown + Math.sqrt((2 * (NAV.clear + Math.max(0, f.y - to.y < 0 ? to.y - f.y : 0))) / FEEL.gravityDown);
   const up = rise > 2 && beside;
   f.vy = -vy; f.onGround = false;

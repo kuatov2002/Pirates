@@ -71,7 +71,7 @@ export const MODULES: Record<ModuleKind, ModuleTemplate> = {
   castle: {
     kind: "castle", w: 110, tags: ["rail"],
     variants: [
-      { solids: [{ x0: 0, x1: 110, y0: -RAISED, y1: 0 }, { x0: 20, x1: 90, y0: -48, y1: -RAISED }], foes: [{ x: 55, y: -48 }] },
+      { solids: [{ x0: 0, x1: 110, y0: -RAISED, y1: 0 }, { x0: 0, x1: 90, y0: -48, y1: -RAISED }], foes: [{ x: 55, y: -48 }] },
       { solids: [{ x0: 0, x1: 110, y0: -RAISED, y1: 0 }, { x0: 0, x1: 70, y0: -44, y1: -RAISED }], foes: [{ x: 90, y: -RAISED }] },
       { solids: [{ x0: 0, x1: 110, y0: -RAISED, y1: 0 }], platforms: [{ x0: 20, x1: 90, y: -64 }], anchors: [{ x: 55, y: -66 }], foes: [{ x: 50, y: -RAISED }] },
     ],

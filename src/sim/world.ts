@@ -169,6 +169,7 @@ const DEEP = 13, PUSH_DEEP = 4; // bodies closer than this are inside each other
 
 function shove(w: World, f: World["player"] | World["foes"][number], dx: number, crushed = false): boolean {
   const x = f.x + dx, half = f.w / 2;
+  if (x - half < w.level.left || x + half > w.level.right) return false; // the hull's ends are walls too (past them he was clamped back through whoever pushed him)
   if (w.level.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < f.y - 0.5 && s.y1 > f.y - f.h)) return false;
   // (a man in control holds at an edge; one reeling, broken or out cold goes where he is pushed)
   if (f.onGround && !crushed && !HELPLESS.has(f.state) && groundBelow(w.level, x, f.y - 1) > f.y + 0.5) return false;
@@ -199,9 +200,13 @@ function separate(w: World): void {
     // a hop lands where it was aimed: the one in the air is not pushed, the one on the planks gives way for both
     const ha = a.state === "hop", hb = b.state === "hop";
     if (ha && hb) continue;
+    // a man stumbling off a crush is on his way over: the pair parts by his stumble, not by a shove on top of it (the
+    // two added up to a 7 px pop)
+    if (w.tick - a.brain.crushedT < CRUSH_HOLD / 2 || w.tick - b.brain.crushedT < CRUSH_HOLD / 2) continue;
     // one that cannot give way (a wall, an edge at his heels) holds, and the other gives way for both
-    const movedA = !ha && shove(w, a, -s * push * (hb ? 2 : 1)), movedB = !hb && shove(w, b, s * push * (ha ? 2 : 1));
-    if (!ha && !hb && movedA !== movedB) { if (movedA) shove(w, a, -s * push); else shove(w, b, s * push); }
+    const both = Math.min(2 * push, 5);
+    const movedA = !ha && shove(w, a, -s * (hb ? both : push)), movedB = !hb && shove(w, b, s * (ha ? both : push));
+    if (!ha && !hb && movedA !== movedB) { if (movedA) shove(w, a, -s * (both - push)); else shove(w, b, s * (both - push)); }
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
@@ -210,8 +215,12 @@ function separate(w: World): void {
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
     const push = Math.min(Math.abs(dx) < DEEP ? PUSH_DEEP : PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? f.facing * -1 : Math.sign(dx);
-    // the hero's own shoulder can put a foe over an edge (only the crowd's pushes are refused there: those made loops)
-    shove(w, p, -s * push * (shove(w, f, s * push, true) ? 1 : 2));
+    // the hero's own shoulder can put a foe over an edge when the two are inside each other or he walks or strikes
+    // into him (only the crowd's pushes are refused there: those made loops; a hero standing still on a small platform
+    // shoved off every man who came up a stride from him); the hero himself slides 2 px a frame at most, whether the
+    // foe gave way or not: he is never snapped
+    shove(w, f, s * push, Math.abs(dx) < DEEP || p.state === "attack" || (Math.abs(p.vx) > 0.1 && Math.sign(p.vx) === s));
+    shove(w, p, -s * Math.min(push, PUSH_MAX));
     // close inside a body's width, neither keeps walking into the other: bodies block like a low wall (the lunge of a
     // blow still carries him in; footwork does not)
     if (Math.abs(dx) < (p.w + f.w) / 2 + 2) {

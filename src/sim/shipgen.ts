@@ -51,7 +51,7 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   const barrels: { x: number; y: number }[] = [], cargo: { x: number; y: number; yardY: number }[] = [], anchors: { x: number; y: number }[] = [];
   let x = MARGIN;
   const usedVariants = new Map<ModuleKind, number>();
-  for (const kind of kinds) {
+  for (const [ki, kind] of kinds.entries()) {
     const M = MODULES[kind];
     // vary: avoid repeating the variant used last time for this kind
     let v = int(r, 0, M.variants.length - 1);
@@ -62,7 +62,9 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     const bt = below ? BELOW[below] : null, bv = bt ? int(r, 0, bt.variants.length - 1) : 0;
     const sec: Section = { kind, x0: x, x1: x + M.w, variant: v, below, belowVariant: bv, tags: [...M.tags, ...(bt?.tags ?? [])] };
     L.sections.push(sec);
-    place(M.variants[v]!, x, DECK_Y);
+    // a castle at the stern faces aft: its step meets the stern's hull as a bow castle's meets the bow's (laid out as a
+    // bow castle, its step stood off the hull in a 20 px gutter one body wide, and its ledge faced the wrong way)
+    place(kind === "castle" && ki === kinds.length - 1 && ki > 0 ? mirror(M.variants[v]!, M.w) : M.variants[v]!, x, DECK_Y);
     if (bt) {
       const room = bt.variants[bv]!(M.w);
       // the crate stair at the room's left end, flush with the bulkhead (no gap a body can fall into), and the hatch
@@ -180,15 +182,17 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   // (a gun beside the boarding spot, pointing away, is only furniture)
   // first choice: one laid on the boarding spot from within its shot, so it bears on the boarders as they come
   const bears = (c: { x: number; facing: number }) => Math.sign(start.x - c.x) === c.facing && Math.abs(start.x - c.x) >= GUN.muzzleClear && Math.abs(start.x - c.x) <= GUN.shotReach - 10;
-  // (one within shot of it but run out the other way is laid round to bear on it: a warship's gun is no ornament)
-  const near = L.cannons.find((c) => !bears(c) && bears({ x: c.x, facing: -c.facing }));
-  // a warship with none of those carries a bow chaser on her waist, laid forward along the deck at the boarders
-  const chaser = typeId === "warship" ? [...Array(18).keys()].map((k) => start.x + 100 + k * 4).filter((x) => standable(x, DECK_Y) && !L.hatches.some((h) => x > h.x0 - 12 && x < h.x1 + 12)).map((x) => ({ x, y: DECK_Y, facing: -1 }))[0] : undefined;
-  const gun = L.cannons.find(bears) ?? (near ? { ...near, facing: -near.facing } : undefined) ?? chaser ?? L.cannons.find((c) => Math.abs(c.x - start.x) >= GUN_CLEAR);
+  // a warship with none carries a bow chaser on her waist, laid forward along the deck at the boarders, somewhere
+  // along the waist (a cannon run out the other way was never within shot of the boarding spot: no ship had one)
+  const spots = typeId === "warship" ? [...Array(23).keys()].map((k) => start.x + GUN.muzzleClear + 30 + k * 4).filter((x) => standable(x, DECK_Y) && !L.hatches.some((h) => x > h.x0 - 12 && x < h.x1 + 12)) : [];
+  const chaser = spots.length ? { x: spots[int(r, 0, spots.length - 1)]!, y: DECK_Y, facing: -1 } : undefined;
+  const gun = L.cannons.find(bears) ?? chaser ?? L.cannons.find((c) => Math.abs(c.x - start.x) >= GUN_CLEAR);
+  // no powder in front of the muzzle: the first shot blew it under the crew's own feet
+  const clearOfMuzzle = (b: { x: number; y: number }) => !gun || Math.abs(b.y - gun.y) > 1 || (b.x - gun.x) * gun.facing < 0 || (b.x - gun.x) * gun.facing > 48;
 
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,
-    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, chests, cannon: gun ? { x: gun.x, y: gun.y, facing: gun.facing } : null,
+    platforms, solids, anchors, barrels: barrels.filter(clearOfMuzzle), cargo, yards, shrouds: L.shrouds, holds, chests, cannon: gun ? { x: gun.x, y: gun.y, facing: gun.facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)
@@ -227,6 +231,19 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     for (const s of p.shrouds ?? []) L.shrouds.push({ x0: ox + s.x0, y0: oy + s.y0, x1: ox + s.x1, y1: oy + s.y1 });
     if (p.cannon) L.cannons.push({ x: ox + p.cannon.x, y: oy + p.cannon.y, facing: p.cannon.facing });
   }
+}
+
+/** A piece flipped end for end within its width. */
+function mirror(p: Piece, w: number): Piece {
+  const fx = <T extends { x: number }>(q: T): T => ({ ...q, x: w - q.x });
+  return {
+    ...p,
+    solids: p.solids?.map((q) => ({ ...q, x0: w - q.x1, x1: w - q.x0 })),
+    platforms: p.platforms?.map((q) => ({ ...q, x0: w - q.x1, x1: w - q.x0 })),
+    anchors: p.anchors?.map(fx), barrels: p.barrels?.map(fx), cargo: p.cargo?.map(fx), foes: p.foes?.map(fx), entries: p.entries?.map(fx),
+    shrouds: p.shrouds?.map((q) => ({ ...q, x0: w - q.x0, x1: w - q.x1 })),
+    cannon: p.cannon && { ...p.cannon, x: w - p.cannon.x, facing: -p.cannon.facing },
+  };
 }
 
 /** Cut a gap out of the main deck slab (hatches and holes). */
