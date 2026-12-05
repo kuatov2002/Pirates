@@ -149,7 +149,8 @@ export function stepFoe(w: World, f: Foe): void {
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
       // a hero up on a low deck is no refuge: hop up onto it; a hero on the deck below: drop through to him
       const rise = f.y - p.y, under = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && f.x >= q.x0 + 4 && f.x <= q.x1 - 4);
-      const shooter = AI.gunCrew || Object.values(T.attacks).some((d) => d.ranged); // a gun keeps its distance and its footing
+      // a musket keeps its distance and its footing; gun crew stay with the gun and turn it on a hero above
+      const shooter = AI.gunCrew || Object.values(T.attacks).some((d) => d.ranged);
       if (!waiting && !shooter && f.onGround && p.onGround && rise > 16 && rise <= HOP.maxRise && dist < HOP.reach && under) {
         setState(f, "hop", HOP.frames); f.vy = -Math.sqrt(2 * FEEL.gravityDown * (rise + 6)); f.vx = Math.sign(dx) * 0.8; f.onGround = false;
         w.events.push({ t: "dodge", x: f.x, y: f.y });
