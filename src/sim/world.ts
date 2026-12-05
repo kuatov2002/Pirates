@@ -9,6 +9,7 @@ import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { stepBoss } from "./boss.ts";
+import { stepHub } from "./hub.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
 import { dispatchHooks } from "./mods.ts";
@@ -285,6 +286,7 @@ export function step(w: World, held: number): void {
   stepFloods(w);
   stepStorm(w);
   stepBoss(w);
+  stepHub(w);
   stepHeel(w);
   drown(w);
   stepHazards(w);
@@ -294,7 +296,7 @@ export function step(w: World, held: number): void {
   overboard(w);
   separate(w);
   dispatchHooks(w, MODS); // the carried modifiers answer what happened this step
-  if (w.phase === "fight" && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) {
+  if (w.phase === "fight" && !w.hub && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) { // (the hub's dummy falling is no victory)
     w.phase = "won";
     w.phaseT = 0;
     w.duels++;

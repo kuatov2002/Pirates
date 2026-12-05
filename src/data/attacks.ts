@@ -160,6 +160,12 @@ export const ADMIRAL_ATTACKS = {
   anchor: a({ answer: "back", trail: "heavy", tell: [6, -48], id: "anchor", startup: 34, active: 4, recovery: 30, reach: [6, 52], height: [-50, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.0, hitstop: 8, trauma: 0.6, parryable: false, step: 1.2, heavy: true }),
 } as const;
 
+// The sparring dummy on the hero's own deck: a straw man on a post whose stick arm swings round on a cord, slow and
+// plain, so the guard and the parry can be learned on him (it knocks the hero back; it does not wound).
+export const DUMMY_ATTACKS = {
+  pell: a({ trail: "light", id: "pell", startup: 30, active: 4, recovery: 26, reach: [4, 36], height: [-40, -10], damage: 0, posture: 0, blockPosture: 10, knockback: 2.0, hitstop: 5, trauma: 0.25, parryable: true, step: 0, heavy: false }),
+} as const;
+
 export const GUNNER_ATTACKS = {
   roundshot: a({ answer: "jump", cannon: { kind: "roundshot", y: -9, speed: 6.5 }, tell: [-8, -24], id: "roundshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
   chainshot: a({ answer: "stay", cannon: { kind: "chainshot", y: -66, speed: 6.5 }, tell: [-8, -30], id: "chainshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),

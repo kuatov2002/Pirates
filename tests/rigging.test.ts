@@ -164,7 +164,7 @@ describe("the yard is no refuge (critic G2 pass 6, M6)", () => {
 describe("critic G2 pass 7 fixes", () => {
   it("every foe type touches a hero standing still on the yard within 8 s on at least 5/6 seeds", async () => {
     const { ENEMIES } = await import("../src/data/enemies.ts");
-    for (const t of Object.keys(ENEMIES).filter((k) => !k.endsWith("-bare"))) {
+    for (const t of Object.keys(ENEMIES).filter((k) => !k.endsWith("-bare") && ENEMIES[k]!.sea !== "home")) { // (the dummy on his post goes nowhere)
       let ok = 0;
       for (let s = 1; s <= 6; s++) {
         const w = createWorld(500 + s, t), p = w.player;

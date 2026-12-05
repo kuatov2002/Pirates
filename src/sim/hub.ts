@@ -1,0 +1,63 @@
+// The hero's own ship at anchor, between voyages (GDD: hub). Nothing on it is explained: it is laid out so that using
+// it teaches the controls. A sparring dummy stands on the main deck (his stick comes round slow and plain: guard,
+// parry, the chain, the finisher; finished, he stands back up). Ratlines go up to the yard, and the ship's bell hangs
+// there: to set sail the hero climbs and strikes it. A hatch with a crate stair drops into the hold and climbs back.
+import { generateShip, DECK_Y } from "./shipgen.ts";
+import { createWorld } from "./world.ts";
+import { createFoe } from "./foe.ts";
+import { groundBelow } from "./body.ts";
+import type { World } from "./types.ts";
+
+export const HUB = {
+  seed: 15, // the hull: a merchant with one yard on ratlines, one hatch and its stair, no deck gun
+  dummyAft: 70, // px aft of where the hero stands up from the boat
+  rise: 120, // frames a finished dummy lies on the planks before he is propped up again
+  sailAfter: 60, // frames from the bell to weighing anchor
+};
+
+// sailIn: frames from the bell's ring until the ship is under way (the toll is heard out); sail: she is
+export interface Hub { bell: { x: number; y: number; ring: number; swing: number }; dummyX: number; dummyY: number; downT: number; sailIn: number; sail: boolean }
+
+/** The hero's blade on the ship's bell (once a swing): it rings, and the ship weighs anchor. */
+export function strikeBell(w: World, p: World["player"], d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
+  const b = w.hub?.bell;
+  if (!b || b.swing === p.swings) return;
+  const rel = (b.x - p.x) * p.facing;
+  if (rel < d.reach[0] - 6 || rel > d.reach[1] + 6 || p.y + d.height[0] > b.y + 2 || p.y + d.height[1] < b.y - 16) return;
+  b.swing = p.swings; b.ring = 40;
+  if (w.hub!.sailIn === 0) w.hub!.sailIn = HUB.sailAfter;
+  w.events.push({ t: "shipBell", x: b.x, y: b.y - 8 });
+}
+
+export function createHub(): World {
+  const { level } = generateShip(HUB.seed, "merchant");
+  const own = { ...level, barrels: [], cargo: [], chests: [], yards: [], spawns: [] }; // a clean deck: nothing to blow up, drop or loot
+  const w = createWorld(HUB.seed, "dummy", own);
+  w.endless = false;
+  const yard = level.yards![0]!, d = w.foes[0]!;
+  // his post: a flat stretch of the main deck aft of the boarding spot, a stride clear of any step or hatch either side
+  const flat = (x: number) => [-24, -12, 0, 12, 24].every((o) => groundBelow(own, x + o, -60) === DECK_Y);
+  d.x = [...Array(60).keys()].map((k) => level.playerStart + HUB.dummyAft + k * 4).find(flat) ?? level.playerStart + HUB.dummyAft;
+  d.y = groundBelow(own, d.x, -60); d.onGround = true; d.facing = -1; d.brain.holdX = d.x;
+  w.hub = { bell: { x: Math.round((yard.x0 + yard.x1) / 2), y: yard.y, ring: 0, swing: -1 }, dummyX: d.x, dummyY: d.y, downT: 0, sailIn: 0, sail: false };
+  return w;
+}
+
+/** One step of the hub: the dummy propped up again once finished; after the bell, the ship weighs anchor. */
+export function stepHub(w: World): void {
+  const h = w.hub;
+  if (!h) return;
+  if (h.bell.ring > 0) h.bell.ring--;
+  if (h.sailIn > 0 && --h.sailIn === 0) h.sail = true;
+  const d = w.foes[0];
+  if (!d || d.state === "dead") {
+    if (++h.downT >= HUB.rise) {
+      const n = createFoe("dummy", w.nextId++, h.dummyX, h.dummyY);
+      n.facing = -1; n.brain.holdX = h.dummyX;
+      w.foes = [n]; h.downT = 0;
+      w.events.push({ t: "appear", x: n.x, y: n.y });
+    }
+  }
+  // he is a post: knocked or parried aside, he rocks back onto it
+  if (d && d.state !== "dead" && d.onGround) { d.x += (h.dummyX - d.x) * 0.35; d.vx = 0; }
+}

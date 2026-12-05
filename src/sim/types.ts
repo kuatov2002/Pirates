@@ -197,6 +197,7 @@ export type SimEvent =
   | { t: "mortar"; x: number; y: number; tx: number; ty: number }
   | { t: "horn"; x: number; y: number }
   | { t: "whistle"; x: number; y: number }
+  | { t: "shipBell"; x: number; y: number }
   | { t: "coin"; x: number; y: number }
   | { t: "scrape"; x: number; y: number }
   | { t: "flicker"; x: number }
@@ -248,6 +249,7 @@ export interface World {
   floods: Flood[]; // the compartments below deck, each with its water line
   heel: { angle: number; target: number }; // the deck's slope in rad, + when the right end is down (a ship settling by a flooded end)
   storm: { t: number; boltIn: number; boltX: number; snapIn: number } | null;
+  hub?: import("./hub.ts").Hub | null; // the hero's own ship between voyages (sim/hub.ts)
   boss?: Boss | null; // the Baltic flagship's battery and admiral (sim/boss.ts) // a storm boarding's weather
   base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back
   events: SimEvent[];

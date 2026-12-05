@@ -8,6 +8,7 @@ import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests } from "./props.ts";
+import { strikeBell } from "./hub.ts";
 import { wetDepth, deckDrift, breachAt } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
 import { CARGO, YARD } from "../data/combat.ts";
@@ -379,7 +380,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
         }
       }
       if (!d.waves && !d.gust) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
-      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); strikeChests(w, p, d); }
+      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (ends) {
         if (p.attack === "finisher") { p.invuln = Math.max(p.invuln, TOKENS.afterFinisher); w.calm = TOKENS.afterFinisher; }

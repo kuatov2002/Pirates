@@ -95,7 +95,7 @@ export class Presenter {
   /** A clock for screens drawn outside the world (the chart). */
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink"): void { this.snd(name, W / 2); }
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home"): void { this.snd(name === "home" ? "restart" : name, W / 2); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }
@@ -182,6 +182,7 @@ export class Presenter {
         // the mortar's thump and its smoke; the shell's whistle starts as it turns over at the top of its arc
         case "mortar": this.snd("mortar", e.x); this.vfx.muzzle(e.x, e.y, -1, e.y + 12); this.vfx.dust(e.x, e.y + 10, 0, 6); this.shake(0.35); break;
         case "whistle": this.snd("whistle", e.x, 0.8); break;
+        case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
         case "horn": this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
@@ -352,6 +353,7 @@ export class Presenter {
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
     // chests in the holds (a struck lid jumps), and the coins they spilled, spinning where they lie
     this.drawBattery(ctx, w);
+    this.drawShipBell(ctx, w);
     for (const c of w.chests) drawSprite(ctx, this.sprites.chest!, c.open ? 1 : 0, c.x + (c.shake > 4 ? (c.shake % 2 ? 1 : -1) : 0), c.y, 1);
     for (const k of w.coins) if (!k.taken) drawSprite(ctx, this.sprites.coin!, [0, 1, 2, 1][((k.t >> 3) + k.spin) % 4]!, Math.round(k.x), Math.round(k.y), 1);
     for (const b of w.barrels) {
@@ -538,6 +540,20 @@ export class Presenter {
     if (!a || a.kind !== "yard" || w.tick - a.tick > BOARD.ropeFrames) return;
     ctx.strokeStyle = C.wood4; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(a.x - 46.5, a.y - 150.5); ctx.lineTo(at.x - 3.5, at.y - 36.5); ctx.stroke();
+  }
+
+  /** The ship's bell on the hero's own yard: a bronze bell on its bracket, swinging while it rings. */
+  private drawShipBell(ctx: CanvasRenderingContext2D, w: World): void {
+    const b = w.hub?.bell;
+    if (!b) return;
+    const swing = b.ring > 0 ? Math.round(Math.sin(b.ring * 0.45) * Math.min(3, b.ring / 8)) : 0;
+    ctx.fillStyle = C.wood1; ctx.fillRect(b.x - 1, b.y, 3, 6); ctx.fillRect(b.x - 4, b.y + 5, 9, 2); // the bracket under the yard
+    const x = b.x + swing, y = b.y + 7;
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 5, y, 11, 10);
+    ctx.fillStyle = C.gold1; ctx.fillRect(x - 4, y + 1, 9, 8);
+    ctx.fillStyle = C.gold2; ctx.fillRect(x - 3, y + 1, 4, 6);
+    ctx.fillStyle = C.gold0; ctx.fillRect(x - 5, y + 8, 11, 2);
+    ctx.fillStyle = C.ink; ctx.fillRect(x - swing, y + 10, 2, 2); // the clapper
   }
 
   /** The flagship's battery: her mortar and its powder on the quarterdeck; each shell in the air on its arc, and on the

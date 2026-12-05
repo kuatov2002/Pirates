@@ -28,7 +28,7 @@ export interface RunFlow {
   goldGained: number;
   reward: Reward | null; // a flagship taken: one of three things from her strongroom to choose before the next chart
 }
-export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink";
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home";
 export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
@@ -78,7 +78,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   if (fl.hungerT > 0) fl.hungerT--;
   if (run.state === "dead" || run.state === "won") {
     if (fl.pause > 0) { fl.pause--; return null; }
-    if (pressed & (A.light | A.jump)) { Object.assign(fl, startRun(run.seed + 1)); return "restart"; }
+    if (pressed & (A.light | A.jump)) return "home"; // back aboard his own ship
     return null;
   }
   if (fl.reward) return stepReward(fl, fl.reward, pressed);

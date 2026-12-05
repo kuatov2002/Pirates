@@ -11,6 +11,7 @@ import { drawChart } from "./render/chart.ts";
 import { drawPort } from "./render/port.ts";
 import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
 import { drawReward } from "./render/reward.ts";
+import { createHub } from "./sim/hub.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -36,7 +37,8 @@ export interface Game {
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
 const query = new URLSearchParams(location.search);
-const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1) : loadVoyage(localStorage) };
+// otherwise the hero is aboard his own ship (the hub): the voyage, kept or new, starts at its bell
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1) : null };
 let keptAs = "";
 
 /** One step of a voyage: the chart and its legs, or the ship being fought on. */
@@ -44,6 +46,8 @@ export function runStep(g: Game, held: number): void {
   const fl = g.flow!;
   const s = stepFlow(fl, held);
   if (s) g.presenter.flowSound(s);
+  // the voyage over (dead or won) and the press to go on: home to the hero's own ship
+  if (s === "home") { g.flow = null; g.world = createHub(); g.prev.clear(); return; }
   const key = voyageKey(fl);
   if (key !== keptAs) { keptAs = key; saveVoyage(localStorage, fl); } // written only when the voyage moves on
   if (fl.world) {
@@ -68,6 +72,8 @@ export function simStep(g: Game, held: number): void {
   for (const f of [g.world.player, ...g.world.foes]) g.prev.set(f.id, { x: f.x, y: f.y });
   step(g.world, held);
   g.presenter.consume(g.world);
+  // the bell rung and heard out: the kept voyage goes on, or a new one sets out (its seed from the clock: outside the sim)
+  if (g.world.hub?.sail && !g.flow) { g.flow = loadVoyage(localStorage) ?? startRun((Date.now() >>> 3) & 0xffffff); g.presenter.flowSound("sail"); }
 }
 
 export function render(g: Game, alpha: number): void {

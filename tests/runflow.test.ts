@@ -37,7 +37,7 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     expect(fl.build.chain[3]).toBe("keen");
   });
 
-  it("death aboard ends the voyage; a press sets out on a new one", () => {
+  it("death aboard ends the voyage; a press goes home to the hero's own ship", () => {
     const fl = startRun(4);
     press(fl, A.light);
     for (let i = 0; i < SAIL_FRAMES + 2; i++) stepFlow(fl, 0);
@@ -46,8 +46,6 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     stepFlow(fl, 0);
     expect(fl.run.state).toBe("dead");
     for (let i = 0; i < 70; i++) stepFlow(fl, 0);
-    press(fl, A.light);
-    expect(fl.run.state).toBe("chart");
-    expect(fl.run.seed).toBe(5);
+    expect(stepFlow(fl, A.light)).toBe("home");
   });
 });

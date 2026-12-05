@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, DUMMY_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -30,7 +30,7 @@ export interface EnemyAI {
 export interface EnemyType {
   id: string;
   name_ru: string;
-  sea: "baltic" | "skerries" | "strait";
+  sea: "baltic" | "skerries" | "strait" | "home"; // home: the hero's own ship (the sparring dummy)
   hp: number;
   w: number;
   h: number;
@@ -68,6 +68,13 @@ export const ADMIRAL_AI: EnemyAI = {
   openingDelay: 50, cooldown: [24, 52], afterHurtCooldown: 20, idealDist: [28, 44], attackDist: 58, farDist: 36, walkSpeed: 1.1,
   weights: { cut: { near: 0.5, far: 0.15 }, bosun: { near: 0.3, far: 0.35 }, anchor: { near: 0.2, far: 0.5 } },
   guardReactDist: 46, guardChance: 0.55, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "cut",
+};
+
+// the sparring dummy: stands on his post, swings at a hero in front of him now and then, never moves
+export const DUMMY_AI: EnemyAI = {
+  openingDelay: 60, cooldown: [70, 110], afterHurtCooldown: 40, idealDist: [0, 999], attackDist: 40, farDist: 40, walkSpeed: 0,
+  weights: { pell: { near: 1, far: 0 } },
+  guardReactDist: 0, guardChance: 0, guardFrames: 20, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 99, readsMash: false, riposte: null,
 };
 
 export const DECKHAND_AI: EnemyAI = {
@@ -158,6 +165,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   "iron-marine": { id: "iron-marine", name_ru: "Железный морпех", sea: "strait", hp: 80, w: 17, h: 42, attacks: MARINE_ATTACKS, ai: MARINE_AI, shield: true },
   "chainshot-gunner": { id: "chainshot-gunner", name_ru: "Канонир с книппелем", sea: "strait", hp: 55, w: 15, h: 40, attacks: GUNNER_ATTACKS, ai: GUNNER_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
+  dummy: { id: "dummy", name_ru: "Соломенный болван", sea: "home", hp: 60, w: 14, h: 40, attacks: DUMMY_ATTACKS, ai: DUMMY_AI },
   admiral: { id: "admiral", name_ru: "Адмирал Ганзы", sea: "baltic", hp: 140, w: 15, h: 43, attacks: ADMIRAL_ATTACKS, ai: ADMIRAL_AI },
 };
 

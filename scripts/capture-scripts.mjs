@@ -71,6 +71,8 @@ export const CAPTURES = {
   "boss1": { scenario: "boss:12", frames: 1100, steps: [[1, "set", "player.invuln", 400], [1, "bot", "skilled", 12], [330, "set", "foes.0.hp", 0], [330, "set", "foes.0.state", "dead"], [330, "set", "foes.1.hp", 0], [330, "set", "foes.1.state", "dead"], [520, "set", "foes.2.hp", 0], [520, "set", "foes.2.state", "dead"], [520, "set", "foes.3.hp", 0], [520, "set", "foes.3.state", "dead"], [520, "set", "foes.4.hp", 0], [520, "set", "foes.4.state", "dead"], [520, "set", "player.x", 700], [520, "set", "player.y", 178]] },
   // the bombardment close up: the hero stands on deck; the mark of the shell tightens on the planks and it bursts on him
   "boss-shell": { scenario: "boss:12", frames: 200, steps: [[1, "set", "player.x", 150], [1, "set", "player.y", 200]] },
+  // g5.hub-ship / g5.hub-teach: aboard his own ship: sparring with the dummy (a bot), then up the ratlines to strike the bell
+  "hub": { scenario: "hub", frames: 780, steps: [[1, "bot", "skilled", 4], [460, "bot", null], [520, "set", "player.x", 362], [520, "set", "player.y", 200], [522, "press", ["up"], 110], [640, "press", ["left"], 8], [650, "press", ["right"], 1], [652, "press", ["light"], 1]] },
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },

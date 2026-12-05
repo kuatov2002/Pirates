@@ -12,6 +12,7 @@ import { startRun, balticFlagship } from "./ui/runflow.ts";
 import { openPort } from "./ui/port.ts";
 import { loadVoyage } from "./ui/save.ts";
 import { openReward } from "./ui/reward.ts";
+import { createHub } from "./sim/hub.ts";
 import { startStorm } from "./sim/storm.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
@@ -112,6 +113,8 @@ export function installDevHook(game: Game): void {
       // "reward:<seed>": a voyage at the chart with a flagship's strongroom open
       if (id.startsWith("reward:")) { const fl = startRun(Number(id.slice(7)) || 1); fl.reward = openReward(fl); game.flow = fl; game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
       game.flow = null;
+      // "hub": the hero's own ship between voyages
+      if (id === "hub") { game.world = createHub(); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
       // "boss:<seed>": the Baltic flagship, aboard at the bow
       if (id.startsWith("boss:")) { game.world = balticFlagship(Number(id.slice(5)) || 1); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
