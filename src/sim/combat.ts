@@ -36,7 +36,7 @@ const clashAt = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - 33 }
 export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): void {
   if (foe.swingHit || !isActive(foe, d) || !overlaps(foe, d, p)) return;
   if (p.state === "dead" || p.invuln > 0) return;
-  if (d.rehit && !p.onGround && p.vy < 1.5) return; // a whirl sweeps the deck: a hero in the air above it goes over
+  if (d.rehit && !p.onGround) return; // a whirl sweeps the deck: a hero in the air over it is not touched (landing in it is)
   foe.swingHit = true;
   const dir = Math.sign(p.x - foe.x) || 1;
   const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
@@ -110,6 +110,12 @@ export function stagger(w: World, foe: Foe): void {
 export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): void {
   if (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe)) return;
   if (foe.state === "dead" || foe.state === "dodge") return;
+  // a man on the ratlines has a fist round them: a light blow rings off his hold, only a heavy tears him loose
+  if (foe.state === "climb" && !d.heavy && p.attack !== "heavy") {
+    p.swingHit = true; freeze(p, PARRY.blockHitstop); freeze(foe, PARRY.blockHitstop);
+    w.events.push({ t: "block", x: foe.x, y: foe.y - 24, dir: Math.sign(foe.x - p.x) || 1, heavy: false, target: "foe" });
+    return;
+  }
   p.swingHit = true;
   const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
   if (p.state === "finisher") return finish(w, p, foe, at, dir);

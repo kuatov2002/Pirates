@@ -1,6 +1,6 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN, FLOOD } from "../data/combat.ts";
+import { POSTURE, HOP, GUN, FLOOD, MUSKET } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
@@ -17,12 +17,15 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0 },
   };
 }
 
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
+const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
+const CLIMB_HEAD_CLEAR = 30; // a foe does not start up ratlines whose head the hero stands this close to
+const CLIMB_GIVE_UP = 20; // frames the hero may be off the yard before a climber turns back
 
 /** The frame this attack would reach the hero if started now: blade landing, ball or lob arrival, wave arrival, blast. */
 export function impactTick(w: World, f: Foe, id: string): number {
@@ -105,7 +108,7 @@ function aim(w: World, f: Foe): void {
   if (barrel && next(w.rng) < (AI.barrelChance ?? 0)) f.brain.aimY = barrel.y - 9;
   // the line is laid now, at the start of the aim: what the barrel shows is where the ball will go
   const d = Object.values(enemyType(f.type).attacks).find((q) => q.ranged);
-  if (d?.ranged) { const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], tx = barrel && f.brain.aimY === barrel.y - 9 ? barrel.x : p.x; f.brain.aimSlope = Math.max(-0.4, Math.min(0.4, (f.brain.aimY - my) / Math.max(24, Math.abs(tx - mx)))); }
+  if (d?.ranged) { const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], tx = barrel && f.brain.aimY === barrel.y - 9 ? barrel.x : p.x; f.brain.aimSlope = Math.max(-MUSKET.maxSlope, Math.min(MUSKET.maxSlope, (f.brain.aimY - my) / Math.max(24, Math.abs(tx - mx)))); }
 }
 
 function choose(w: World, f: Foe, dist: number): string {
@@ -135,6 +138,9 @@ export function stepFoe(w: World, f: Foe): void {
     case "move": {
       if (playerAlive) f.facing = dx >= 0 ? 1 : -1;
       if (b.riposte) { b.riposte = false; if (AI.riposte && tokenFree(w, f, AI.riposte)) { startFoeAttack(w, f, AI.riposte); break; } }
+      // a yard coming down: once its shadow has had time to register, anyone gets out from under it by the nearer end
+      const falling = w.yards.find((yd) => ((yd.state === "cut" && yd.t >= YARD.foeReact) || yd.state === "falling") && f.x > yd.x0 - 8 && f.x < yd.x1 + 8 && f.y > yd.y);
+      if (falling) { f.vx = approach(f.vx, (f.x - falling.x0 < falling.x1 - f.x ? -1.25 : 1.25) * AI.walkSpeed, FEEL.groundAccel * 0.6); footsteps(w, f); break; }
       if (!playerAlive || b.passive) { f.vx = approach(f.vx, 0, 0.3); break; }
       // react to the player's commitments
       if (p.state === "shoot" && p.stateT === 1 && dist > AI.dodgeMinDist && next(w.rng) < AI.dodgeShotChance) {
@@ -183,13 +189,14 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
       else if (dist > (b.pressIn ? AI.farDist - 6 : AI.idealDist[1])) want = Math.sign(dx); // pressing in: right up to blade range
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
-      // a yard coming down: once its shadow has had time to register, get out from under it by the nearer end
-      const falling = w.yards.find((yd) => ((yd.state === "cut" && yd.t >= YARD.foeReact) || yd.state === "falling") && f.x > yd.x0 - 8 && f.x < yd.x1 + 8 && f.y > yd.y);
-      if (falling) want = f.x - falling.x0 < falling.x1 - f.x ? -1.25 : 1.25;
       // a hero up on a low deck is no refuge: hop up onto it; a hero on the deck below: drop through to him
       const rise = f.y - p.y, under = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && f.x >= q.x0 + 4 && f.x <= q.x1 - 4);
       // a musket keeps its distance and its footing; gun crew stay with the gun and turn it on a hero above
-      const shooter = !!manned || Object.values(T.attacks).some((d) => d.ranged), lobber = Object.values(T.attacks).some((d) => d.thrown);
+      const shooter = !!manned || Object.values(T.attacks).some((d) => d.ranged || d.bolt), lobber = Object.values(T.attacks).some((d) => d.thrown);
+      // a gun or a lob at a hero up on another deck needs room: under him there is no shot, so step back until there is
+      const gunD = Object.values(T.attacks).find((d) => d.ranged || d.bolt), muz = gunD?.ranged?.muzzle ?? gunD?.bolt?.muzzle;
+      const steep = !!muz && Math.abs(p.y - 26 - (f.y + muz[1])) > (gunD!.bolt ? HEX_MAX_SLOPE : MUSKET.maxSlope) * Math.max(24, dist - muz[0]);
+      if ((shooter || lobber) && !manned && !sameLevel && p.y < f.y - 16 && (steep || dist < AI.farDist + 20)) want = -Math.sign(dx) || 1;
       if (!waiting && !shooter && f.onGround && p.onGround && rise > 16 && rise <= HOP.maxRise && dist < HOP.reach && under) {
         setState(f, "hop", HOP.frames); f.vy = -Math.sqrt(2 * FEEL.gravityDown * (rise + 6)); f.vx = Math.sign(dx) * 0.8; f.onGround = false;
         w.events.push({ t: "dodge", x: f.x, y: f.y });
@@ -202,9 +209,13 @@ export function stepFoe(w: World, f: Foe): void {
       // a hero up on a yard is no refuge either: a rope-cutter goes to the halyard's pin to bring it down under him; a
       // blade goes up the ratlines after him, one at a time
       if (!waiting && !shooter && !lobber && f.onGround && p.onGround && rise > HOP.maxRise) {
-        const pin = AI.ropeCutter && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
-        const si = pin ? -1 : (w.level.shrouds ?? []).findIndex((s) => Math.abs(s.y1 - p.y) < 1 && w.level.platforms.some((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2 && p.x >= q.x0 && p.x <= q.x1));
-        const s = si >= 0 ? w.level.shrouds![si]! : undefined;
+        // the pin is only for a cutter who may drop the yard (one who goes to the pin himself)
+        const pin = AI.ropeCutter && (AI.ropeCutRange ?? 64) <= 64 && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
+        // the ratlines whose foot is nearest, of those the hero is not standing at the head of
+        const all = w.level.shrouds ?? [];
+        const ok = all.map((s, i) => ({ s, i })).filter(({ s }) => Math.abs(s.y1 - p.y) < 1 && Math.abs(s.x1 - p.x) > CLIMB_HEAD_CLEAR && w.level.platforms.some((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2 && p.x >= q.x0 && p.x <= q.x1));
+        const si = pin ? -1 : (ok.sort((a, c) => Math.abs(a.s.x0 - f.x) - Math.abs(c.s.x0 - f.x))[0]?.i ?? -1);
+        const s = si >= 0 ? all[si]! : undefined;
         if (pin) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
         else if (s && Math.abs(s.y0 - f.y) < 1 && !w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === si)) {
           if (Math.abs(s.x0 - f.x) > 4) want = Math.sign(s.x0 - f.x);
@@ -278,7 +289,9 @@ export function stepFoe(w: World, f: Foe): void {
         }
       } else if (d.bolt && f.stateT === d.startup) {
         const mx = f.x + f.facing * d.bolt.muzzle[0];
-        w.bullets.push({ x: mx, y: f.y + d.bolt.muzzle[1], vx: f.facing * d.bolt.speed, life: 140, owner: f.id, kind: "bolt" });
+        // a hex seeks the chest it was cast at: it climbs to a hero on a deck above
+        const by = f.y + d.bolt.muzzle[1], slope = Math.max(-HEX_MAX_SLOPE, Math.min(HEX_MAX_SLOPE, (p.y - 26 - by) / Math.max(24, Math.abs(p.x - mx))));
+        w.bullets.push({ x: mx, y: by, vx: f.facing * d.bolt.speed, life: 140, owner: f.id, kind: "bolt", slope: Math.abs(slope) > 0.05 ? slope : undefined });
         w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y, by: "foe", bolt: true });
       } else if (d.waves && f.stateT === d.startup) {
         for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
@@ -313,8 +326,13 @@ export function stepFoe(w: World, f: Foe): void {
       // up the ratlines at a little under the hero's pace, a creak every few hand-holds, over onto the yard at the top
       const s = w.level.shrouds?.[b.shroud];
       if (!s) { setState(f, "move"); break; }
+      // the hero gone from the yard for a moment: back down the way he came
+      const heroUp = p.onGround && Math.abs(p.y - s.y1) < 1 && w.level.platforms.some((q) => Math.abs(q.y - s.y1) < 1 && p.x >= q.x0 && p.x <= q.x1);
+      b.climbLost = heroUp ? 0 : b.climbLost + 1;
+      const dirC = b.climbLost > CLIMB_GIVE_UP ? -1 : 1;
       const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), before = Math.floor((b.climbT * len) / FEEL.climbStepPx);
-      b.climbT = Math.min(1, b.climbT + (FEEL.climbSpeed * CLIMB_FOE) / len);
+      b.climbT = Math.max(0, Math.min(1, b.climbT + (dirC * FEEL.climbSpeed * CLIMB_FOE) / len));
+      if (b.climbT <= 0 && dirC < 0) { f.x = s.x0; f.y = s.y0; f.onGround = true; f.dropThrough = 0; setState(f, "move"); return; }
       if (Math.floor((b.climbT * len) / FEEL.climbStepPx) > before) w.events.push({ t: "climbStep", x: f.x, y: f.y });
       f.vx = 0; f.vy = 0; f.dropThrough = 4; f.facing = (Math.sign(s.x1 - s.x0) || 1) as 1 | -1;
       f.x = s.x0 + (s.x1 - s.x0) * b.climbT; f.y = s.y0 + (s.y1 - s.y0) * b.climbT;
@@ -322,6 +340,9 @@ export function stepFoe(w: World, f: Foe): void {
         const top = w.level.platforms.find((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2);
         if (top) { f.x = Math.max(top.x0 + 3, Math.min(top.x1 - 3, s.x1 + f.facing * 4)); f.y = s.y1; f.onGround = true; f.dropThrough = 0; }
         setState(f, "move"); f.onGround = !!top;
+        // over the top with the blade already moving: a hero waiting at the head meets a vault strike, not a free kill
+        const near = Math.abs(p.x - f.x) < 44 && Math.abs(p.y - f.y) < 4;
+        if (top && near) { f.facing = p.x >= f.x ? 1 : -1; const id = choose(w, f, 0); if (!isRangedAttack(T.attacks[id]!) && tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       }
       return; // held on the ratlines: no gravity
     }

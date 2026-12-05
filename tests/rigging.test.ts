@@ -12,10 +12,10 @@ function run(w: ReturnType<typeof createWorld>, frames: number, input = 0) {
 }
 
 describe("[Такелаж] yards come down", () => {
-  it("a blade through the halyard at its pin drops the yard on the foes under it, not on the cutter", () => {
-    const w = createWorld(1, "deckhand,cook"), p = w.player;
+  it("a blade through the halyard at its pin drops the yard on the foe under it, not on the cutter", () => {
+    const w = createWorld(1, "cook"), p = w.player;
     for (const f of w.foes) f.brain.passive = true;
-    w.foes[0]!.x = 222; w.foes[1]!.x = 262; p.x = 150; p.facing = -1;
+    w.foes[0]!.x = 240; p.x = 150; p.facing = -1; // mid-span: too far from either end to get clear
     run(w, 2);
     step(w, A.light);
     run(w, 12);
@@ -35,7 +35,7 @@ describe("[Такелаж] yards come down", () => {
   it("a foe near the end of a sagging yard reads its shadow and gets clear; one in the middle does not", () => {
     const w = createWorld(1, "deckhand,cook"), p = w.player;
     w.foes[0]!.x = 206; w.foes[1]!.x = 244;
-    for (const f of w.foes) f.brain.cooldown = 9999;
+    for (const f of w.foes) { f.brain.cooldown = 9999; f.brain.passive = true; } // practice dummies: they still run from a falling yard
     run(w, 2);
     p.x = 244; p.y = yardY; p.vy = 0; p.onGround = true; // up on the yard: the foes wait under him
     run(w, 30);
@@ -155,6 +155,40 @@ describe("the yard is no refuge (critic G2 pass 6, M6)", () => {
     for (const type of ["duelist", "merchant-guard", "novice-flail"]) {
       const r = stillOnYard(type, 501, 900);
       expect(r.reached, type).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe("critic G2 pass 7 fixes", () => {
+  it("every foe type touches a hero standing still on the yard within 8 s on at least 5/6 seeds", async () => {
+    const { ENEMIES } = await import("../src/data/enemies.ts");
+    for (const t of Object.keys(ENEMIES).filter((k) => !k.endsWith("-bare"))) {
+      let ok = 0;
+      for (let s = 1; s <= 6; s++) {
+        const w = createWorld(500 + s, t), p = w.player;
+        step(w, 0);
+        let touched = false;
+        for (let i = 0; i < 480 && !touched; i++) {
+          if (p.state === "move" && w.yards[0]!.state === "up") { p.x = 240; p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; }
+          const hp = p.hp; step(w, 0);
+          touched = p.hp < hp || w.yards[0]!.state !== "up" || p.y > 140;
+        }
+        if (touched) ok++;
+      }
+      expect(ok, t).toBeGreaterThanOrEqual(5);
+    }
+  });
+  it("a hero mashing light at the head of the ratlines cannot bring a lone duellist to 0 in 30 s unhit", () => {
+    for (let s = 1; s <= 4; s++) {
+      const w = createWorld(500 + s, "duelist"), p = w.player;
+      step(w, 0);
+      let hit = false;
+      for (let i = 0; i < 1800 && w.phase === "fight"; i++) {
+        if (p.state === "move") { p.x = 205; p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = -1; }
+        const near = w.foes.some((f) => Math.abs(f.x - p.x) < 30 && f.state !== "dead");
+        const hp = p.hp; step(w, near && i % 4 === 0 ? A.light : 0); if (p.hp < hp) hit = true;
+      }
+      expect(w.foes[0]!.hp > 0 || hit, `seed ${500 + s}`).toBe(true);
     }
   });
 });

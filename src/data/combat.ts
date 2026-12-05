@@ -111,6 +111,10 @@ export const FLOOD = {
   gurgleEvery: 45, // the rising water is heard this often
 } as const;
 
+export const MUSKET = {
+  maxSlope: 0.6, // the steepest a musket can be laid: px of rise per px of range (enough to reach a yard from across the deck)
+} as const;
+
 export const BOARD = {
   settle: 12, // frames the choice is shown before a press can confirm it
   swingDrop: 24, // px above the yard the hero lets go of the boarding line

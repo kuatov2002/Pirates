@@ -87,6 +87,7 @@ export interface FoeBrain {
   pressIn: boolean; // after a ranged attack is answered, this foe takes the next blade turn
   shroud: number; // the ratlines this foe is climbing, -1 when not
   climbT: number;
+  climbLost: number; // frames the hero has been off the yard this climber is going up to
 }
 
 export interface Player extends Fighter, PlayerExtra {}

@@ -9,17 +9,18 @@ import type { World } from "./types.ts";
 export type Policy = "newbie" | "skilled" | "expert";
 
 // jumpLead: frames before an unparryable lands that the jump goes; a newbie's is as sloppy as his parry
-interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number }
+export interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number }
 const PROFILES: Record<Policy, Profile> = {
   newbie: { reaction: [14, 26], parryLead: [-4, 20], jumpLead: [-2, 24], aggression: 0.5, usePistol: 0.1, jumpThrust: 0.15 },
   skilled: { reaction: [9, 16], parryLead: [-3, 17], jumpLead: [9, 16], aggression: 0.35, usePistol: 0.4, jumpThrust: 0.65 },
   expert: { reaction: [6, 10], parryLead: [1, 12], jumpLead: [10, 14], aggression: 0.45, usePistol: 0.6, jumpThrust: 0.9 },
 };
 
-export interface Bot { policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number }
+export interface Bot { policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number; tune?: Partial<Profile> }
 
-export function createBot(policy: Policy, seed: number): Bot {
-  return { policy, rng: makeRng(seed ^ 0x5bd1e995), plan: [], seen: [], mashIn: 0 };
+/** `tune` overrides parts of the policy's profile (for the metrics' alternative models). */
+export function createBot(policy: Policy, seed: number, tune?: Partial<Profile>): Bot {
+  return { policy, rng: makeRng(seed ^ 0x5bd1e995), plan: [], seen: [], mashIn: 0, tune };
 }
 
 const hold = (b: Bot, at: number, mask: number, frames: number) => {
@@ -27,7 +28,7 @@ const hold = (b: Bot, at: number, mask: number, frames: number) => {
 };
 
 export function botInput(b: Bot, w: World): number {
-  const pr = PROFILES[b.policy], p = w.player;
+  const pr = b.tune ? { ...PROFILES[b.policy], ...b.tune } : PROFILES[b.policy], p = w.player;
   // in a group: answer the nearest foe that is swinging, otherwise fence the nearest one
   const alive = w.foes.filter((o) => o.state !== "dead");
   const by = (list: typeof alive) => list.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];

@@ -11,8 +11,8 @@ const LIMIT = 60 * 120;
 const GROUPS = ["deckhand,musketeer", "cook,merchant-guard,deckhand", "monk-bell,fog-shade,novice-flail", "marine-officer,grenadier,iron-marine"];
 const POLICIES: Policy[] = ["newbie", "skilled", "expert"];
 
-function fight(foes: string, policy: Policy, seed: number) {
-  const w = createWorld(seed, foes), bot = createBot(policy, seed);
+function fight(foes: string, policy: Policy, seed: number, tune?: Parameters<typeof createBot>[2]) {
+  const w = createWorld(seed, foes), bot = createBot(policy, seed, tune);
   let frames = 0, parries = 0, met = 0;
   for (; frames < LIMIT && w.phase === "fight"; frames++) {
     step(w, botInput(bot, w));
@@ -39,6 +39,10 @@ for (const foes of [...Object.keys(ENEMIES).filter((k) => !k.endsWith("-bare")),
   rows.push(`| ${foes} | ${cells.join(" | ")} |`);
 }
 const newbieRate = (100 * newbieWins) / newbieFights;
+// the same newbie with an early-biased sloppy jump (never later than the old exact timing): the gate's margin
+let altWins = 0, altFights = 0;
+for (const foes of [...Object.keys(ENEMIES).filter((k) => !k.endsWith("-bare")), ...GROUPS]) for (let i = 0; i < runs; i++) { altFights++; if (fight(foes, "newbie", 500 + i, { jumpLead: [6, 24] }).won) altWins++; }
+const altRate = (100 * altWins) / altFights;
 const md = `# G2 metrics (${runs} fights per cell, bots from src/sim/bot.ts)
 
 Each cell: win rate / median time to kill / perfect parries per foe swing met.
@@ -48,6 +52,7 @@ Each cell: win rate / median time to kill / perfect parries per foe swing met.
 ${rows.join("\n")}
 
 Newbie (mashes parry, slow reactions) overall win rate: **${newbieRate.toFixed(1)}%** (gate: under 25%).
+Same newbie with an early-biased jump (6-24 f before impact): ${altRate.toFixed(1)}% (the gate's margin).
 `;
 mkdirSync("docs/reviews/G2", { recursive: true });
 writeFileSync("docs/reviews/G2/metrics.md", md);
