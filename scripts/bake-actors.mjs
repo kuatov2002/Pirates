@@ -1,0 +1,70 @@
+// Bake actor animations into cosprite sprites: assets/actors/<name>.sprite.json (indexed, game palette), plus review
+// images in docs/reviews/G1/sprites/: contact strip 1x and 4x, black silhouette strip, and a per-tag 12 fps strip.
+//   node scripts/bake-actors.mjs [player|duelist ...]
+import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { posedWith } from "./actors/rig.mjs";
+
+const COSPRITE = "tools/cosprite/bin/sprite.mjs";
+const PAL = JSON.parse(readFileSync("assets/palette.json", "utf8")).colors.map((c) => c.toLowerCase());
+const ACTORS = { player: await import("./actors/player.mjs"), duelist: await import("./actors/duelist.mjs") };
+const MS = 1000 / 60;
+const hex = (c) => "#" + [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("");
+
+function bake(name, { costume, anims }) {
+  const frames = [], tags = [];
+  for (const [tag, keys] of Object.entries(anims)) {
+    const from = frames.length;
+    for (const [n, pose] of keys) {
+      if (!(n >= 1)) throw new Error(`${name}.${tag}: key of ${n} frames`);
+      frames.push({ n: Math.round(n), px: posedWith(costume, pose) });
+    }
+    tags.push({ name: tag, from, to: frames.length - 1, direction: "forward" });
+  }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const f of frames) { x0 = Math.min(x0, f.px.x0); y0 = Math.min(y0, f.px.y0); x1 = Math.max(x1, f.px.x1); y1 = Math.max(y1, f.px.y1); }
+  // symmetric around the feet horizontally so flipping at runtime keeps the pivot centred
+  const half = Math.max(-x0, x1) + 1, w = half * 2 + 1, h = y1 - y0 + 2, pivot = { x: half, y: -y0 };
+  const used = new Map();
+  const index = (c) => {
+    const k = hex(c);
+    const i = PAL.indexOf(k);
+    if (i < 0) throw new Error(`${name}: colour ${k} is not in assets/palette.json`);
+    if (!used.has(k)) used.set(k, used.size + 1);
+    return used.get(k);
+  };
+  const cels = frames.map((f) => {
+    const g = Array.from({ length: h }, () => new Array(w).fill(0));
+    for (let i = 0; i < f.px.n; i++) {
+      const x = f.px.xs[i] + pivot.x, y = f.px.ys[i] + pivot.y;
+      if (x >= 0 && x < w && y >= 0 && y < h) g[y][x] = index(f.px.color[i]);
+    }
+    return g;
+  });
+  const palette = ["#00000000", ...[...used.keys()].map((k) => k + "ff")];
+  const rows = (g, map = (v) => v) => g.map((r) => r.map((v) => map(v).toString(16).padStart(2, "0")).join(""));
+  const doc = {
+    format: "cosprite/sprite@1", width: w, height: h, encoding: "indexed", palette,
+    layers: [{ id: "body", name: "Body", visible: true, opacity: 1 }],
+    frames: frames.map((f) => ({ duration: Math.round(f.n * MS * 100) / 100 })),
+    tags, pivot,
+    cels: { body: cels.map((g) => rows(g)) },
+  };
+  writeFileSync(`assets/actors/${name}.sprite.json`, JSON.stringify(doc));
+  // review: silhouette = every opaque pixel ink
+  const ink = palette.indexOf(PAL[0] + "ff");
+  const sil = { ...doc, palette: ["#00000000", "#140f1cff"], cels: { body: cels.map((g) => rows(g, (v) => (v ? 1 : 0))) } };
+  void ink;
+  const dir = "docs/reviews/G1/sprites";
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(".studio/tmp", { recursive: true });
+  writeFileSync(`.studio/tmp/${name}-sil.sprite.json`, JSON.stringify(sil));
+  const render = (file, out, scale) => execFileSync("node", [COSPRITE, "render", file, out, "--sheet", "--scale", String(scale)]);
+  render(`assets/actors/${name}.sprite.json`, `${dir}/${name}-sheet-1x.png`, 1);
+  render(`assets/actors/${name}.sprite.json`, `${dir}/${name}-sheet-4x.png`, 4);
+  render(`.studio/tmp/${name}-sil.sprite.json`, `${dir}/${name}-silhouette.png`, 2);
+  console.log(`${name}: ${w}x${h}, ${frames.length} frames, ${tags.length} tags, ${used.size} colours, pivot ${pivot.x},${pivot.y}`);
+}
+
+const which = process.argv.slice(2);
+for (const [name, mod] of Object.entries(ACTORS)) if (!which.length || which.includes(name)) bake(name, mod);

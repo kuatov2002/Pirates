@@ -1,0 +1,27 @@
+{
+  "name": "salt-steel-32",
+  "light": "sun high upper-left, warm; shadows cool",
+  "colors": [
+    "#140f1c",
+    "#1c2440", "#24395e", "#2c5a7c", "#3a8aa2", "#6cc4c4", "#bcecdc",
+    "#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#e2bc7c",
+    "#92c6e2",
+    "#6c3c2c", "#ba6e4c", "#eeac7c", "#f9dcb4",
+    "#4a1426", "#8e2434", "#d23c3c", "#ff5a32",
+    "#6c4c14", "#c89428", "#f8d24a", "#fff6c0",
+    "#3e3e50", "#6e7290", "#aab2c4", "#eef0f4",
+    "#1e3c2e", "#3e6e46", "#80ae5e"
+  ],
+  "ramps": {
+    "ink": ["#140f1c"],
+    "sea": ["#1c2440", "#24395e", "#2c5a7c", "#3a8aa2", "#6cc4c4", "#bcecdc"],
+    "wood": ["#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#e2bc7c"],
+    "sky": ["#92c6e2", "#bcecdc", "#eef0f4"],
+    "skin": ["#6c3c2c", "#ba6e4c", "#eeac7c", "#f9dcb4"],
+    "red": ["#4a1426", "#8e2434", "#d23c3c"],
+    "danger": ["#8e2434", "#ff5a32", "#fff6c0"],
+    "gold": ["#6c4c14", "#c89428", "#f8d24a", "#fff6c0"],
+    "steel": ["#3e3e50", "#6e7290", "#aab2c4", "#eef0f4"],
+    "green": ["#1e3c2e", "#3e6e46", "#80ae5e"]
+  }
+}

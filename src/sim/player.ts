@@ -1,0 +1,270 @@
+import { A } from "./actions.ts";
+import { FEEL } from "../data/feel.ts";
+import { ARENA } from "../data/arena.ts";
+import { PLAYER_ATTACKS, attackLength, type PlayerAttackId } from "../data/attacks.ts";
+import { PARRY, POSTURE, PISTOL, HOOK } from "../data/combat.ts";
+import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
+import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
+import type { Player, World, Hook } from "./types.ts";
+
+const ACTION_PRIORITY = [A.parry, A.light, A.heavy, A.shoot, A.hook] as const;
+const COMBO: PlayerAttackId[] = ["light1", "light2", "light3"];
+const COMBO_GRACE = 24;
+
+export function createPlayer(x: number, y: number): Player {
+  return {
+    id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
+    hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
+    combo: 0, comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
+    bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
+  };
+}
+
+/** Which buffered actions the current state accepts this frame. */
+function accepts(p: Player, action: number): boolean {
+  switch (p.state) {
+    case "move": return action !== A.shoot || p.onGround || p.loaded;
+    case "block": return action !== A.hook && action !== A.shoot;
+    case "blockhit": return action === A.parry;
+    case "parry": return action === A.parry && p.stateT >= 3; // a re-press restarts the stance, and the window shrinks
+    case "deflect": return p.stateT >= PARRY.recoverAfterPerfect && action !== A.hook;
+    case "attack": {
+      const d = attackDef(p), afterActive = p.stateT - d.startup - d.active;
+      if (action === A.parry) return afterActive >= 0; // parry cancels recovery once the blade has swung
+      if (action === A.light && p.attack !== "light3") return afterActive >= 4;
+      return false;
+    }
+    case "shoot": return action === A.parry && p.stateT > PISTOL.startup;
+    default: return false;
+  }
+}
+
+function startAttack(w: World, p: Player, id: PlayerAttackId, held: number): void {
+  const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
+  if (dir) p.facing = dir as 1 | -1;
+  p.attack = id;
+  setState(p, id === "finisher" ? "finisher" : "attack", attackLength(PLAYER_ATTACKS[id]));
+  const d = PLAYER_ATTACKS[id];
+  w.events.push({ t: "swing", id: p.id, attack: id, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy });
+}
+
+function fire(w: World, p: Player, action: number, held: number): void {
+  p.bufferAction = 0;
+  p.bufferLeft = 0;
+  if (action === A.parry) {
+    const since = w.tick - p.lastParryPress;
+    p.parryWindow = since <= PARRY.spamWindow ? Math.max(PARRY.minWindow, p.parryWindow - PARRY.spamShrink) : PARRY.perfectWindow;
+    p.lastParryPress = w.tick;
+    setState(p, "parry", PARRY.stanceFrames);
+    p.vx *= 0.3;
+    w.events.push({ t: "parryPress", x: p.x, y: p.y });
+    return;
+  }
+  if (action === A.light) {
+    const target = w.foes.find((f) => canFinish(p, f));
+    if (target) { p.facing = target.x >= p.x ? 1 : -1; startAttack(w, p, "finisher", 0); return; }
+    const id = COMBO[p.state === "attack" ? Math.min(p.combo, 2) : p.comboGrace > 0 ? Math.min(p.combo, 2) : 0]!;
+    p.combo = COMBO.indexOf(id) + 1;
+    p.comboGrace = 0;
+    startAttack(w, p, id, held);
+    return;
+  }
+  if (action === A.heavy) { p.combo = 0; startAttack(w, p, "heavy", held); return; }
+  if (action === A.shoot) {
+    if (p.loaded) { setState(p, "shoot", PISTOL.startup + PISTOL.recovery); return; }
+    setState(p, "reload", PISTOL.reloadFrames);
+    p.vx = 0;
+    w.events.push({ t: "reloadStart", x: p.x, y: p.y });
+    return;
+  }
+  if (action === A.hook) { setState(p, "hook"); return; }
+}
+
+function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
+  const hx = p.x + p.facing * 6, hy = p.y - 34;
+  let tx = hx + p.facing * 100, ty = hy - 10, best = Infinity;
+  const anchors = () => ARENA.anchors.forEach((a) => {
+    const dx = a.x - hx, dy = a.y - hy, d = Math.hypot(dx, dy);
+    if (d > HOOK.range || Math.sign(dx) !== p.facing && Math.abs(dx) > 24) return;
+    if (d < best) { best = d; tx = a.x; ty = a.y; }
+  });
+  const foes = () => {
+    for (const f of w.foes) {
+      const dx = f.x - hx, d = Math.abs(dx);
+      if (f.state === "dead" || Math.sign(dx) !== p.facing || d > HOOK.range || Math.abs(f.y - p.y) > 24) continue;
+      if (d < best) { best = d; tx = f.x; ty = f.y - 24; }
+    }
+  };
+  // up + hook reaches for the rigging; a plain hook goes for the nearest foe in front, then the rigging
+  if (preferRigging) { anchors(); if (best === Infinity) foes(); }
+  else { foes(); if (best === Infinity) anchors(); }
+  const dx = tx - hx, dy = ty - hy, d = Math.hypot(dx, dy) || 1;
+  return { x: hx, y: hy, vx: (dx / d) * HOOK.speed, vy: (dy / d) * HOOK.speed, travelled: 0, attached: "none", anchorIx: -1, foeId: -1, retract: false };
+}
+
+function stepHook(w: World, p: Player): void {
+  const h = p.hook;
+  if (!h) return;
+  if (h.retract) {
+    const dx = p.x - h.x, dy = p.y - 30 - h.y, d = Math.hypot(dx, dy);
+    if (d < HOOK.speed * 2) { p.hook = null; return; }
+    h.x += (dx / d) * HOOK.speed * 2;
+    h.y += (dy / d) * HOOK.speed * 2;
+    return;
+  }
+  if (h.attached !== "none") return;
+  h.x += h.vx;
+  h.y += h.vy;
+  h.travelled += HOOK.speed;
+  const ai = ARENA.anchors.findIndex((a) => Math.hypot(a.x - h.x, a.y - h.y) < 9);
+  if (ai >= 0) {
+    h.attached = "anchor";
+    h.anchorIx = ai;
+    h.x = ARENA.anchors[ai]!.x;
+    h.y = ARENA.anchors[ai]!.y;
+    setState(p, "zip");
+    w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "anchor" });
+    return;
+  }
+  for (const f of w.foes) {
+    if (f.state === "dead" || Math.abs(h.x - f.x) > f.w / 2 + 2 || h.y < f.y - f.h || h.y > f.y) continue;
+    h.attached = "foe";
+    h.foeId = f.id;
+    h.retract = true;
+    if (f.state !== "stagger") setState(f, "pulled", HOOK.pullStun);
+    f.vx = Math.sign(p.x - f.x) * HOOK.pullSpeed;
+    f.brain.blocksInRow = 0;
+    w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "foe" });
+    return;
+  }
+  if (h.travelled >= HOOK.range) h.retract = true;
+}
+
+function gravity(p: Player, held: number): number {
+  if (p.vy < 0) return p.jumpHeld && held & A.jump ? FEEL.gravityUp : FEEL.jumpCutGravity;
+  return FEEL.gravityDown;
+}
+
+function moveControl(w: World, p: Player, held: number, pressed: number, speedScale = 1, canJump = true): void {
+  const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
+  if (dir !== 0 && speedScale === 1) p.facing = dir as 1 | -1;
+  const accel = p.onGround ? (dir !== 0 ? FEEL.groundAccel : FEEL.groundDecel) : (dir !== 0 ? FEEL.airAccel : FEEL.airDecel);
+  p.vx = approach(p.vx, dir * FEEL.runSpeed * speedScale, accel);
+  if (!canJump) return;
+  if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
+  if (p.jumpBuffer > 0 && p.coyote > 0) {
+    if (held & A.down && p.onGround && p.y < ARENA.floorY) {
+      p.dropThrough = 10; // drop through a one-way platform
+      p.onGround = false;
+    } else {
+      p.vy = -FEEL.jumpVelocity;
+      p.jumpHeld = true;
+      w.events.push({ t: "jump", x: p.x, y: p.y });
+    }
+    p.onGround = false;
+    p.coyote = 0;
+    p.jumpBuffer = 0;
+  }
+}
+
+export function stepPlayer(w: World, p: Player, held: number, pressed: number): void {
+  for (const bit of ACTION_PRIORITY) if (pressed & bit) { p.bufferAction = bit; p.bufferLeft = FEEL.actionBufferFrames; break; }
+  if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
+  if (!(held & A.jump)) p.jumpHeld = false;
+  if (p.freeze > 0) { p.freeze--; return; } // hitstop: input is sampled above, nothing else advances
+
+  p.stateT++;
+  if (p.invuln > 0) p.invuln--;
+  if (p.flash > 0) p.flash--;
+  if (p.jumpBuffer > 0) p.jumpBuffer--;
+  if (p.onGround) p.coyote = FEEL.coyoteFrames; else if (p.coyote > 0) p.coyote--;
+  if (p.comboGrace > 0 && --p.comboGrace === 0) p.combo = 0;
+  const guarding = p.state === "parry" || p.state === "block" || p.state === "blockhit";
+  if (!guarding) regenPosture(p, POSTURE.regenDelay, POSTURE.playerRegen, POSTURE.playerMax);
+  else p.postureIdle = Math.min(p.postureIdle, POSTURE.regenDelay); // posture holds while guarding
+
+  if (p.state !== "dead" && p.bufferAction && accepts(p, p.bufferAction)) fire(w, p, p.bufferAction, held);
+  if (p.bufferLeft > 0 && --p.bufferLeft === 0) p.bufferAction = 0;
+
+  const ends = p.stateLen > 0 && p.stateT >= p.stateLen;
+  let suspended = false;
+  switch (p.state) {
+    case "move":
+      moveControl(w, p, held, pressed);
+      footsteps(w, p);
+      break;
+    case "attack":
+    case "finisher": {
+      const d = attackDef(p);
+      if (p.stateT <= d.startup + d.active) p.vx = p.onGround ? p.facing * d.step : p.vx;
+      else p.vx = approach(p.vx, 0, 0.35);
+      for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (ends) { setState(p, "move"); if (p.attack !== "finisher") p.comboGrace = COMBO_GRACE; }
+      break;
+    }
+    case "parry":
+      p.vx = approach(p.vx, 0, 0.4);
+      if (ends) setState(p, held & A.parry ? "block" : "move");
+      break;
+    case "block":
+      if (!(held & A.parry)) { setState(p, "move"); break; }
+      moveControl(w, p, held, 0, 0.45, false);
+      break;
+    case "blockhit":
+      p.vx = approach(p.vx, 0, 0.25);
+      if (ends) setState(p, held & A.parry ? "block" : "move");
+      break;
+    case "deflect":
+    case "recoil":
+    case "guardbreak":
+    case "hurt":
+      p.vx = approach(p.vx, 0, p.onGround ? 0.3 : 0.05);
+      if (ends) setState(p, p.state === "deflect" && held & A.parry ? "block" : "move");
+      break;
+    case "dead":
+      p.vx = approach(p.vx, 0, 0.15);
+      break;
+    case "shoot":
+      p.vx = approach(p.vx, 0, 0.5);
+      if (p.stateT === PISTOL.startup) {
+        p.loaded = false;
+        const mx = p.x + p.facing * 20, my = p.y + PISTOL.muzzleY;
+        w.bullets.push({ x: mx, y: my, vx: p.facing * 16, life: Math.ceil(PISTOL.range / 16), owner: p.id });
+        p.vx = -p.facing * 1.4;
+        w.events.push({ t: "shot", x: mx, y: my, dir: p.facing });
+      }
+      if (ends) setState(p, "move");
+      break;
+    case "reload":
+      p.vx = approach(p.vx, 0, 0.5);
+      if (ends) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); setState(p, "move"); }
+      break;
+    case "hook":
+      p.vx = approach(p.vx, 0, p.onGround ? 0.4 : 0.05);
+      if (p.stateT === HOOK.startup) { p.hook = aimHook(w, p, (held & A.up) !== 0); w.events.push({ t: "hookThrow", x: p.hook.x, y: p.hook.y, dir: p.facing }); }
+      if (p.stateT > HOOK.startup && (!p.hook || p.hook.retract) && p.stateT > HOOK.startup + HOOK.recovery) setState(p, "move");
+      if (p.stateT > 90) setState(p, "move");
+      break;
+    case "zip": {
+      const h = p.hook;
+      const a = h ? ARENA.anchors[h.anchorIx] : undefined;
+      if (!h || !a) { setState(p, "move"); break; }
+      const dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
+      suspended = true;
+      if (d < HOOK.zipSpeed + 1) {
+        p.x = a.x; p.y = a.y - 1;
+        p.vx = p.facing * 1.2; p.vy = -3.4;
+        p.hook = null;
+        setState(p, "move");
+      } else {
+        p.vx = (dx / d) * HOOK.zipSpeed;
+        p.vy = (dy / d) * HOOK.zipSpeed;
+        if (dx !== 0) p.facing = dx > 0 ? 1 : -1;
+      }
+      break;
+    }
+  }
+  stepHook(w, p);
+  integrate(w, p, gravity(p, held), suspended);
+}

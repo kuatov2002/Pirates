@@ -1,104 +1,96 @@
 import { A } from "./actions.ts";
-import { makeRng, type Rng } from "./rng.ts";
-import { FEEL, ARENA } from "../data/feel.ts";
+import { makeRng } from "./rng.ts";
+import { ARENA } from "../data/arena.ts";
+import { DEATH, FINISH } from "../data/combat.ts";
+import { createPlayer, stepPlayer } from "./player.ts";
+import { createDuelist, stepDuelist } from "./duelist.ts";
+import { stepBullets } from "./combat.ts";
+import type { World } from "./types.ts";
 
-export interface Body {
-  x: number; // feet centre, px
-  y: number; // feet, px (y down)
-  vx: number;
-  vy: number;
-  w: number;
-  h: number;
-  onGround: boolean;
-  facing: 1 | -1;
-}
+export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
 
-export interface Player extends Body {
-  coyote: number; // frames left in which a jump still counts as grounded
-  jumpBuffer: number; // frames left in which a pressed jump will fire on landing
-  jumpHeld: boolean;
-}
-
-export type SimEvent =
-  | { t: "jump"; x: number; y: number }
-  | { t: "land"; x: number; y: number; speed: number };
-
-export interface World {
-  seed: number;
-  tick: number;
-  rng: Rng;
-  prevHeld: number;
-  player: Player;
-  events: SimEvent[]; // produced this step; consumed by render/audio
-}
+const WIN_PAUSE = 100; // frames between a finished duellist and the next one stepping onto the deck
 
 export function createWorld(seed: number): World {
   return {
-    seed,
-    tick: 0,
-    rng: makeRng(seed),
-    prevHeld: 0,
-    player: {
-      x: 140, y: ARENA.floorY, vx: 0, vy: 0, w: 12, h: 38,
-      onGround: true, facing: 1, coyote: 0, jumpBuffer: 0, jumpHeld: false,
-    },
-    events: [],
+    seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
+    player: createPlayer(ARENA.playerStart, ARENA.floorY),
+    foes: [createDuelist(2, ARENA.foeStart, ARENA.floorY)],
+    bullets: [], events: [], phase: "fight", phaseT: 0, slowmo: 0, slowAcc: 0, nextId: 3, duels: 0,
   };
 }
 
-const approach = (v: number, target: number, step: number) =>
-  v < target ? Math.min(v + step, target) : Math.max(v - step, target);
+/** Reset the duel in place: same PRNG stream continues, so a session replays exactly from its input log. */
+function restart(w: World): void {
+  w.player = createPlayer(ARENA.playerStart, ARENA.floorY);
+  w.foes = [createDuelist(w.nextId++, ARENA.foeStart, ARENA.floorY)];
+  w.bullets = [];
+  w.phase = "fight";
+  w.phaseT = 0;
+  w.slowmo = 0;
+  w.events.push({ t: "restart" });
+}
+
+/** Keep two grounded bodies from walking through each other. */
+function separate(w: World): void {
+  const p = w.player;
+  for (const f of w.foes) {
+    if (f.state === "dead" || p.state === "dead" || p.state === "zip") continue;
+    if (Math.abs(p.y - f.y) > 16) continue;
+    const min = (p.w + f.w) / 2 - 2, dx = f.x - p.x;
+    if (Math.abs(dx) >= min) continue;
+    const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
+    p.x -= s * push;
+    f.x += s * push;
+  }
+}
 
 export function step(w: World, held: number): void {
   const pressed = held & ~w.prevHeld;
   w.prevHeld = held;
   w.events.length = 0;
   w.tick++;
-  stepPlayer(w, held, pressed);
+  w.phaseT++;
+
+  if (w.phase === "dead" && w.phaseT > DEATH.restartDelay && pressed & (A.jump | A.light | A.parry)) { restart(w); return; }
+  if (w.phase === "won" && w.phaseT > WIN_PAUSE) {
+    w.foes = [createDuelist(w.nextId++, w.player.x < 240 ? ARENA.right - 40 : ARENA.left + 40, ARENA.floorY)];
+    w.phase = "fight";
+    w.phaseT = 0;
+  }
+
+  // slow motion: actors advance on a fraction of steps; input is still sampled every step
+  let advance = true;
+  if (w.slowmo > 0) {
+    w.slowmo--;
+    w.slowAcc += FINISH.slowmoRate;
+    advance = w.slowAcc >= 1;
+    if (advance) w.slowAcc -= 1;
+  } else if (w.phase === "dead" && w.phaseT < DEATH.slowFrames) {
+    w.slowAcc += 0.5;
+    advance = w.slowAcc >= 1;
+    if (advance) w.slowAcc -= 1;
+  }
+  if (!advance) {
+    // keep the press in the player's buffer so it fires when time resumes
+    stepPlayerInputOnly(w, held, pressed);
+    return;
+  }
+  stepPlayer(w, w.player, held, pressed);
+  for (const f of w.foes) stepDuelist(w, f);
+  stepBullets(w);
+  separate(w);
+  if (w.phase === "fight" && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) {
+    w.phase = "won";
+    w.phaseT = 0;
+    w.duels++;
+  }
 }
 
-function stepPlayer(w: World, held: number, pressed: number): void {
+function stepPlayerInputOnly(w: World, held: number, pressed: number): void {
   const p = w.player;
-  const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
-  if (dir !== 0) p.facing = dir as 1 | -1;
-
-  const target = dir * FEEL.runSpeed;
-  const accel = p.onGround
-    ? (dir !== 0 ? FEEL.groundAccel : FEEL.groundDecel)
-    : (dir !== 0 ? FEEL.airAccel : FEEL.airDecel);
-  p.vx = approach(p.vx, target, accel);
-
-  if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
-  else if (p.jumpBuffer > 0) p.jumpBuffer--;
-  if (p.onGround) p.coyote = FEEL.coyoteFrames;
-  else if (p.coyote > 0) p.coyote--;
-
-  if (p.jumpBuffer > 0 && p.coyote > 0) {
-    p.vy = -FEEL.jumpVelocity;
-    p.onGround = false;
-    p.coyote = 0;
-    p.jumpBuffer = 0;
-    p.jumpHeld = true;
-    w.events.push({ t: "jump", x: p.x, y: p.y });
-  }
+  const bits = [A.parry, A.light, A.heavy, A.shoot, A.hook];
+  for (const b of bits) if (pressed & b) { p.bufferAction = b; p.bufferLeft = 7; break; }
+  if (pressed & A.jump) p.jumpBuffer = 7;
   if (!(held & A.jump)) p.jumpHeld = false;
-
-  const g = p.vy < 0 ? (p.jumpHeld ? FEEL.gravityUp : FEEL.jumpCutGravity) : FEEL.gravityDown;
-  p.vy = Math.min(p.vy + g, FEEL.maxFall);
-
-  p.x += p.vx;
-  p.y += p.vy;
-  const half = p.w / 2;
-  if (p.x < ARENA.left + half) { p.x = ARENA.left + half; p.vx = 0; }
-  if (p.x > ARENA.right - half) { p.x = ARENA.right - half; p.vx = 0; }
-
-  const wasGround = p.onGround;
-  if (p.y >= ARENA.floorY) {
-    if (!wasGround) w.events.push({ t: "land", x: p.x, y: ARENA.floorY, speed: p.vy });
-    p.y = ARENA.floorY;
-    p.vy = 0;
-    p.onGround = true;
-  } else {
-    p.onGround = false;
-  }
 }

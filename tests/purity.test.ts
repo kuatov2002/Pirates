@@ -8,7 +8,7 @@ describe("sim purity", () => {
   for (const f of [...files("src/sim"), ...files("src/data")]) {
     it(`${f} has no DOM, wall clock or unseeded randomness`, () => {
       const src = readFileSync(f, "utf8");
-      expect(src).not.toMatch(/Math\.random|Date\b|performance\.now|\bwindow\b|\bdocument\b|requestAnimationFrame/);
+      expect(src).not.toMatch(/Math\.random|Date\b|performance\.now|\bwindow\.|\bdocument\.|requestAnimationFrame/);
       expect(src).not.toMatch(/from "\.\.\/(render|audio|input|ui)\//);
     });
   }

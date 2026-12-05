@@ -1,0 +1,117 @@
+import type { Rng } from "./rng.ts";
+
+export type Kind = "player" | "duelist";
+
+export type PlayerState =
+  | "move" | "attack" | "parry" | "block" | "blockhit" | "deflect" | "recoil" | "guardbreak"
+  | "hurt" | "dead" | "shoot" | "reload" | "hook" | "zip" | "finisher";
+
+export type FoeState =
+  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled";
+
+export interface Fighter {
+  id: number;
+  kind: Kind;
+  x: number; // feet centre
+  y: number; // feet
+  vx: number;
+  vy: number;
+  w: number;
+  h: number;
+  onGround: boolean;
+  dropThrough: number; // frames during which one-way platforms are ignored
+  facing: 1 | -1;
+  hp: number;
+  posture: number;
+  postureIdle: number; // frames since posture last rose
+  state: PlayerState | FoeState;
+  stateT: number; // frames spent in the current state
+  stateLen: number; // planned length of the state (0 = open ended)
+  attack: string; // current attack id when state is attack/finisher
+  swingHit: boolean; // the current swing already connected
+  freeze: number; // hitstop frames left: this actor does not advance
+  invuln: number;
+  flash: number;
+  walkPhase: number; // distance accumulator for footsteps
+}
+
+export interface PlayerExtra {
+  combo: number; // next light attack index 0..2
+  comboGrace: number; // frames the combo index survives in neutral
+  lastParryPress: number; // tick of the last parry press, -9999 if none
+  parryWindow: number;
+  bufferAction: number; // action bit waiting to fire, 0 if none
+  bufferLeft: number;
+  coyote: number;
+  jumpBuffer: number;
+  jumpHeld: boolean;
+  loaded: boolean;
+  hook: Hook | null;
+}
+
+export interface Hook {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  travelled: number;
+  attached: "none" | "anchor" | "foe";
+  anchorIx: number;
+  foeId: number;
+  retract: boolean;
+}
+
+export interface FoeBrain {
+  cooldown: number; // frames before it may start another attack
+  blocksInRow: number;
+  guardLeft: number;
+  riposte: boolean;
+  thinkIn: number;
+}
+
+export interface Player extends Fighter, PlayerExtra {}
+export interface Foe extends Fighter { brain: FoeBrain }
+
+export interface Bullet { x: number; y: number; vx: number; life: number; owner: number }
+
+export type SimEvent =
+  | { t: "jump"; x: number; y: number }
+  | { t: "land"; x: number; y: number; speed: number }
+  | { t: "step"; x: number; y: number; kind: Kind }
+  | { t: "swing"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean }
+  | { t: "telegraph"; id: number; attack: string; x: number; y: number; unparryable: boolean; facing: number }
+  | { t: "hit"; x: number; y: number; dir: number; heavy: boolean; target: Kind; damage: number }
+  | { t: "block"; x: number; y: number; dir: number; heavy: boolean; target: Kind }
+  | { t: "parry"; x: number; y: number; dir: number; target: Kind }
+  | { t: "parryPress"; x: number; y: number }
+  | { t: "guardbreak"; x: number; y: number; target: Kind }
+  | { t: "stagger"; x: number; y: number }
+  | { t: "finisher"; x: number; y: number; dir: number }
+  | { t: "death"; x: number; y: number; kind: Kind }
+  | { t: "shot"; x: number; y: number; dir: number }
+  | { t: "bulletHit"; x: number; y: number; dir: number; target: Kind | "none" }
+  | { t: "reloadStart"; x: number; y: number }
+  | { t: "reloaded"; x: number; y: number }
+  | { t: "hookThrow"; x: number; y: number; dir: number }
+  | { t: "hookAttach"; x: number; y: number; on: "anchor" | "foe" }
+  | { t: "dodge"; x: number; y: number }
+  | { t: "restart" };
+
+export type Phase = "fight" | "dead" | "won";
+
+export interface World {
+  seed: number;
+  tick: number;
+  rng: Rng;
+  prevHeld: number;
+  player: Player;
+  foes: Foe[];
+  bullets: Bullet[];
+  events: SimEvent[];
+  phase: Phase;
+  phaseT: number;
+  slowmo: number; // frames of slow motion left
+  slowAcc: number;
+  nextId: number;
+  duels: number; // duels won in this session
+}

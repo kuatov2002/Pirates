@@ -1,0 +1,84 @@
+// Combat rules in 60 Hz frames. Starting values from CLAUDE.md; changes are justified in docs/DECISIONS.md.
+export const PARRY = {
+  perfectWindow: 12, // a parry pressed this many frames or fewer before impact is perfect
+  minWindow: 4,
+  spamWindow: 30, // re-press within this many frames of the last press shrinks the window
+  spamShrink: 4,
+  stanceFrames: 16, // the deflect pose holds this long even if the button is released
+  perfectHitstop: 9,
+  blockHitstop: 4,
+  perfectPostureToAttacker: 24,
+  perfectPostureCost: 3, // a deflect still nudges the defender's own posture
+  perfectTrauma: 0.38,
+  blockTrauma: 0.2,
+  recoverAfterPerfect: 4, // frames until the defender may act again after a perfect parry
+} as const;
+
+export const POSTURE = {
+  playerMax: 100,
+  enemyMax: 100,
+  regenDelay: 50,
+  playerRegen: 0.55,
+  enemyRegen: 0.3, // scaled by health fraction: hurt enemies recover posture slower
+  guardBreakFrames: 54,
+  staggerFrames: 100, // enemy broken stance: the finisher window
+} as const;
+
+export const HEALTH = {
+  player: 4,
+  duelist: 100,
+} as const;
+
+export const HURT = {
+  playerHitstun: 22,
+  playerInvuln: 40,
+  playerHitstop: 7,
+  playerTrauma: 0.55,
+  enemyHitstun: 14,
+  heavyHitstun: 22,
+  flashFrames: 3,
+} as const;
+
+export const FINISH = {
+  range: 34, // px between feet for the finisher prompt-free trigger (light attack near a broken enemy)
+  slowmoFrames: 36,
+  slowmoRate: 0.35, // sim steps per real step during slow-mo
+} as const;
+
+export const PISTOL = {
+  startup: 9,
+  recovery: 16,
+  reloadFrames: 66, // explicit reload: press shoot while empty; any hit interrupts it
+  range: 220,
+  damage: 16,
+  posture: 34,
+  hitstop: 5,
+  trauma: 0.35,
+  knockback: 2.6,
+  muzzleY: -27,
+} as const;
+
+export const HOOK = {
+  startup: 6,
+  speed: 9, // px/frame of the thrown hook
+  range: 150,
+  zipSpeed: 7.5,
+  recovery: 10,
+  pullSpeed: 6.5, // enemy pulled towards the player
+  pullStun: 26,
+  hangFrames: 10,
+} as const;
+
+export const HITSTOP = {
+  cap: 16, // no single freeze lasts longer than this
+} as const;
+
+export const SHAKE = {
+  maxPx: 4,
+  decayPerFrame: 0.045,
+} as const;
+
+export const DEATH = {
+  slowFrames: 40,
+  restartDelay: 30, // frames after death before a restart press is accepted
+} as const;

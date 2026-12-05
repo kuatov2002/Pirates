@@ -1,0 +1,101 @@
+// The boarder. Poses use the pixelfx pose vocabulary (scripts/actors/rig.mjs header): px from the feet, y negative up,
+// near hand (fx, fy) holds the cutlass, far hand (bx, by) the flintlock and the hook. Every key is [frames at 60 Hz, pose].
+import { PLAYER_ATTACKS as PA } from "../../src/data/attacks.ts";
+import { PISTOL, HOOK, PARRY } from "../../src/data/combat.ts";
+
+export const costume = {
+  mats: {
+    skin: ["#f9dcb4", "#eeac7c", "#ba6e4c", "#6c3c2c"],
+    coat: ["#6cc4c4", "#3a8aa2", "#2c5a7c", "#24395e"],
+    shirt: ["#eef0f4", "#f9dcb4", "#aab2c4", "#6e7290"],
+    pants: ["#ba864a", "#8c5c34", "#5e3a24", "#3a2218"],
+    boots: ["#8c5c34", "#5e3a24", "#3a2218", "#140f1c"],
+    hair: ["#8c5c34", "#5e3a24", "#3a2218", "#3a2218"],
+    hat: ["#ff5a32", "#d23c3c", "#8e2434", "#4a1426"],
+    sash: ["#d23c3c", "#8e2434", "#8e2434", "#4a1426"],
+    gold: ["#fff6c0", "#f8d24a", "#c89428", "#6c4c14"],
+  },
+  parts: { hat: "bandana", tails: 0.6, sash: true, cuffs: "gold", bootsHigh: true },
+};
+
+const W = { weapon: "cutlass" };
+const READY = { crouch: 3, fx: 11, fy: -21, bx: 9, by: -21, ffx: 7, fbx: -7 };
+const GUARD = { ...READY, ...W, fx: 12, fy: -21, sa: -0.85, bx: 6, by: -19 };
+const split = (total, parts) => { const out = []; let left = total; parts.forEach((p, i) => { const n = i === parts.length - 1 ? left : Math.max(1, Math.round(total * p)); out.push(n); left -= n; }); return out; };
+
+const run = (() => {
+  const legs = [
+    { crouch: 3, ffx: 10, ffy: -4, fbx: -9, fby: -8 },
+    { crouch: 5, ffx: 4, ffy: -4, fbx: -11, fby: -10 },
+    { crouch: 3, ffx: -2, ffy: -4, fbx: 1, fby: -13 },
+    { crouch: 1, ffx: -8, ffy: -7, fbx: 8, fby: -10 },
+    { crouch: 3, fbx: 10, fby: -4, ffx: -9, ffy: -8 },
+    { crouch: 5, fbx: 4, fby: -4, ffx: -11, ffy: -10 },
+    { crouch: 3, fbx: -2, fby: -4, ffx: 1, ffy: -13 },
+    { crouch: 1, fbx: -8, fby: -7, ffx: 8, ffy: -10 },
+  ];
+  return legs.map((l, i) => [5, { ...GUARD, ...l, lean: 5, fx: i < 4 ? 13 : 7, fy: -22, sa: -0.45, bx: i < 4 ? -3 : 11, by: -22 }]);
+})();
+
+const light = (d, wind, strike, follow) => {
+  const [f1, f2] = split(d.recovery, [0.7, 0.3]);
+  return [[d.startup, wind], [d.active, strike], [f1, follow], [f2, { ...GUARD, crouch: 4 }]];
+};
+
+const L1_WIND = { ...GUARD, crouch: 3, lean: -3, fx: -6, fy: -33, sa: -2.6, bx: 9, by: -25, armsFront: true, ffx: 9, fbx: -7 };
+const L1_CUT = { ...GUARD, crouch: 4, lean: 5, fx: 20, fy: -25, sa: 0.3, bx: -8, by: -24, ffx: 12, fbx: -10, toeB: true };
+const L1_FOL = { ...L1_CUT, crouch: 5, fx: 16, fy: -16, sa: 1.05 };
+const L2_WIND = { ...GUARD, crouch: 5, lean: 3, fx: 15, fy: -13, sa: 1.0, bx: -6, by: -22, ffx: 11, fbx: -9 };
+const L2_CUT = { ...GUARD, crouch: 2, lean: 1, fx: 12, fy: -38, sa: -1.75, bx: -8, by: -26, ffx: 11, fbx: -9 };
+const L2_FOL = { ...L2_CUT, crouch: 2, lean: -1, fx: 2, fy: -40, sa: -2.45 };
+const L3_WIND = { ...GUARD, crouch: 4, lean: -4, fx: -10, fy: -25, sa: 3.0, bx: 10, by: -27, armsFront: true, ffx: 8, fbx: -8, turn: 1.1 };
+const L3_CUT = { ...GUARD, crouch: 6, lean: 7, fx: 23, fy: -25, sa: 0.05, bx: -10, by: -26, ffx: 14, fbx: -12, toeB: true };
+const L3_FOL = { ...L3_CUT, crouch: 6, fx: 18, fy: -22, sa: 0.75 };
+
+const H_PREP = { ...GUARD, two: true, crouch: 5, lean: 1, fx: 4, fy: -30, sa: -1.9, ffx: 9, fbx: -8 };
+const H_UP = { ...GUARD, two: true, crouch: 2, lean: -4, fx: -2, fy: -44, sa: -2.65, ffx: 10, fbx: -8, toeF: true };
+const H_CUT = { ...GUARD, two: true, crouch: 8, lean: 7, fx: 19, fy: -17, sa: 0.85, ffx: 13, fbx: -12, toeB: true };
+const H_FOL = { ...H_CUT, crouch: 9, fx: 18, fy: -12, sa: 1.05 };
+
+const DEFLECT = { ...GUARD, crouch: 4, lean: 1, fx: 13, fy: -30, sa: -1.55, bx: 11, by: -25, ffx: 9, fbx: -8 };
+const PARRIED = { ...GUARD, crouch: 3, lean: -3, fx: 15, fy: -35, sa: -1.2, bx: -6, by: -27, ffx: 9, fbx: -9 };
+const BLOCK = { ...GUARD, crouch: 5, lean: -1, fx: 12, fy: -29, sa: -1.62, bx: 10, by: -24, ffx: 8, fbx: -9 };
+const BLOCK_HIT = { ...BLOCK, crouch: 6, lean: -5, fx: 9, fy: -28, sa: -1.85, fbx: -11 };
+
+const AIM = { ...GUARD, crouch: 3, lean: 2, fx: -1, fy: -18, sa: 2.35, bx: 18, by: -28, offWeapon: "flintlock", sb: 0, ffx: 10, fbx: -9 };
+const DRAW = { ...AIM, crouch: 4, lean: 0, bx: 6, by: -21, sb: 0.9 };
+const KICK = { ...AIM, lean: -2, bx: 15, by: -33, sb: -0.5 };
+const RELOAD_A = { ...GUARD, crouch: 3, fx: 1, fy: -17, sa: 2.2, bx: 11, by: -23, offWeapon: "flintlock", sb: -1.35 };
+const RELOAD_B = { ...RELOAD_A, crouch: 4, bx: 10, by: -28, sb: -1.5, lean: 1 };
+
+const HOOK_BACK = { ...GUARD, crouch: 4, lean: -2, bx: -10, by: -31, ffx: 9, fbx: -8 };
+const HOOK_THROW = { ...GUARD, crouch: 3, lean: 4, bx: 18, by: -36, ffx: 10, fbx: -9 };
+const HOOK_ZIP = { ...GUARD, y: -2, crouch: 0, lean: 2, bx: 9, by: -44, fx: 13, fy: -27, sa: -0.6, ffx: 6, ffy: -11, fbx: -4, fby: -7 };
+
+const FIN_WIND = { ...GUARD, crouch: 5, lean: -4, fx: -4, fy: -26, sa: 0.05, bx: 12, by: -26, armsFront: true, ffx: 9, fbx: -9 };
+const FIN_STAB = { ...GUARD, crouch: 8, lean: 8, fx: 24, fy: -26, sa: 0.0, bx: 14, by: -27, ffx: 15, fbx: -13, toeB: true };
+const FIN_PULL = { ...FIN_STAB, crouch: 6, lean: 2, fx: 14, fy: -24, sa: 0.5, bx: -6, by: -24 };
+
+export const anims = {
+  idle: [[14, GUARD], [14, { ...GUARD, crouch: 4, fy: -20, sa: -0.8 }], [14, { ...GUARD, crouch: 5, fy: -20, sa: -0.78 }], [14, { ...GUARD, crouch: 4, fy: -21, sa: -0.82 }]],
+  run,
+  jump: [[4, { ...GUARD, y: -2, crouch: 0, lean: -1, fx: 12, fy: -27, sa: -1.2, bx: -6, by: -27, ffx: 6, ffy: -11, fbx: -5, fby: -6 }], [4, { ...GUARD, y: -2, crouch: 0, lean: 0, fx: 13, fy: -28, sa: -1.1, bx: -7, by: -29, ffx: 5, ffy: -12, fbx: -4, fby: -8 }]],
+  fall: [[5, { ...GUARD, y: -2, crouch: 0, lean: -2, fx: 14, fy: -30, sa: -0.9, bx: -8, by: -31, ffx: 5, ffy: -3, fbx: -5, fby: -6 }], [5, { ...GUARD, y: -2, crouch: 0, lean: -2, fx: 14, fy: -31, sa: -0.85, bx: -9, by: -32, ffx: 6, ffy: -2, fbx: -5, fby: -5 }]],
+  land: [[4, { ...GUARD, crouch: 8, lean: 4, fx: 14, fy: -15, sa: -0.25, bx: -2, by: -15, ffx: 9, fbx: -9 }], [4, { ...GUARD, crouch: 5, lean: 2 }]],
+  light1: light(PA.light1, L1_WIND, L1_CUT, L1_FOL),
+  light2: light(PA.light2, L2_WIND, L2_CUT, L2_FOL),
+  light3: light(PA.light3, L3_WIND, L3_CUT, L3_FOL),
+  heavy: [[4, H_PREP], [PA.heavy.startup - 4, H_UP], [PA.heavy.active, H_CUT], [PA.heavy.recovery - 6, H_FOL], [6, { ...GUARD, crouch: 5 }]],
+  parry: [[5, DEFLECT], [PARRY.stanceFrames - 5, { ...DEFLECT, crouch: 3 }]],
+  deflect: [[4, PARRIED], [8, { ...PARRIED, crouch: 4, lean: -1, fy: -33 }]],
+  block: [[12, BLOCK]],
+  blockhit: [[4, BLOCK_HIT], [6, { ...BLOCK_HIT, lean: -3 }]],
+  guardbreak: [[8, { ...GUARD, crouch: 2, lean: -7, fx: -4, fy: -35, sa: -2.9, bx: -9, by: -33, ffx: 6, fbx: -11 }], [20, { ...GUARD, crouch: 6, lean: -4, fx: 0, fy: -22, sa: 2.4, bx: -8, by: -27, ffx: 8, fbx: -11 }], [26, { ...GUARD, crouch: 8, lean: 3, fx: 6, fy: -15, sa: 1.6, bx: 2, by: -18, ffx: 9, fbx: -10 }]],
+  hurt: [[5, { ...GUARD, crouch: 4, lean: -6, fx: 4, fy: -24, sa: 2.5, bx: -7, by: -31, ffx: 7, fbx: -10, hx: -2 }], [17, { ...GUARD, crouch: 5, lean: -3, fx: 8, fy: -20, sa: 1.4, bx: -3, by: -24, ffx: 8, fbx: -9 }]],
+  death: [[6, { ...GUARD, crouch: 3, lean: -7, fx: 2, fy: -27, sa: 2.7, bx: -8, by: -34, ffx: 6, fbx: -11, hx: -3 }], [10, { ...GUARD, crouch: 9, lean: -2, fx: 6, fy: -14, sa: 1.8, bx: -4, by: -18, ffx: 8, fbx: -9 }], [14, { ...GUARD, crouch: 14, lean: 6, fx: 12, fy: -6, sa: 1.0, bx: 4, by: -9, ffx: 9, fbx: -8, hy: 2 }], [30, { ...GUARD, crouch: 15, lean: 10, fx: 14, fy: -3, sa: 0.3, bx: 8, by: -5, ffx: 9, fbx: -8, hy: 3 }]],
+  shoot: [[4, DRAW], [PISTOL.startup - 4, AIM], [4, KICK], [PISTOL.recovery - 4, { ...AIM, by: -26, sb: 0.2 }]],
+  reload: Array.from({ length: 6 }, (_, i) => [PISTOL.reloadFrames / 6, i % 2 ? RELOAD_B : RELOAD_A]),
+  hook: [[3, HOOK_BACK], [HOOK.startup - 3, HOOK_THROW], [HOOK.recovery, { ...HOOK_THROW, lean: 2, by: -32 }]],
+  zip: [[6, HOOK_ZIP]],
+  finisher: [[PA.finisher.startup, FIN_WIND], [PA.finisher.active + 12, FIN_STAB], [PA.finisher.recovery - 12, FIN_PULL]],
+};

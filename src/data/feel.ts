@@ -16,8 +16,3 @@ export const FEEL = {
   actionBufferFrames: 7,
 } as const;
 
-export const ARENA = {
-  left: 24,
-  right: 456,
-  floorY: 222,
-} as const;

@@ -1,0 +1,110 @@
+import { FEEL } from "../data/feel.ts";
+import { DUELIST_ATTACKS, attackLength, type DuelistAttackId } from "../data/attacks.ts";
+import { POSTURE, HEALTH } from "../data/combat.ts";
+import { DUELIST_AI as AI } from "../data/enemies.ts";
+import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
+import { attackDef, foeStrikesPlayer } from "./combat.ts";
+import { next, range } from "./rng.ts";
+import type { Foe, World } from "./types.ts";
+
+export function createDuelist(id: number, x: number, y: number): Foe {
+  return {
+    id, kind: "duelist", x, y, vx: 0, vy: 0, w: 14, h: 40, onGround: true, dropThrough: 0, facing: -1,
+    hp: HEALTH.duelist, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0 },
+  };
+}
+
+function startAttack(w: World, f: Foe, id: DuelistAttackId): void {
+  const d = DUELIST_ATTACKS[id];
+  f.attack = id;
+  setState(f, "attack", attackLength(d));
+  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]));
+  w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
+}
+
+function choose(w: World, dist: number): DuelistAttackId {
+  const weights = dist > AI.thrustMinDist ? AI.weightsFar : AI.weightsNear;
+  const r = next(w.rng) * (weights.slash + weights.overhead + weights.thrust);
+  if (r < weights.slash) return "slash";
+  if (r < weights.slash + weights.overhead) return "overhead";
+  return "thrust";
+}
+
+export function stepDuelist(w: World, f: Foe): void {
+  if (f.freeze > 0) { f.freeze--; return; }
+  f.stateT++;
+  if (f.flash > 0) f.flash--;
+  const b = f.brain, p = w.player;
+  if (b.cooldown > 0) b.cooldown--;
+  if (f.state !== "stagger" && f.state !== "dead") {
+    const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / HEALTH.duelist));
+    regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax);
+  }
+  const ends = f.stateLen > 0 && f.stateT >= f.stateLen;
+  const dx = p.x - f.x, dist = Math.abs(dx), playerAlive = p.state !== "dead" && w.phase === "fight";
+  const sameLevel = Math.abs(p.y - f.y) < 20;
+
+  switch (f.state) {
+    case "move": {
+      if (playerAlive) f.facing = dx >= 0 ? 1 : -1;
+      if (b.riposte) { b.riposte = false; startAttack(w, f, "slash"); break; }
+      if (!playerAlive) { f.vx = approach(f.vx, 0, 0.3); break; }
+      // react to the player's commitments
+      if (p.state === "shoot" && p.stateT === 1 && dist > AI.dodgeMinDist && next(w.rng) < AI.dodgeShotChance) {
+        setState(f, "dodge", 12); f.vx = -f.facing * 2.6; f.vy = -2.6; f.onGround = false;
+        w.events.push({ t: "dodge", x: f.x, y: f.y });
+        break;
+      }
+      if (p.state === "attack" && p.stateT <= 2 && dist < AI.guardReactDist && next(w.rng) < AI.guardChance) {
+        setState(f, "guard", AI.guardFrames);
+        break;
+      }
+      let want = 0;
+      if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
+      else if (dist > AI.idealDist[1]) want = Math.sign(dx);
+      else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
+      f.vx = approach(f.vx, want * AI.walkSpeed, FEEL.groundAccel * 0.6);
+      footsteps(w, f);
+      if (sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startAttack(w, f, choose(w, dist));
+      break;
+    }
+    case "attack": {
+      const d = attackDef(f);
+      if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
+      else f.vx = approach(f.vx, 0, 0.35);
+      foeStrikesPlayer(w, f, d, p);
+      if (ends) setState(f, "move");
+      break;
+    }
+    case "guard":
+      f.vx = approach(f.vx, 0, 0.4);
+      if (playerAlive) f.facing = dx >= 0 ? 1 : -1;
+      if (ends) setState(f, "move");
+      break;
+    case "guardhit":
+      f.vx = approach(f.vx, 0, 0.3);
+      if (ends) setState(f, b.riposte ? "move" : "guard", b.riposte ? 0 : AI.guardFrames);
+      break;
+    case "parried":
+    case "hurt":
+    case "pulled":
+    case "dodge":
+      f.vx = approach(f.vx, 0, f.state === "pulled" ? 0.22 : 0.3);
+      if (ends) { setState(f, "move"); if (b.cooldown < AI.afterHurtCooldown) b.cooldown = AI.afterHurtCooldown; }
+      break;
+    case "stagger":
+      f.vx = approach(f.vx, 0, 0.3);
+      if (ends) {
+        if (f.hp <= 0) { f.stateT = 0; break; } // no health left: stays open until finished
+        f.posture = POSTURE.enemyMax * 0.55;
+        setState(f, "move");
+      }
+      break;
+    case "dead":
+      f.vx = approach(f.vx, 0, 0.1);
+      break;
+  }
+  integrate(w, f, FEEL.gravityDown);
+}

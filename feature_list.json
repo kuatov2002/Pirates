@@ -50,7 +50,7 @@
     "steps": [
       "bash init.sh --no-dev exits 0 on a clean clone"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g0.verify",

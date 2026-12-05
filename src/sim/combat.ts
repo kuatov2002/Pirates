@@ -1,0 +1,184 @@
+import { type AttackDef, PLAYER_ATTACKS, DUELIST_ATTACKS } from "../data/attacks.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH } from "../data/combat.ts";
+import { addPosture, setState } from "./body.ts";
+import type { Fighter, Foe, Player, World } from "./types.ts";
+
+export function attackDef(f: Fighter): AttackDef {
+  const table: Record<string, AttackDef> = f.kind === "player" ? PLAYER_ATTACKS : DUELIST_ATTACKS;
+  const d = table[f.attack];
+  if (!d) throw new Error(`no attack ${f.attack} for ${f.kind}`);
+  return d;
+}
+
+export const isActive = (f: Fighter, d: AttackDef) => f.stateT >= d.startup && f.stateT < d.startup + d.active;
+
+function overlaps(att: Fighter, d: AttackDef, def: Fighter): boolean {
+  const ax0 = att.facing > 0 ? att.x + d.reach[0] : att.x - d.reach[1];
+  const ax1 = att.facing > 0 ? att.x + d.reach[1] : att.x - d.reach[0];
+  const ay0 = att.y + d.height[0], ay1 = att.y + d.height[1];
+  const bx0 = def.x - def.w / 2, bx1 = def.x + def.w / 2, by0 = def.y - def.h, by1 = def.y;
+  return ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
+}
+
+const freeze = (f: Fighter, n: number) => { f.freeze = Math.min(HITSTOP.cap, Math.max(f.freeze, n)); };
+const contact = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - b.h * 0.62 });
+const facingTo = (f: Fighter, other: Fighter) => (other.x >= f.x ? 1 : -1) === f.facing;
+
+/** Foe swing against the player: perfect parry, block, or hurt. */
+export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): void {
+  if (foe.swingHit || !isActive(foe, d) || !overlaps(foe, d, p)) return;
+  if (p.state === "dead" || p.invuln > 0) return;
+  foe.swingHit = true;
+  const at = contact(foe, p), dir = Math.sign(p.x - foe.x) || 1;
+  const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
+  if (d.parryable && guarding) {
+    const sincePress = w.tick - p.lastParryPress;
+    if (sincePress <= p.parryWindow) {
+      // perfect: the attacker is thrown back, posture jumps, both freeze on the clash
+      p.parryWindow = PARRY.perfectWindow;
+      addPosture(p, PARRY.perfectPostureCost, POSTURE.playerMax);
+      setState(p, "deflect", 12);
+      const broken = addPosture(foe, PARRY.perfectPostureToAttacker * (d.heavy ? 1.4 : 1), POSTURE.enemyMax);
+      if (broken) stagger(w, foe);
+      else { setState(foe, "parried", 24); foe.vx = dir * 1.6; }
+      freeze(p, PARRY.perfectHitstop);
+      freeze(foe, PARRY.perfectHitstop);
+      w.events.push({ t: "parry", x: at.x, y: at.y, dir, target: "player" });
+      return;
+    }
+    // block: posture takes it, pushed back
+    const broken = addPosture(p, d.blockPosture, POSTURE.playerMax);
+    p.vx = dir * d.knockback * 0.8;
+    freeze(p, d.heavy ? 6 : PARRY.blockHitstop);
+    freeze(foe, d.heavy ? 6 : PARRY.blockHitstop);
+    if (broken) {
+      setState(p, "guardbreak", POSTURE.guardBreakFrames);
+      p.posture = POSTURE.playerMax * 0.5;
+      w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "player" });
+    } else {
+      setState(p, "blockhit", 10);
+      w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "player" });
+    }
+    return;
+  }
+  hurtPlayer(w, p, d.damage, dir * d.knockback, at, d.heavy);
+  freeze(foe, HURT.playerHitstop);
+}
+
+export function hurtPlayer(w: World, p: Player, damage: number, push: number, at: { x: number; y: number }, heavy: boolean): void {
+  p.hp = Math.max(0, p.hp - damage);
+  p.vx = push;
+  p.vy = Math.min(p.vy, -1.5);
+  p.onGround = false;
+  p.flash = HURT.flashFrames;
+  p.hook = null;
+  freeze(p, HURT.playerHitstop);
+  w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "player", damage });
+  if (p.hp <= 0) {
+    setState(p, "dead");
+    w.phase = "dead";
+    w.phaseT = 0;
+    w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" });
+    return;
+  }
+  p.invuln = HURT.playerInvuln;
+  setState(p, "hurt", HURT.playerHitstun);
+}
+
+export function stagger(w: World, foe: Foe): void {
+  setState(foe, "stagger", POSTURE.staggerFrames);
+  foe.posture = POSTURE.enemyMax;
+  foe.vx *= 0.3;
+  w.events.push({ t: "stagger", x: foe.x, y: foe.y - foe.h });
+}
+
+/** Player swing against a foe: guarded, deflected by a guarding foe, or a clean hit. */
+export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): void {
+  if (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe)) return;
+  if (foe.state === "dead" || foe.state === "dodge") return;
+  p.swingHit = true;
+  const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
+  if (p.state === "finisher") return finish(w, p, foe, at, dir);
+  const guarding = (foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p);
+  if (guarding) {
+    foe.brain.blocksInRow++;
+    if (foe.brain.blocksInRow >= 3 && !d.heavy) {
+      // the duellist reads a mashed string and deflects it, then ripostes
+      foe.brain.blocksInRow = 0;
+      foe.brain.riposte = true;
+      setState(p, "recoil", 22);
+      p.vx = -dir * 1.8;
+      setState(foe, "guardhit", 6);
+      freeze(p, PARRY.perfectHitstop);
+      freeze(foe, PARRY.perfectHitstop);
+      w.events.push({ t: "parry", x: at.x, y: at.y, dir: -dir, target: "duelist" });
+      return;
+    }
+    const broken = addPosture(foe, d.blockPosture, POSTURE.enemyMax);
+    foe.vx = dir * d.knockback * 0.6;
+    freeze(p, PARRY.blockHitstop);
+    freeze(foe, PARRY.blockHitstop);
+    if (broken) { stagger(w, foe); w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "duelist" }); }
+    else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "duelist" }); }
+    return;
+  }
+  hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback, at, d.heavy, d.hitstop);
+  freeze(p, d.hitstop);
+}
+
+export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, push: number, at: { x: number; y: number }, heavy: boolean, stop: number): void {
+  foe.hp = Math.max(0, foe.hp - damage);
+  foe.flash = HURT.flashFrames;
+  foe.vx = push;
+  freeze(foe, stop);
+  foe.brain.blocksInRow = 0;
+  w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "duelist", damage });
+  const broken = addPosture(foe, posture, POSTURE.enemyMax);
+  if (foe.state === "stagger") return; // already open: hits land but the window does not close
+  if (broken || foe.hp <= 0) return stagger(w, foe);
+  // light hits do not interrupt a heavy windup past its midpoint: hyper armour makes heavies a real threat
+  if (foe.state === "attack" && !heavy) {
+    const d = DUELIST_ATTACKS[foe.attack as keyof typeof DUELIST_ATTACKS];
+    if (d && d.heavy && foe.stateT > d.startup / 2) return;
+  }
+  setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);
+}
+
+function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir: number): void {
+  foe.hp = 0;
+  foe.flash = HURT.flashFrames * 2;
+  setState(foe, "dead");
+  foe.vx = dir * 1.2;
+  freeze(p, PLAYER_ATTACKS.finisher.hitstop);
+  freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
+  w.slowmo = FINISH.slowmoFrames;
+  w.events.push({ t: "finisher", x: at.x, y: at.y, dir });
+  w.events.push({ t: "death", x: foe.x, y: foe.y, kind: "duelist" });
+}
+
+/** Can the player start a finisher on this foe right now? */
+export function canFinish(p: Player, foe: Foe): boolean {
+  return foe.state === "stagger" && Math.abs(foe.x - p.x) <= FINISH.range && Math.abs(foe.y - p.y) < 20;
+}
+
+export function stepBullets(w: World): void {
+  for (const b of w.bullets) {
+    const steps = 4, dx = b.vx / steps;
+    for (let s = 0; s < steps && b.life > 0; s++) {
+      b.x += dx;
+      for (const foe of w.foes) {
+        if (foe.state === "dead" || foe.state === "dodge") continue;
+        if (Math.abs(b.x - foe.x) <= foe.w / 2 && b.y >= foe.y - foe.h && b.y <= foe.y) {
+          const dir = Math.sign(b.vx);
+          hurtFoe(w, foe, PISTOL.damage, PISTOL.posture, dir * PISTOL.knockback, { x: b.x, y: b.y }, true, PISTOL.hitstop);
+          w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "duelist" });
+          b.life = 0;
+          break;
+        }
+      }
+      if (b.life > 0 && (b.x < 20 || b.x > 460)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir: Math.sign(b.vx), target: "none" }); b.life = 0; }
+    }
+    b.life--;
+  }
+  w.bullets = w.bullets.filter((b) => b.life > 0);
+}
