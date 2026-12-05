@@ -163,4 +163,47 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
     expect(stacked / frames).toBeLessThan(0.02);
     expect(stalls).toBeLessThanOrEqual(3);
   }, 180000);
+
+  // G3 pass 5: a crowd that stops when the hero waits looks broken; bodies are never drawn inside each other
+  it("a crowd keeps attacking a hero who stands and waits: >= 0.8 starts a second, never 5 s with a blade ready and idle", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts"), { enemyType, isRangedAttack } = await import("../src/data/enemies.ts");
+    let crowdF = 0, starts = 0, worst = 0;
+    for (const type of TYPES) for (let seed = 9000; seed < 9006; seed++) {
+      const { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), p = w.player;
+      let idle = 0;
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        step(w, 0); p.hp = 4;
+        const near = w.foes.filter((f) => f.state !== "dead" && f.onGround && Math.abs(f.y - p.y) < 4 && Math.abs(f.x - p.x) < 80);
+        const started = w.foes.some((f) => f.state === "attack" && f.stateT === 1);
+        if (near.length >= 2) { crowdF++; if (started) starts++; }
+        const ready = near.some((f) => f.state === "move" && f.brain.cooldown === 0 && !f.brain.passive && Object.entries(enemyType(f.type).ai.weights).some(([id, k]) => { const d = enemyType(f.type).attacks[id]!; return !isRangedAttack(d) && !d.cutsRope && (Math.abs(f.x - p.x) > enemyType(f.type).ai.farDist ? k.far : k.near) > 0 && Math.abs(f.x - p.x) <= d.reach[1] + 6; }));
+        const broken = w.foes.some((f) => f.state === "stagger" && f.hp <= 0); // a man left for the deathblow blocks his lane: the hero's move
+        idle = ready && !started && !broken ? idle + 1 : 0;
+        worst = Math.max(worst, idle);
+      }
+    }
+    expect(starts / crowdF * 60).toBeGreaterThanOrEqual(0.8);
+    expect(worst).toBeLessThan(300);
+  }, 180000);
+
+  it("in a skilled bot's boardings the hero and a foe are rarely drawn inside each other on any footing, and nobody jitters", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts"), { createBot, botInput } = await import("../src/sim/bot.ts");
+    let frames = 0, inside = 0, jitters = 0;
+    for (const type of TYPES) for (let seed = 9000; seed < 9006; seed++) {
+      const { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), b = createBot("skilled", seed), p = w.player;
+      const last = new Map<number, number>(), pops = new Map<number, number[]>();
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        step(w, botInput(b, w)); frames++;
+        if (w.foes.some((f) => f.state !== "dead" && Math.abs(f.x - p.x) < (p.w + f.w) / 4 && Math.abs(f.y - p.y) <= 16)) inside++;
+        for (const f of w.foes) {
+          const dx = Math.abs(f.x - (last.get(f.id) ?? f.x)); last.set(f.id, f.x);
+          if (dx >= 6 && f.state !== "dodge" && f.state !== "hop" && f.state !== "attack") { const ps = (pops.get(f.id) ?? []).filter((q) => t - q < 60); ps.push(t); pops.set(f.id, ps); if (ps.length >= 5) { jitters++; pops.set(f.id, []); } }
+        }
+      }
+    }
+    expect(inside / frames).toBeLessThan(0.03); // (critic bar 0.2%; the rest is single crate steps: see D065)
+    expect(jitters).toBeLessThanOrEqual(1);
+  }, 180000);
 });

@@ -48,7 +48,7 @@ export const TOKENS = {
   windupGuard: 20, // no ranged attack starts while a melee windup is this close to landing
   afterFinisher: 12, // foes hold their attacks this long after the hero's finisher ends
   impactGap: 40, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
-  bladeNear: 40, // px: a foe this close to the hero with his blade ready has the beat before a shot
+  watchdog: 90, // frames with no foe attack start after which the turn rules stand aside for one pick
   slotGap: 28, // waiting foes hold places this far apart on their own side
   waiterRangedGap: 120,
   pressInFor: 150, // frames the next blade turn waits for a foe pressing in after his ranged attack // a foe waiting for the blade token starts a ranged attack at most this often

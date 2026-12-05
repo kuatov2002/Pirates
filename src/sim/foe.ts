@@ -66,6 +66,15 @@ function yardTarget(w: World, f: Foe) {
   return [...on, ...over].find((q) => Math.abs(q.pinX - f.x) < range);
 }
 
+/** A foe on the hero's footing, free to swing, with a blade (not a shot, not a rope cut) his chooser would pick at
+ * this distance and that reaches the hero from where he stands. */
+function readyBlade(w: World, o: Foe): boolean {
+  const p = w.player, T = enemyType(o.type), dist = Math.abs(o.x - p.x);
+  if (o.state !== "move" || o.brain.passive || !o.onGround || o.brain.cooldown > 0 || Math.abs(o.y - p.y) >= 4) return false;
+  const far = dist > T.ai.farDist;
+  return Object.entries(T.ai.weights).some(([id, k]) => { const d = T.attacks[id]; return !!d && !isRangedAttack(d) && !d.cutsRope && (far ? k.far : k.near) > 0 && dist <= d.reach[1] + 6; });
+}
+
 export function tokenFree(w: World, f: Foe, id: string): boolean {
   // the hero's finisher is his moment: nobody starts a swing until it and its slow-mo are over
   if (w.player.state === "finisher" || w.slowmo > 0 || w.slowmoDelay > 0 || w.calm > 0) return false;
@@ -80,11 +89,12 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
   if (busy >= (ranged ? TOKENS.ranged : TOKENS.melee)) return false;
   // blade turns go round: one on the hero's deck and near him who has had his turn longer ago goes first (else
   // the front man takes every turn and the rest stand in their rank all fight)
-  const p = w.player;
-  // a shot gives way to a blade at the hero's side that has waited longer (a caster at work would book every beat)
-  if (ranged && w.foes.some((o) => o !== f && o.state === "move" && !o.brain.passive && o.onGround && o.brain.cooldown === 0 && Math.abs(o.y - p.y) < 4 && Math.abs(o.x - p.x) <= TOKENS.bladeNear && Math.max(o.brain.lastMelee, o.brain.lastRanged) < f.brain.lastRanged)) return false;
-  // (only to one who could strike now: in a lane the man behind the front one cannot reach past him)
-  if (!ranged && w.foes.some((o) => o !== f && o.state === "move" && !o.brain.passive && o.onGround && o.brain.cooldown === 0 && Math.abs(o.y - p.y) < 4 && Math.abs(o.x - p.x) <= enemyType(o.type).ai.attackDist && o.brain.lastMelee < f.brain.lastMelee)) return false;
+  // (only to one whose blade could strike now: in a lane the man behind the front one cannot reach past him, and a
+  // musket or a witch is no blade; and if nobody has struck for a while, the rules stand aside for one pick)
+  const p = w.player, quiet = w.tick - w.lastFoeAttack > TOKENS.watchdog;
+  if (!quiet && !ranged && w.foes.some((o) => o !== f && readyBlade(w, o) && o.brain.lastMelee < f.brain.lastMelee)) return false;
+  // a shot gives way to a ready blade at the hero's side that has waited longer (a caster at work would book every beat)
+  if (!quiet && ranged && w.foes.some((o) => o !== f && readyBlade(w, o) && Math.max(o.brain.lastMelee, o.brain.lastRanged) < f.brain.lastRanged)) return false;
   // the scheduler: this attack must not reach the hero within impactGap frames of another foe's booked impact
   // every frame this attack can land (a whirl lands again each rehit) must keep clear of the others' booked impacts
   const at = impactTick(w, f, id), d = enemyType(f.type).attacks[id]!, ats = [at];
@@ -98,6 +108,7 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false, va
   f.attack = id;
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
+  w.lastFoeAttack = w.tick;
   if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
   else f.brain.lastMelee = w.tick;
   f.brain.sigHp = w.player.hp; f.brain.sigNear = false;
@@ -241,14 +252,14 @@ export function stepFoe(w: World, f: Foe): void {
       // one planted on a takeoff another foe is walking to goes on along his own route, out of the way
       const onTakeoff = w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.y - f.y) < 1 && Math.abs(o.brain.goingTo - f.x) < QUEUE_GAP);
       // (but a gun's place on the takeoff the others queue for is given up: he heads the queue up the route himself)
-      if (manned && !onTakeoff && (!gunDeck || !here || gunDeck.id === here.id)) { /* at the gun's own deck: the gun's place is his */ }
+      if (manned && (!onTakeoff || inReach) && (!gunDeck || !here || gunDeck.id === here.id)) { /* at the gun's own deck: the gun's place is his */ }
       else if (pin && f.onGround && !manned && (!pinDeck || !here || pinDeck.id === here.id)) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
       // getting about the ship: on another surface than the hero (and with no clear shot at him), the first move of
       // the shortest route: walk to where it starts, then hop up, drop down or take the ratlines
       // a shooter or a lobber with the hero in sight still takes the route when he cannot fire from where he stands
       // (out of range, or nothing thrown or fired for a while): standing at the first edge is no plan
       else if (g && (manned || !inSight || pin || onTakeoff || dist > AI.attackDist || w.tick - b.lastRanged > RANGED_STALE)) {
-        const there = manned && !onTakeoff ? gunDeck : pin ? pinDeck : surfaceOf(L, g, p.x, p.y, p.onGround);
+        const there = manned && (!onTakeoff || inReach) ? gunDeck : pin ? pinDeck : surfaceOf(L, g, p.x, p.y, p.onGround);
         // ratlines are not taken while the hero waits at their head, while another is on them, or when shaken off
         const blocked = (e: NavEdge) => e.kind === "climb" && (waiting || w.tick < b.noClimbUntil || Math.abs((L.shrouds ?? [])[e.shroud!]!.x1 - p.x) <= CLIMB_HEAD_CLEAR || w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === e.shroud));
         // the hero at the head of the only ratlines is no refuge: with no other way up, he climbs to meet him there
@@ -267,7 +278,10 @@ export function stepFoe(w: World, f: Foe): void {
           const walking = e.kind === "drop" && !!e.walkOff && (f.x - at) * e.walkOff > -1.5;
           // nor up or down onto a foothold another man already stands on (a crate step holds one body, not two)
           const land = e.kind === "hop" ? hopAim(at, to) : Math.max(to.x0, Math.min(to.x1, at + (e.walkOff ?? 0) * 8));
-          const taken = e.kind !== "climb" && w.foes.some((o) => o !== f && o.state !== "dead" && o.onGround && Math.abs(o.y - to.y) < 1 && Math.abs(o.x - land) < QUEUE_GAP);
+          // (the hero counts too: onto his own planks only where there is a stride's room beside him)
+          const heroOn = p.onGround && Math.abs(p.y - to.y) < 1 && p.x >= to.x0 - 8 && p.x <= to.x1 + 8;
+          const roomBy = heroOn ? [p.x - QUEUE_GAP, p.x + QUEUE_GAP].filter((x) => x >= to.x0 + 4 && x <= to.x1 - 4) : [];
+          const taken = e.kind !== "climb" && (w.foes.some((o) => o !== f && o.state !== "dead" && o.onGround && Math.abs(o.y - to.y) < 1 && Math.abs(o.x - land) < QUEUE_GAP) || (heroOn && Math.abs(p.x - land) < QUEUE_GAP && roomBy.length === 0));
           const atIt = Math.abs(f.x - at) <= 1.5 || walking;
           // waiting his turn at it; a turn that never comes (two each waiting for the other) is taken after a while
           b.queueT = (ahead && !atIt) || (taken && atIt) ? b.queueT + 1 : 0;
@@ -279,7 +293,7 @@ export function stepFoe(w: World, f: Foe): void {
             setState(f, "hop", HOP.frames); f.x = at; f.vx = 0;
             const plan = launchHop(f, to, e.over);
             // onto the hero's own planks: come down clear of him, not on his head
-            if (plan.up && Math.abs(to.y - p.y) < 1 && Math.abs(plan.x - p.x) < 14) plan.x = Math.max(to.x0 + 4, Math.min(to.x1 - 4, p.x + (plan.x >= p.x ? 14 : -14)));
+            if (plan.up && Math.abs(to.y - p.y) < 1 && Math.abs(plan.x - p.x) < QUEUE_GAP) plan.x = Math.max(to.x0 + 4, Math.min(to.x1 - 4, p.x + (plan.x >= p.x ? QUEUE_GAP : -QUEUE_GAP)));
             b.hopX = plan.x; b.hopY = plan.lip; b.hopUp = plan.up;
             w.events.push({ t: "dodge", x: f.x, y: f.y });
             break;
@@ -334,7 +348,8 @@ export function stepFoe(w: World, f: Foe): void {
         const fits = (x: number) => x > L.left + 10 && x < L.right - 10 && Math.abs(groundBelow(L, x, feet - 1) - feet) < 0.5 &&
           !L.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < feet - 0.5 && s.y1 > feet - f.h);
         const tp = d.teleport, reach = enemyType(f.type).attacks[tp.into]!.reach[1];
-        const offs = [...Array(Math.floor((tp.behind - 14) / 4) + 1).keys()].map((k) => tp.behind - k * 4).filter((o) => o >= 14 && o <= reach + 8);
+        // (the nearest to his usual stride first, up to 40 px out, all of them behind before any in front)
+        const offs = [...Array(14).keys()].map((k) => 14 + k * 2).filter((o) => o <= Math.min(40, reach + 8)).sort((a, b) => Math.abs(a - tp.behind) - Math.abs(b - tp.behind));
         const tx = [...offs.map((o) => p.x - p.facing * o), ...offs.map((o) => p.x + p.facing * o)].find(fits);
         f.vx = 0; f.vy = 0;
         // no room anywhere near him: struck from where he stood if the blade reaches, else called off

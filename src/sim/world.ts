@@ -48,7 +48,7 @@ function createWorldShell(seed: number, foeType: string, base: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
-    bullets: [], barrels: createBarrels(level), chests: createChests(level), coins: [], purse: 0, gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
+    bullets: [], barrels: createBarrels(level), chests: createChests(level), coins: [], purse: 0, lastFoeAttack: 0, gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
   };
 }
 
@@ -161,6 +161,7 @@ function drown(w: World): void {
 /** Push a body sideways, but never into a solid: bodies part in the open, a hull or a crate stops the shove. */
 /** Push a body aside, never into a solid and never off the edge it stands on; false when it would not go. */
 const HELPLESS = new Set(["stagger", "hurt", "parried", "pulled"]);
+const PUSH_MAX = 2; // px a frame bodies are pushed apart: they slide, they never snap
 
 function shove(w: World, f: World["player"] | World["foes"][number], dx: number, crushed = false): boolean {
   const x = f.x + dx, half = f.w / 2;
@@ -177,10 +178,11 @@ function separate(w: World): void {
   for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
     const a = w.foes[i]!, b = w.foes[j]!;
     // two men on their feet jostle only on the same footing (crate steps are 14 px apart: neighbours, not a crowd)
-    if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > (a.onGround && b.onGround ? 4 : 16)) continue;
+    // (but on neighbouring steps never inside each other: within 12 px apart they part whatever the footing)
+    if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > (a.onGround && b.onGround && Math.abs(a.x - b.x) >= 12 ? 4 : 16)) continue;
     const min = Math.max((a.w + b.w) / 2 + 2, 26), dx = b.x - a.x; // foes keep a body's width apart: a crowd, never a blob
     if (Math.abs(dx) >= min) continue;
-    const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
+    const push = Math.min(PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx); // a slide apart, not a snap
     // a hop lands where it was aimed: the one in the air is not pushed, the one on the planks gives way for both
     const ha = a.state === "hop", hb = b.state === "hop";
     if (ha && hb) continue;
@@ -190,19 +192,34 @@ function separate(w: World): void {
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
-    if (Math.abs(p.y - f.y) > (p.onGround && f.onGround ? 4 : 16)) continue;
+    // (on different footings they may stand close, but never inside each other: a man on a crate step is no ghost)
+    if (Math.abs(p.y - f.y) > (p.onGround && f.onGround && Math.abs(f.x - p.x) >= 12 ? 4 : 16)) continue;
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
-    const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
-    shove(w, p, -s * push * (shove(w, f, s * push) ? 1 : 2)); // a foe at an edge holds: the hero is the one moved
+    const push = Math.min(PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? f.facing * -1 : Math.sign(dx);
+    // the hero's own shoulder can put a foe over an edge (only the crowd's pushes are refused there: those made loops)
+    shove(w, p, -s * push * (shove(w, f, s * push, true) ? 1 : 2));
+    // close inside a body's width, neither keeps walking into the other: bodies block like a low wall (the lunge of a
+    // blow still carries him in; footwork does not)
+    if (Math.abs(dx) < (p.w + f.w) / 2 + 2) {
+      if (p.onGround && p.state === "move" && Math.sign(p.vx) === s) p.vx = 0;
+      if (f.onGround && f.state === "move" && Math.sign(f.vx) === -s) f.vx = 0;
+    }
   }
   // two still standing inside each other after all that (the hero at a wall, two men squeezed against a lip): the
-  // crowd crushes the one with the edge at his back over it
-  for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
-    const a = w.foes[i]!, b = w.foes[j]!;
+  // crowd crushes the foe with the edge at his back over it (the hero is one of the crowd, never the one crushed)
+  const bodies = [p, ...w.foes];
+  for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
+    const a = bodies[i]!, b = bodies[j]!;
     if (a.state === "dead" || b.state === "dead" || !a.onGround || !b.onGround || Math.abs(a.y - b.y) > 0.5 || Math.abs(a.x - b.x) >= 8) continue;
+    // (he stumbles off it: a kick over the edge, the reeling pose and the scrape of his boots, never a snap)
     for (const [m, out] of [[a, Math.sign(a.x - b.x) || -1], [b, Math.sign(b.x - a.x) || 1]] as const)
-      if (groundBelow(w.level, m.x + out * 12, m.y - 1) > m.y + 0.5 && shove(w, m, out * 12, true)) break;
+      if (m !== p && groundBelow(w.level, m.x + out * 12, m.y - 1) > m.y + 0.5 && m.state !== "attack" && m.state !== "hop") {
+        if (m.state !== "stagger") setState(m, "hurt", 14);
+        m.vx = out * 2.2;
+        w.events.push({ t: "scrape", x: m.x, y: m.y });
+        break;
+      }
   }
 }
 

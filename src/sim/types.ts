@@ -218,7 +218,8 @@ export interface World {
   barrels: Barrel[];
   chests: Chest[];
   coins: Coin[];
-  purse: number; // coins picked up aboard this ship: they come away with the loot
+  purse: number;
+  lastFoeAttack: number; // tick the last foe attack started (the turn rules' watchdog) // coins picked up aboard this ship: they come away with the loot
   gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
   cargo: Cargo[];
   yards: Yard[];

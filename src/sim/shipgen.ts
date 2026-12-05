@@ -3,11 +3,13 @@
 import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, WATERLINE, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
 import type { Level, Solid, Platform, YardDef } from "../data/arena.ts";
 import { makeRng, next, int } from "./rng.ts";
-import { CHEST } from "../data/combat.ts";
+import { CHEST, GUN } from "../data/combat.ts";
 
 export const DECK_Y = 200; // main deck in world px
 const MARGIN = 40; // open water past each end of the hull
 // crates stacked into a stair: tallest against the hull wall, stepping down towards the open hold floor
+const GUN_CLEAR = 120; // px a deck gun stands from the boarding spot (or it must face it)
+const PIT_MIN = 52; // px of open hold floor two bodies need to stand apart (two strides)
 const BREACH_CLEAR = 60; // px a breach entry keeps from any foe's post
 const STAIR = [{ dx: 0, w: 22, h: 42 }, { dx: 22, w: 22, h: 28 }, { dx: 44, w: 22, h: 14 }] as const;
 
@@ -149,6 +151,21 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     if (last && last.x1 === s.x0) last.x1 = s.x1;
     else holds.push({ x0: s.x0, x1: s.x1, top: DECK_Y + DECK_THICK, floor: DECK_Y + HOLD_FLOOR });
   }
+  // a stretch of hold floor too narrow for two men to stand apart (a pit between two crate stairs) gets a crate of its
+  // own: a step to stand on, not a pit where bodies pile into each other
+  for (const h of holds) {
+    const on = solids.filter((s) => s.y0 < h.floor - 0.5 && s.y1 >= h.floor - 0.5 && s.x1 > h.x0 && s.x0 < h.x1).sort((a, b) => a.x0 - b.x0);
+    let x = h.x0;
+    for (const s of [...on, { x0: h.x1, x1: h.x1 }]) {
+      if (s.x0 - x > 0.5 && s.x0 - x < PIT_MIN) {
+        const crate = { x0: x, x1: s.x0, y0: h.floor - 14, y1: h.floor };
+        solids.push(crate);
+        // whatever stood on that floor (a post, a barrel, a way aboard) stands on the crate now
+        for (const o of [...L.foeSlots, ...barrels, ...L.entries]) if (Math.abs(o.y - h.floor) < 0.5 && o.x >= crate.x0 - 2 && o.x <= crate.x1 + 2) o.y = crate.y0;
+      }
+      x = Math.max(x, s.x1);
+    }
+  }
   // a sea chest in one hold, wedged against the hull at an end (or further in), clear of stairs and crates
   const chests: { x: number; y: number }[] = [];
   if (holds.length && next(r) < CHEST.chance) {
@@ -159,9 +176,15 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     if (x !== undefined) chests.push({ x, y: floor });
   }
 
+  // the deck gun that matters: well clear of where the hero comes aboard, or laid towards it from beyond its muzzle
+  // (a gun beside the boarding spot, pointing away, is only furniture)
+  // first choice: one laid on the boarding spot from within its shot, so it bears on the boarders as they come
+  const bears = (c: { x: number; facing: number }) => Math.sign(start.x - c.x) === c.facing && Math.abs(start.x - c.x) >= GUN.muzzleClear && Math.abs(start.x - c.x) <= GUN.shotReach - 10;
+  const gun = L.cannons.find(bears) ?? L.cannons.find((c) => Math.abs(c.x - start.x) >= GUN_CLEAR);
+
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,
-    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, chests, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
+    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, chests, cannon: gun ? { x: gun.x, y: gun.y, facing: gun.facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)
@@ -179,7 +202,9 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
       if (!slots.length) break;
       const want = Math.min(slots.length - 1, Math.floor(k * slots.length));
       // (never one of the first slots the spread skips: those stand by the bow, where the hero comes aboard)
-      const free = [...slots.keys()].filter((i) => !used.has(i) && i >= Math.floor(0.3 * slots.length)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+      // (nor one a stride from a post already taken: the two would shove each other apart on the first frame)
+      const clear = (s: { x: number; y: number }) => !out.some((o) => Math.abs(o.y - s.y) < 1 && Math.abs(o.x - s.x) < 26);
+      const free = [...slots.keys()].filter((i) => !used.has(i) && i >= Math.floor(0.3 * slots.length) && clear(slots[i]!)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
       if (free !== undefined) { used.add(free); out.push(slots[free]!); continue; }
       const s = slots[want]!, spot = [28, -28, 56, -56].map((d) => ({ x: s.x + d, y: s.y })).find((c) => fits(c.x, c.y) && !out.some((o) => Math.abs(o.y - c.y) < 1 && Math.abs(o.x - c.x) < 26));
       if (spot) out.push(spot);
