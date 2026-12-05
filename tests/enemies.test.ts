@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createWorld, step, type World } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
 import { startFoeAttack } from "../src/sim/foe.ts";
+import { setState } from "../src/sim/body.ts";
 import { ENEMIES } from "../src/data/enemies.ts";
 import type { SimEvent } from "../src/sim/types.ts";
 
@@ -169,5 +170,30 @@ describe("rigging", () => {
     for (let i = 0; i < 100; i++) { step(w, (i < 20 ? A.jump : 0) | (i === 6 ? A.light : 0)); log.push(...w.events); }
     expect(log.some((e) => e.t === "ropeCut")).toBe(true);
     expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(true);
+  });
+});
+
+describe("overboard", () => {
+  it("a heavy blow on a helpless foe at the ship's end throws him over and he drowns", () => {
+    const w = createWorld(1, "deckhand"), f = w.foes[0]!;
+    w.barrels = []; w.cargo = [];
+    f.x = 454; f.brain.passive = true; f.facing = -1; w.player.x = 432; w.player.facing = 1;
+    const log: SimEvent[] = [];
+    step(w, A.heavy);
+    for (let i = 0; i < 120; i++) { step(w, 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "overboard" && e.kind === "foe")).toBe(true);
+    expect(log.some((e) => e.t === "seaSplash")).toBe(true);
+    expect(f.state).toBe("dead");
+  });
+  it("the hero thrown over climbs back aboard two diamonds lighter", () => {
+    const w = createWorld(1, "merchant-guard"), f = w.foes[0]!;
+    w.barrels = []; w.cargo = [];
+    w.player.x = 34; f.x = 70; f.facing = -1; f.brain.cooldown = 1e9;
+    f.attack = "cleave"; setState(f, "attack", 61);
+    const log: SimEvent[] = [];
+    for (let i = 0; i < 120; i++) { step(w, 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "overboard" && e.kind === "player")).toBe(true);
+    expect(w.player.hp).toBe(4 - 2 - 2); // the cleave's damage, then the sea's
+    expect(w.player.over).toBe(false);
   });
 });

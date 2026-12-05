@@ -13,7 +13,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
   return {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
-    freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
     brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0 },
   };
 }

@@ -135,6 +135,8 @@ export class Presenter {
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "cargoLand": this.snd("cargoLand", e.x); this.vfx.dust(e.x - 12, e.y, -1, 10); this.vfx.dust(e.x + 12, e.y, 1, 10); this.vfx.splinters(e.x, e.y); this.shake(0.55); break;
+        case "overboard": this.snd("overboard", e.x); break;
+        case "seaSplash": this.vfx.splash(e.x, ARENA.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }

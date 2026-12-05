@@ -2,7 +2,8 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { ARENA } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD } from "../data/combat.ts";
+import { setState } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
@@ -34,6 +35,22 @@ function restart(w: World): void {
   w.phaseT = 0;
   w.slowmo = 0;
   w.events.push({ t: "restart" });
+}
+
+/** Bodies that went over the side hit the water: foes drown, the hero is hauled back aboard at a cost. */
+function overboard(w: World): void {
+  for (const f of [w.player, ...w.foes]) {
+    if (!f.over || f.y < OVERBOARD.seaY || f.y > OVERBOARD.seaY + 50) continue;
+    w.events.push({ t: "seaSplash", x: f.x, y: OVERBOARD.seaY, kind: f.kind });
+    // a drowned foe stays under: still over the side, far below the waterline
+    if (f.kind === "foe") { f.hp = 0; setState(f, "dead"); f.y = OVERBOARD.seaY + 400; f.vx = 0; f.vy = 0; continue; }
+    f.over = false;
+    const p = w.player;
+    p.x = p.x < 240 ? ARENA.left + 40 : ARENA.right - 40; p.y = ARENA.floorY - 60; p.vx = 0; p.vy = 0;
+    p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
+    if (p.hp === 0) { setState(p, "dead"); w.phase = "dead"; w.phaseT = 0; w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" }); }
+    else { setState(p, "move"); p.invuln = 60; }
+  }
 }
 
 /** Keep two grounded bodies from walking through each other. */
@@ -90,6 +107,7 @@ export function step(w: World, held: number): void {
   stepCargo(w);
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames
   for (const f of frozen) if (f.freeze > 0) f.freeze--;
+  overboard(w);
   separate(w);
   if (w.phase === "fight" && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) {
     w.phase = "won";

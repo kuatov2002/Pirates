@@ -34,6 +34,7 @@ export interface Fighter {
   invuln: number;
   flash: number;
   walkPhase: number; // distance accumulator for footsteps
+  over: boolean; // thrown over the side and falling to the sea
 }
 
 export interface PlayerExtra {
@@ -111,6 +112,8 @@ export type SimEvent =
   | { t: "bodyFall"; x: number; y: number }
   | { t: "explosion"; x: number; y: number }
   | { t: "ropeCut"; x: number; y: number }
+  | { t: "overboard"; x: number; y: number; kind: Kind }
+  | { t: "seaSplash"; x: number; y: number; kind: Kind }
   | { t: "cargoLand"; x: number; y: number }
   | { t: "splash"; x: number; y: number }
   | { t: "throw"; x: number; y: number; kind: "kettle" | "grenade" }

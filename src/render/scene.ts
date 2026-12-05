@@ -131,6 +131,13 @@ function paintShip(ctx: CanvasRenderingContext2D) {
   for (let y = fy; y < H; y += 6) plank(ctx, 0, W, y, 6);
   rect(ctx, C.wood4, 0, fy, W, 1);
   rect(ctx, C.wood0, 0, H - 4, W, 4);
+  // the ship ends short of the screen edges: open water past the low rail at bow and stern
+  for (const [x0, x1] of [[0, ARENA.left - 4], [ARENA.right + 4, W]] as const) {
+    rect(ctx, C.sea2, x0, fy - 22, x1 - x0, H - fy + 22);
+    for (let y = fy - 18; y < H; y += 7) rect(ctx, C.sea3, x0 + ((y * 3) % 5), y, Math.max(2, x1 - x0 - 6), 1);
+    rect(ctx, C.sea4, x0, 262, x1 - x0, 1);
+  }
+  for (const x of [ARENA.left - 4, ARENA.right + 3]) { rect(ctx, C.ink, x, 190, 1, H - 190); rect(ctx, C.wood1, x + (x < 240 ? 1 : -3), 190, 3, H - 190); }
 }
 
 export function paintBackdrop(): HTMLCanvasElement {

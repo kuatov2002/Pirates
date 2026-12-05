@@ -89,6 +89,13 @@ export const CARGO = {
   postureFoe: 60,
 } as const;
 
+export const OVERBOARD = {
+  speed: 3.0, // knockback at or above this carries a helpless fighter over the low rail
+  helpless: ["hurt", "stagger", "parried", "guardbreak", "dead"] as readonly string[],
+  seaY: 262, // where a falling body meets the water
+  playerDamage: 2, // the hero climbs back aboard, but it costs
+} as const;
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;
