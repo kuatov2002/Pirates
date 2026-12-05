@@ -2,7 +2,7 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD } from "../data/combat.ts";
 import { hurtPlayer } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
@@ -37,7 +37,7 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
 function createWorldShell(seed: number, foeType: string, base: Level): World {
   const level = liveLevel(base);
   return {
-    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 },
+    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, board: null, arrival: null,
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
@@ -95,6 +95,33 @@ function overboard(w: World): void {
   }
 }
 
+/** Before boarding a generated ship: up to three ways aboard, one of each kind the ship offers (over the bow, swung
+ * in onto a yard, through a breach into a hold). Nothing moves until the hero is aboard. */
+export function beginBoarding(w: World): void {
+  const E = w.level.ship?.entries ?? [];
+  const bow = { kind: "bow" as const, x: w.player.x, y: w.player.y };
+  const options = [bow, ...(["yard", "breach"] as const).map((k) => E.find((e) => e.kind === k)).filter((e): e is NonNullable<typeof e> => !!e)];
+  w.board = { options, index: 0 };
+  w.phase = "board";
+  w.phaseT = 0;
+}
+
+function stepBoarding(w: World, pressed: number): void {
+  const b = w.board!;
+  const dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
+  if (dir) { b.index = (b.index + dir + b.options.length) % b.options.length; w.events.push({ t: "uiMove", index: b.index }); }
+  if (!(pressed & (A.light | A.jump)) || w.phaseT < BOARD.settle) return;
+  const e = b.options[b.index]!, p = w.player;
+  p.x = e.x; p.y = e.y; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = 1;
+  if (e.kind === "bow") { p.vx = 1.6; p.vy = -3.4; p.onGround = false; } // over the bow rail in one vault
+  if (e.kind === "yard") { p.y = e.y - BOARD.swingDrop; p.vx = 0.6; p.onGround = false; } // let go of the boarding line just above the yard
+  w.arrival = { kind: e.kind, x: e.x, y: e.y, tick: w.tick };
+  w.events.push({ t: "board", kind: e.kind, x: e.x, y: e.y });
+  w.board = null;
+  w.phase = "fight";
+  w.phaseT = 0;
+}
+
 /** Out of air under water: the hero is wounded and thrown about by it; a foe weakens and drowns. */
 function drown(w: World): void {
   const p = w.player;
@@ -138,6 +165,7 @@ export function step(w: World, held: number): void {
   w.tick++;
   w.phaseT++;
 
+  if (w.phase === "board") { stepBoarding(w, pressed); return; }
   if (w.phase === "dead" && w.phaseT > DEATH.restartDelay && pressed & (A.jump | A.light | A.parry)) { restart(w); return; }
   if (w.phase === "won" && w.phaseT > WIN_PAUSE) {
     w.foes = spawnGroup(w, w.player.x < 240 ? w.level.right - 40 : w.level.left + 40);

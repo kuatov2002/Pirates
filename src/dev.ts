@@ -1,4 +1,4 @@
-import { createWorld } from "./sim/world.ts";
+import { createWorld, beginBoarding } from "./sim/world.ts";
 import { A, type ActionName } from "./sim/actions.ts";
 import { SCENARIOS, type Scenario } from "./data/scenarios.ts";
 import { attackLength } from "./data/attacks.ts";
@@ -87,11 +87,13 @@ export function installDevHook(game: Game): void {
     loadScenario: (id: string) => {
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
       // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
-      if (id.startsWith("ship:")) {
+      // "board:<type>:<seed>": the same ship, starting with the choice of a way aboard
+      if (id.startsWith("ship:") || id.startsWith("board:")) {
         const [, type, seedStr] = id.split(":");
         const seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as ShipType["id"]);
         const pool = SHIP_TYPES[type as ShipType["id"]].foes, types = (level.spawns ?? []).map((_, i) => pool[i % pool.length]).join(",");
         game.world = createWorld(seed, types, level);
+        if (id.startsWith("board:")) beginBoarding(game.world);
         game.prev.clear(); queue.length = 0; bot = null; game.paused = true;
         return;
       }

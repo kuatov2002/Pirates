@@ -110,6 +110,12 @@ export const FLOOD = {
   gurgleEvery: 45, // the rising water is heard this often
 } as const;
 
+export const BOARD = {
+  settle: 12, // frames the choice is shown before a press can confirm it
+  swingDrop: 24, // px above the yard the hero lets go of the boarding line
+  ropeFrames: 18, // the line he swung in on stays in view this long
+} as const;
+
 export const HEEL = {
   max: 0.07, // rad (about 4 degrees): how far a ship settles by the breached end after her magazine goes up
   rate: 0.0005, // rad a frame it settles at (about 2.5 s to the full list)

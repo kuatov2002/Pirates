@@ -1,7 +1,7 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -27,6 +27,13 @@ const foeAttackOf = (f: Foe, id: string): AttackDef | undefined => enemyType(f.t
 export interface Settings { shake: number; flash: number }
 
 interface Telegraph { tick: number; unparryable: boolean; id: number }
+
+// 9x9 pixel icons for the ways aboard: # outline, o metal or wood (gold when chosen), x the dark of a hole
+const ENTRY_ICONS: Record<"yard" | "bow" | "breach", readonly string[]> = {
+  yard: ["....#....", "...#o#...", "....#....", "....#....", "#...#...#", "#o..#..o#", ".#o.#.o#.", "..#ooo#..", "...###..."],
+  bow: [".........", "......##.", ".....#oo#", "....#oo#.", "...#oo#..", "..#oo#...", ".#oo#....", "#oo#.....", "###......"],
+  breach: ["..#.#.#..", ".#xxxxx#.", "#xxxxxxx#", ".xxxxxxx.", "#xxxxxxx#", ".xxxxxxx#", "#xxxxxxx.", ".#xxxxx#.", "..#.#.#.."],
+};
 
 const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip", "fall", "jump", "climb"]);
 
@@ -166,6 +173,8 @@ export class Presenter {
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "breach": this.snd("breach", e.x); this.vfx.splash(e.x, e.y); this.vfx.splinters(e.x, e.y); this.shake(e.strong ? 0.6 : 0.35); break;
+        case "uiMove": this.snd("uiMove", W / 2); break;
+        case "board": this.snd("board", e.x); if (e.kind === "breach") { this.vfx.splinters(e.x, e.y - 12); this.vfx.dust(e.x, e.y, 0, 8); } else this.vfx.dust(e.x, e.y, 0, 4); break;
         case "groan": this.snd("groan", e.x); this.shake(0.5, e.dir); break;
         case "flood": this.snd("flood", e.x, 0.6); break;
         case "swim": this.snd("swim", e.x, 0.8); this.vfx.splash(e.x, e.y + 6); break;
@@ -193,7 +202,9 @@ export class Presenter {
     this.kick.y *= 0.55;
     this.shakePhase++;
     if (this.level !== w.level) this.setLevel(w.level);
-    stepCamera(this.cam, w.player, this.worldSize, { w: W, h: H });
+    // choosing a way aboard: the camera frames the chosen one
+    const pick = w.board?.options[w.board.index];
+    stepCamera(this.cam, pick ? { x: pick.x, y: pick.y, facing: 0 } : w.player, this.worldSize, { w: W, h: H });
     if (this.whiteout > 0) this.whiteout--;
     if (this.inkout > 0) this.inkout--;
     if (this.cannonKick > 0) this.cannonKick--;
@@ -306,6 +317,8 @@ export class Presenter {
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
     this.lastDrawnX = pa.x;
+    if (w.phase === "board") { this.drawBoarding(ctx, w); this.vfx.draw(ctx, "front", 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); return; }
+    this.drawArrival(ctx, w, pa);
     this.drawHook(ctx, p, pa);
     // a 1 px light rim around the hero: he stays findable in a knot of bodies
     { const s = this.sprites.player!, fr = frameAt(s, ptag, pt, LOOP.has(ptag)); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, pa.x + ox, pa.y + oy, p.facing, "rim"); }
@@ -400,6 +413,32 @@ export class Presenter {
       ctx.fillStyle = C.gold3;
       ctx.fillRect(x, y, 1, 1);
     }
+  }
+
+  /** The ways aboard: an icon over each (a grapnel for a yard, a plank over the bow, a ragged hole for a breach), the
+   * chosen one bobbing in gold with the hero's ghost standing where he will land; the others dim. */
+  private drawBoarding(ctx: CanvasRenderingContext2D, w: World) {
+    const b = w.board!;
+    b.options.forEach((e, i) => {
+      const on = i === b.index, bob = on ? Math.round(Math.sin(w.tick / 8) * 2) : 0;
+      if (on) {
+        const s = this.sprites.player!, fr = frameAt(s, "idle", w.tick, true);
+        ctx.globalAlpha = 0.45; drawSprite(ctx, s, fr, e.x, e.y, 1, "rim"); ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = on ? 1 : 0.45;
+      const icon = ENTRY_ICONS[e.kind], x0 = Math.round(e.x - 4), y0 = Math.round(e.y - 58 + bob);
+      icon.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === ".") continue; ctx.fillStyle = c === "#" ? C.ink : c === "o" ? (on ? C.gold3 : C.gold1) : C.sea1; ctx.fillRect(x0 + x, y0 + y, 1, 1); } });
+      if (on) { ctx.fillStyle = C.gold2; for (const [dx, dy] of [[-8, -2], [6, -2], [-8, 10], [6, 10]] as const) { ctx.fillRect(x0 + 4 + dx, y0 + dy, 3, 1); ctx.fillRect(x0 + 4 + dx + (dx < 0 ? 0 : 2), y0 + dy + (dy < 0 ? 0 : -2), 1, 3); } }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  /** Just aboard by a yard: the line he swung in on, for a moment. */
+  private drawArrival(ctx: CanvasRenderingContext2D, w: World, at: { x: number; y: number }) {
+    const a = w.arrival;
+    if (!a || a.kind !== "yard" || w.tick - a.tick > BOARD.ropeFrames) return;
+    ctx.strokeStyle = C.wood4; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a.x - 46.5, a.y - 150.5); ctx.lineTo(at.x - 3.5, at.y - 36.5); ctx.stroke();
   }
 
   /** A musket laid at another deck: the barrel's sprite stays level, so a dotted line from the muzzle shows the real

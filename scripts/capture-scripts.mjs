@@ -36,6 +36,8 @@ export const CAPTURES = {
   "magazine-flood": { scenario: "ship:warship:1", frames: 480, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "player.x", 430], [1, "set", "player.y", 282], [20, "set", "barrels.3.fuse", 2], [300, "press", ["jump"], 1], [330, "press", ["jump"], 1], [360, "press", ["left"], 60]] },
   // the magazine goes up with the hero on deck: the ship settles by that end, the horizon tilts, he slides downhill
   "magazine-heel": { scenario: "ship:warship:1", frames: 360, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "player.x", 520], [1, "set", "player.y", 200], [10, "set", "barrels.3.fuse", 2]] },
+  // choosing a way aboard: over the bow, then the yard, then the breach, back to the yard, and aboard by it
+  "board": { scenario: "board:warship:1", frames: 200, steps: [[30, "press", ["right"], 1], [60, "press", ["right"], 1], [90, "press", ["left"], 1], [120, "press", ["light"], 1]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },

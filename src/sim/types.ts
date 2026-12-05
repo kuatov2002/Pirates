@@ -139,6 +139,8 @@ export type SimEvent =
   | { t: "cargoLand"; x: number; y: number }
   | { t: "climbStep"; x: number; y: number }
   | { t: "breach"; x: number; y: number; strong: boolean }
+  | { t: "uiMove"; index: number }
+  | { t: "board"; kind: EntryKind; x: number; y: number }
   | { t: "groan"; x: number; y: number; dir: number }
   | { t: "flood"; x: number; y: number }
   | { t: "swim"; x: number; y: number }
@@ -150,7 +152,8 @@ export type SimEvent =
   | { t: "fizzle"; x: number; y: number }
   | { t: "restart" };
 
-export type Phase = "fight" | "dead" | "won";
+export type Phase = "fight" | "dead" | "won" | "board";
+export type EntryKind = "yard" | "bow" | "breach";
 
 import type { Level } from "../data/arena.ts";
 
@@ -160,6 +163,8 @@ export interface World {
   tick: number;
   rng: Rng;
   prevHeld: number;
+  board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
+  arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;
   foes: Foe[];
   bullets: Bullet[];
