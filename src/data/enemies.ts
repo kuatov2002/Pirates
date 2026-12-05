@@ -49,7 +49,7 @@ export const TOKENS = {
   impactGap: 40, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
   slotGap: 28, // waiting foes hold places this far apart on their own side
   waiterRangedGap: 120,
-  pressInFor: 240, // frames the next blade turn waits for a foe pressing in after his ranged attack // a foe waiting for the blade token starts a ranged attack at most this often
+  pressInFor: 150, // frames the next blade turn waits for a foe pressing in after his ranged attack // a foe waiting for the blade token starts a ranged attack at most this often
 } as const;
 
 /** Attacks that work at range (shots, lobs, waves, gusts, cannon) use the ranged token; blades use the melee one. */

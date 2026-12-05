@@ -53,7 +53,7 @@ export function integrate(w: World, f: Fighter, gravity: number, suspended = fal
     }
   }
   if (ground !== null) {
-    if (!wasGround && f.vy > 0.5) w.events.push({ t: "land", x: f.x, y: ground, speed: f.vy });
+    if (!wasGround && f.vy > 0.5) w.events.push({ t: "land", x: f.x, y: ground, speed: f.vy, kind: f.kind });
     f.y = ground;
     f.vy = 0;
     f.onGround = true;

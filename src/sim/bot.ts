@@ -8,11 +8,12 @@ import type { World } from "./types.ts";
 
 export type Policy = "newbie" | "skilled" | "expert";
 
-interface Profile { reaction: [number, number]; parryLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number }
+// jumpLead: frames before an unparryable lands that the jump goes; a newbie's is as sloppy as his parry
+interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number }
 const PROFILES: Record<Policy, Profile> = {
-  newbie: { reaction: [14, 26], parryLead: [-4, 20], aggression: 0.5, usePistol: 0.1, jumpThrust: 0.15 },
-  skilled: { reaction: [9, 16], parryLead: [-3, 17], aggression: 0.35, usePistol: 0.4, jumpThrust: 0.65 },
-  expert: { reaction: [6, 10], parryLead: [1, 12], aggression: 0.45, usePistol: 0.6, jumpThrust: 0.9 },
+  newbie: { reaction: [14, 26], parryLead: [-4, 20], jumpLead: [-2, 24], aggression: 0.5, usePistol: 0.1, jumpThrust: 0.15 },
+  skilled: { reaction: [9, 16], parryLead: [-3, 17], jumpLead: [9, 16], aggression: 0.35, usePistol: 0.4, jumpThrust: 0.65 },
+  expert: { reaction: [6, 10], parryLead: [1, 12], jumpLead: [10, 14], aggression: 0.45, usePistol: 0.6, jumpThrust: 0.9 },
 };
 
 export interface Bot { policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number }
@@ -51,7 +52,7 @@ export function botInput(b: Bot, w: World): number {
     if (!d.parryable) {
       const right = next(b.rng) < pr.jumpThrust; // how often this player reads the answer correctly
       const ans = right ? (d.answer ?? "jump") : "jump";
-      if (ans === "jump") hold(b, Math.max(react, arrive - 12), A.jump | (Math.abs(o.x - p.x) < 40 ? to : 0), 16);
+      if (ans === "jump") hold(b, Math.max(react, arrive - int(b.rng, pr.jumpLead[0], pr.jumpLead[1])), A.jump | (Math.abs(o.x - p.x) < 40 ? to : 0), 16);
       // keep clear until the thing has actually arrived, or the next step walks you back into it
       else if (ans === "back") hold(b, react, from, Math.max(20, arrive + 6 - react));
       // a lob only hurts where it lands: step in under its arc (towards the thrower) rather than back into a corner

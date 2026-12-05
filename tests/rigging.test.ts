@@ -132,3 +132,29 @@ describe("[Такелаж] yards come down", () => {
     expect(p.state).not.toBe("zip");
   });
 });
+
+describe("the yard is no refuge (critic G2 pass 6, M6)", () => {
+  const stillOnYard = (type: string, seed: number, frames: number) => {
+    const w = createWorld(seed, type), p = w.player;
+    for (let i = 0; i < 2; i++) step(w, 0);
+    let dropped = -1, reached = -1;
+    for (let i = 0; i < frames && w.phase === "fight"; i++) {
+      if (dropped < 0 && w.yards[0]!.state === "up") { p.x = 240; p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; }
+      step(w, 0);
+      if (dropped < 0 && w.yards[0]!.state !== "up") dropped = i;
+      if (reached < 0 && w.foes.some((f) => Math.abs(f.y - 132) < 1 && f.onGround)) reached = i;
+    }
+    return { dropped, reached };
+  };
+  it("a deckhand walks to the pin and drops a hero standing still on the yard within 6 s, on most seeds", () => {
+    let n = 0;
+    for (let s = 1; s <= 6; s++) { const r = stillOnYard("deckhand", 500 + s, 360); if (r.dropped >= 0) n++; }
+    expect(n).toBeGreaterThanOrEqual(5);
+  });
+  it("a blade climbs the ratlines and comes onto the yard after him", () => {
+    for (const type of ["duelist", "merchant-guard", "novice-flail"]) {
+      const r = stillOnYard(type, 501, 900);
+      expect(r.reached, type).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

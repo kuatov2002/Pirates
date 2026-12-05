@@ -126,7 +126,8 @@ export class Presenter {
           const fy = onPlayer ? w.player.y : (w.foes.find((f) => Math.abs(f.x - e.x) < 30)?.y ?? e.y + 24);
           this.vfx.hit(e.x, e.y, feet(fy), e.dir, e.heavy, onPlayer);
           this.snd(onPlayer ? "hurt" : e.heavy ? "hitHeavy" : "hit", e.x);
-          this.shake(onPlayer ? 0.55 : e.heavy ? 0.42 : 0.24, e.dir);
+          if (onPlayer && e.heavy) this.snd("hitHeavy", e.x, 0.8); // a heavy blow on the hero is heard as one, under his cry
+          this.shake(onPlayer ? (e.heavy ? 0.7 : 0.55) : e.heavy ? 0.42 : 0.24, e.dir);
           if (onPlayer) { this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; }
           break;
         }

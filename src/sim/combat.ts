@@ -34,6 +34,7 @@ const clashAt = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - 33 }
 export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): void {
   if (foe.swingHit || !isActive(foe, d) || !overlaps(foe, d, p)) return;
   if (p.state === "dead" || p.invuln > 0) return;
+  if (d.rehit && !p.onGround && p.vy < 1.5) return; // a whirl sweeps the deck: a hero in the air above it goes over
   foe.swingHit = true;
   const dir = Math.sign(p.x - foe.x) || 1;
   const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
@@ -83,7 +84,7 @@ export function hurtPlayer(w: World, p: Player, damage: number, push: number, at
   p.onGround = false;
   p.flash = HURT.flashFrames;
   p.hook = null;
-  freeze(p, HURT.playerHitstop);
+  freeze(p, HURT.playerHitstop + (heavy ? 2 : 0)); // a heavy blow holds a little longer
   w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "player", damage });
   if (p.hp <= 0) {
     setState(p, "dead");

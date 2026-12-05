@@ -7,7 +7,7 @@ export type PlayerState =
   | "hurt" | "dead" | "shoot" | "reload" | "hook" | "zip" | "finisher" | "climb";
 
 export type FoeState =
-  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled" | "hop";
+  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled" | "hop" | "climb";
 
 export interface Fighter {
   id: number;
@@ -82,6 +82,8 @@ export interface FoeBrain {
   offGun: number; // frames the hero has been out of the gun's reach (gun crew)
   aimSlope: number; // the line a musket is laid along at the start of its aim: the ball flies exactly that line
   pressIn: boolean; // after a ranged attack is answered, this foe takes the next blade turn
+  shroud: number; // the ratlines this foe is climbing, -1 when not
+  climbT: number;
 }
 
 export interface Player extends Fighter, PlayerExtra {}
@@ -103,7 +105,7 @@ export interface Cargo { id: number; x: number; y: number; vy: number; state: "h
 
 export type SimEvent =
   | { t: "jump"; x: number; y: number }
-  | { t: "land"; x: number; y: number; speed: number }
+  | { t: "land"; x: number; y: number; speed: number; kind: Kind }
   | { t: "step"; x: number; y: number; kind: Kind }
   | { t: "swing"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean }
   | { t: "strike"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean; kind: Kind }
@@ -116,7 +118,7 @@ export type SimEvent =
   | { t: "stagger"; x: number; y: number }
   | { t: "finisher"; x: number; y: number; dir: number }
   | { t: "death"; x: number; y: number; kind: Kind }
-  | { t: "shot"; x: number; y: number; dir: number; feet: number; bolt?: boolean; slope?: number }
+  | { t: "shot"; x: number; y: number; dir: number; feet: number; by: Kind; bolt?: boolean; slope?: number }
   | { t: "bulletHit"; x: number; y: number; dir: number; target: Kind | "none" }
   | { t: "reloadStart"; x: number; y: number }
   | { t: "reloaded"; x: number; y: number }
@@ -163,6 +165,7 @@ export interface World {
   tick: number;
   rng: Rng;
   prevHeld: number;
+  mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

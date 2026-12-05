@@ -38,6 +38,8 @@ export const CAPTURES = {
   "magazine-heel": { scenario: "ship:warship:1", frames: 360, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "player.x", 520], [1, "set", "player.y", 200], [10, "set", "barrels.3.fuse", 2]] },
   // choosing a way aboard: over the bow, then the yard, then the breach, back to the yard, and aboard by it
   "board": { scenario: "board:warship:1", frames: 200, steps: [[30, "press", ["right"], 1], [60, "press", ["right"], 1], [90, "press", ["left"], 1], [120, "press", ["light"], 1]] },
+  // a hero standing on the yard: the duellist walks to the ratlines and climbs after him
+  "yard-climb": { scenario: "duel:duelist", frames: 300, steps: [[1, "set", "player.x", 250], [1, "set", "player.y", 132], [1, "set", "foes.0.x", 360]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },

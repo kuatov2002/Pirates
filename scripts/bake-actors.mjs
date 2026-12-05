@@ -15,7 +15,10 @@ const hex = (c) => "#" + [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) =>
 function withHop(name, anims) {
   if (name === "player" || anims.hop || !anims.guard) return anims;
   const g = anims.guard[0][1];
-  return { ...anims, hop: [[4, { ...g, crouch: (g.crouch ?? 0) + 6, lean: (g.lean ?? 0) + 3 }], [10, { ...g, y: -2, crouch: 1, ffx: (g.ffx ?? 6) - 1, ffy: -9, fbx: (g.fbx ?? -6) + 1, fby: -6 }], [8, { ...g, crouch: 3, ffy: -4, fby: -3 }]] };
+  // and climb the ratlines after a hero on a yard: hand over hand, knees alternating, the weapon kept in the fist
+  const up = { ...g, crouch: 3, lean: 2, fx: 7, fy: -40, bx: 6, by: -32, ffx: 5, ffy: -9, fbx: -1, fby: 0 };
+  const climb = anims.climb ?? [[8, up], [8, { ...up, fy: -32, by: -42, ffx: 3, ffy: 0, fbx: 1, fby: -9 }]];
+  return { ...anims, climb, hop: [[4, { ...g, crouch: (g.crouch ?? 0) + 6, lean: (g.lean ?? 0) + 3 }], [10, { ...g, y: -2, crouch: 1, ffx: (g.ffx ?? 6) - 1, ffy: -9, fbx: (g.fbx ?? -6) + 1, fby: -6 }], [8, { ...g, crouch: 3, ffy: -4, fby: -3 }]] };
 }
 
 function bake(name, { costume, anims: base }) {

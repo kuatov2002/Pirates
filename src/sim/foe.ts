@@ -17,11 +17,13 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: 0, aimSlope: 0, pressIn: false },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0 },
   };
 }
 
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
+const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
+
 /** The frame this attack would reach the hero if started now: blade landing, ball or lob arrival, wave arrival, blast. */
 export function impactTick(w: World, f: Foe, id: string): number {
   const T = enemyType(f.type), d = T.attacks[id]!, p = w.player, dist = Math.abs(p.x - f.x);
@@ -197,6 +199,18 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false;
         break;
       }
+      // a hero up on a yard is no refuge either: a rope-cutter goes to the halyard's pin to bring it down under him; a
+      // blade goes up the ratlines after him, one at a time
+      if (!waiting && !shooter && !lobber && f.onGround && p.onGround && rise > HOP.maxRise) {
+        const pin = AI.ropeCutter && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
+        const si = pin ? -1 : (w.level.shrouds ?? []).findIndex((s) => Math.abs(s.y1 - p.y) < 1 && w.level.platforms.some((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2 && p.x >= q.x0 && p.x <= q.x1));
+        const s = si >= 0 ? w.level.shrouds![si]! : undefined;
+        if (pin) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
+        else if (s && Math.abs(s.y0 - f.y) < 1 && !w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === si)) {
+          if (Math.abs(s.x0 - f.x) > 4) want = Math.sign(s.x0 - f.x);
+          else { setState(f, "climb"); b.shroud = si; b.climbT = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
+        }
+      }
       f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
@@ -209,7 +223,7 @@ export function stepFoe(w: World, f: Foe): void {
       if (AI.gunCrew) {
         // no gun on this deck: he fights with the rammer
         if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
-        else if (gun && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
+        else if (gun && inReach && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       } else if ((sameLevel || ((shooter || lobber) && dist > AI.farDist)) && b.cooldown === 0 && dist <= AI.attackDist) { // a gun or a lob reaches a hero on another deck
         const id = choose(w, f, b.pressIn ? 0 : dist), d = T.attacks[id]!; // pressing in, he swings
         // a lob is never thrown into a melee the hero is already fighting: two threats at once read as one blur
@@ -241,7 +255,7 @@ export function stepFoe(w: World, f: Foe): void {
         // the ball leaves the muzzle and runs straight to the aim point: up or down to another deck, the line you see
         const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], slope = b.aimSlope;
         w.bullets.push({ x: mx, y: my, vx: f.facing * d.ranged.speed, life: 40, owner: f.id, slope });
-        w.events.push({ t: "shot", x: mx, y: my, dir: f.facing, feet: f.y, slope });
+        w.events.push({ t: "shot", x: mx, y: my, dir: f.facing, feet: f.y, by: "foe", slope });
         f.vx = -f.facing * 1.2;
       } else if (d.thrown && f.stateT === d.startup) {
         // a lob that lands where the hero stands now: flight time is fixed, so the arc is solved for that
@@ -265,7 +279,7 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (d.bolt && f.stateT === d.startup) {
         const mx = f.x + f.facing * d.bolt.muzzle[0];
         w.bullets.push({ x: mx, y: f.y + d.bolt.muzzle[1], vx: f.facing * d.bolt.speed, life: 140, owner: f.id, kind: "bolt" });
-        w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y, bolt: true });
+        w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y, by: "foe", bolt: true });
       } else if (d.waves && f.stateT === d.startup) {
         for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
         w.events.push({ t: "toll", x: f.x, y: f.y });
@@ -295,6 +309,22 @@ export function stepFoe(w: World, f: Foe): void {
       f.vx = approach(f.vx, 0, 0.3);
       if (ends) { setState(f, "move"); if (b.cooldown < AI.afterHurtCooldown) b.cooldown = AI.afterHurtCooldown; }
       break;
+    case "climb": {
+      // up the ratlines at a little under the hero's pace, a creak every few hand-holds, over onto the yard at the top
+      const s = w.level.shrouds?.[b.shroud];
+      if (!s) { setState(f, "move"); break; }
+      const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), before = Math.floor((b.climbT * len) / FEEL.climbStepPx);
+      b.climbT = Math.min(1, b.climbT + (FEEL.climbSpeed * CLIMB_FOE) / len);
+      if (Math.floor((b.climbT * len) / FEEL.climbStepPx) > before) w.events.push({ t: "climbStep", x: f.x, y: f.y });
+      f.vx = 0; f.vy = 0; f.dropThrough = 4; f.facing = (Math.sign(s.x1 - s.x0) || 1) as 1 | -1;
+      f.x = s.x0 + (s.x1 - s.x0) * b.climbT; f.y = s.y0 + (s.y1 - s.y0) * b.climbT;
+      if (b.climbT >= 1) {
+        const top = w.level.platforms.find((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2);
+        if (top) { f.x = Math.max(top.x0 + 3, Math.min(top.x1 - 3, s.x1 + f.facing * 4)); f.y = s.y1; f.onGround = true; f.dropThrough = 0; }
+        setState(f, "move"); f.onGround = !!top;
+      }
+      return; // held on the ratlines: no gravity
+    }
     case "hop":
       if ((f.onGround && f.stateT > 4) || ends) { setState(f, "move"); f.vx = 0; }
       break;

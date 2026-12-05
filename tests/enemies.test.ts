@@ -267,7 +267,8 @@ describe("fog shade", () => {
     for (let i = 1; i <= 80; i++) {
       // after the reappearance: turn to face him, then parry as the knife comes
       const turn = appearAt > 0 && i < appearAt + 6 ? A.left : 0;
-      const parry = appearAt > 0 && i >= appearAt + 14 && i <= appearAt + 18 ? A.parry : 0;
+      const st = ENEMIES["fog-shade"]!.attacks.backstab!.startup; // parry as the knife comes, whatever its windup
+      const parry = appearAt > 0 && i >= appearAt + st - 8 && i <= appearAt + st - 4 ? A.parry : 0;
       step(w, turn | parry);
       log.push(...w.events);
       if (appearAt < 0 && w.events.some((e) => e.t === "appear")) appearAt = i;

@@ -73,7 +73,7 @@ export const GUARD_ATTACKS = {
 
 // Ship's cook: a cleaver chop up close (parry) and a kettle of boiling water lobbed at range (no parry: move).
 export const COOK_ATTACKS = {
-  chop: a({ trail: "light", id: "chop", startup: 20, active: 3, recovery: 18, reach: [4, 26], height: [-40, -10], damage: 2, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
+  chop: a({ trail: "light", id: "chop", startup: 20, active: 3, recovery: 18, reach: [4, 26], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
   kettle: a({ answer: "move", thrown: { kind: "kettle", flight: 34, hand: [6, -36] }, tell: [-8, -36], id: "kettle", startup: 30, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true }),
 } as const;
 
@@ -102,7 +102,7 @@ export const OFFICER_ATTACKS = {
 // Bell monk: swings a hand bell on a chain (parry), and tolls it against the deck so a ringing wave runs both ways
 // along the planks (no parry: jump it). The wave stuns.
 export const MONK_ATTACKS = {
-  swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 2, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
+  swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
   toll: a({ answer: "jump", waves: { speed: 3.2, life: 46 }, tell: [10, -10], id: "toll", startup: 34, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true }),
 } as const;
 
@@ -111,7 +111,7 @@ export const MONK_ATTACKS = {
 export const SHADE_ATTACKS = {
   claw: a({ trail: "light", id: "claw", startup: 18, active: 3, recovery: 18, reach: [4, 26], height: [-38, -12], damage: 1, posture: 0, blockPosture: 16, knockback: 2, hitstop: 5, trauma: 0.34, parryable: true, step: 1.0, heavy: false }),
   vanish: a({ teleport: { behind: 24, into: "backstab" }, id: "vanish", startup: 24, active: 1, recovery: 1, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
-  backstab: a({ trail: "thrust", id: "backstab", startup: 22, active: 3, recovery: 22, reach: [4, 30], height: [-36, -14], damage: 2, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 6, trauma: 0.42, parryable: true, step: 1.2, heavy: false }),
+  backstab: a({ trail: "thrust", id: "backstab", startup: 22, active: 3, recovery: 22, reach: [4, 30], height: [-36, -14], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 6, trauma: 0.42, parryable: true, step: 1.2, heavy: false }),
 } as const;
 
 // Storm witch: a gust that throws the hero back (no parry, no wound: but at the rail it means the sea), a slow hex
@@ -134,7 +134,7 @@ export const MARINE_ATTACKS = {
 export const GUNNER_ATTACKS = {
   roundshot: a({ answer: "jump", cannon: { kind: "roundshot", y: -9, speed: 6.5 }, tell: [-8, -24], id: "roundshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
   chainshot: a({ answer: "stay", cannon: { kind: "chainshot", y: -66, speed: 6.5 }, tell: [-8, -30], id: "chainshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
-  rammer: a({ trail: "heavy", id: "rammer", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-40, -6], damage: 2, posture: 0, blockPosture: 26, knockback: 4.2, hitstop: 6, trauma: 0.4, parryable: true, step: 0.6, heavy: false }),
+  rammer: a({ trail: "heavy", id: "rammer", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-40, -6], damage: 1, posture: 0, blockPosture: 26, knockback: 4.2, hitstop: 6, trauma: 0.4, parryable: true, step: 0.6, heavy: false }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;
