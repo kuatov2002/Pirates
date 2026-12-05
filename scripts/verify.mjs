@@ -12,7 +12,7 @@ const steps = [
   ["smoke (Playwright)", "node", ["scripts/smoke.mjs"]],
   ["real-time loop", "node", ["scripts/loop-check.mjs"]],
 ];
-if (existsSync("scripts/check-ships.mjs")) steps.splice(3, 0, ["shipgen pathability", "node", ["scripts/check-ships.mjs"]]);
+steps.splice(3, 0, ["shipgen pathability (1000 ships)", "node", ["scripts/check-ships.ts", "--count", "1000"]]);
 let failed = 0;
 for (const [name, cmd, args] of steps) {
   const t = Date.now();

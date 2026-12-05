@@ -11,11 +11,12 @@ export interface Surface { id: number; y: number; x0: number; x1: number }
 const BODY_W = 12, BODY_H = 38, STEP = 4;
 
 function blocked(L: Level, x: number, y: number): boolean {
-  return L.solids.some((s) => s.x0 < x + BODY_W / 2 && s.x1 > x - BODY_W / 2 && s.y0 < y - 0.5 && s.y1 > y - BODY_H);
+  return L.solids.some((s) => s.x0 + 2 < x + BODY_W / 2 && s.x1 - 2 > x - BODY_W / 2 && s.y0 < y - 0.5 && s.y1 > y - BODY_H); // same 2 px allowance as integrate
 }
 function supported(L: Level, x: number, y: number): boolean {
   if (Math.abs(y - L.floorY) < 0.01) return true;
-  return L.solids.some((s) => Math.abs(s.y0 - y) < 0.01 && x > s.x0 + 2 && x < s.x1 - 2) || L.platforms.some((p) => Math.abs(p.y - y) < 0.01 && x >= p.x0 && x <= p.x1);
+  // the same support rule as integrate: any body overlap beyond the 2 px edge allowance
+  return L.solids.some((s) => Math.abs(s.y0 - y) < 0.01 && x + BODY_W / 2 > s.x0 + 2 && x - BODY_W / 2 < s.x1 - 2) || L.platforms.some((p) => Math.abs(p.y - y) < 0.01 && x >= p.x0 && x <= p.x1);
 }
 
 export function surfaces(L: Level): Surface[] {
