@@ -2,13 +2,14 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH, OVERBOARD, THROWN } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD } from "../data/combat.ts";
 import { hurtPlayer } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
+import { createFloods, stepFloods, breathe } from "./water.ts";
 import type { World } from "./types.ts";
 
 export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
@@ -33,7 +34,7 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
 function createWorldShell(seed: number, foeType: string, base: Level): World {
   const level = liveLevel(base);
   return {
-    level, base, yards: createYards(level),
+    level, base, yards: createYards(level), floods: createFloods(level),
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
@@ -51,6 +52,7 @@ function restart(w: World): void {
   w.cargo = createCargo(w.level);
   if (w.yards.some((y) => y.state !== "up")) w.level = liveLevel(w.base); // the dropped yards are rigged again
   w.yards = createYards(w.level);
+  w.floods = createFloods(w.level);
   w.hazards = [];
   w.gun = w.level.cannon ? { x: w.level.cannon.x, y: w.level.cannon.y ?? w.level.floorY, facing: w.level.cannon.facing, turn: 0, reload: 0 } : null;
   w.phase = "fight";
@@ -86,6 +88,20 @@ function overboard(w: World): void {
     p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
     if (p.hp === 0) { setState(p, "dead"); w.phase = "dead"; w.phaseT = 0; w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" }); }
     else { setState(p, "move"); p.invuln = 60; }
+  }
+}
+
+/** Out of air under water: the hero is wounded and thrown about by it; a foe weakens and drowns. */
+function drown(w: World): void {
+  const p = w.player;
+  if (p.state !== "dead") breathe(w, p, () => hurtPlayer(w, p, 1, 0, { x: p.x, y: p.y - p.h }, false));
+  for (const f of w.foes) {
+    if (f.state === "dead" || f.over) continue;
+    breathe(w, f, () => {
+      f.hp = Math.max(0, f.hp - FLOOD.drownFoe);
+      f.flash = 4;
+      if (f.hp === 0) { setState(f, "dead"); w.events.push({ t: "death", x: f.x, y: f.y, kind: "foe" }); }
+    });
   }
 }
 
@@ -153,6 +169,8 @@ export function step(w: World, held: number): void {
   stepBarrels(w);
   stepCargo(w);
   stepYards(w);
+  stepFloods(w);
+  drown(w);
   stepHazards(w);
   if (w.gun) { if (w.gun.reload > 0) w.gun.reload--; if (w.gun.turn > 0 && --w.gun.turn === 0) w.gun.facing = -w.gun.facing; }
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames

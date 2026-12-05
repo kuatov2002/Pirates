@@ -126,9 +126,18 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     });
   }
 
+  // compartments: a run of rooms side by side below deck is one space for the water
+  const holds: { x0: number; x1: number; top: number; floor: number }[] = [];
+  for (const s of L.sections) {
+    if (!s.below) continue;
+    const last = holds[holds.length - 1];
+    if (last && last.x1 === s.x0) last.x1 = s.x1;
+    else holds.push({ x0: s.x0, x1: s.x1, top: DECK_Y + DECK_THICK, floor: DECK_Y + HOLD_FLOOR });
+  }
+
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR,
-    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
+    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)

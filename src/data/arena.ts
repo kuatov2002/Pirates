@@ -21,6 +21,7 @@ export interface Level {
   cargo: readonly { x: number; y: number; yardY: number }[]; // a crate slung under a yard at yardY, hanging at y
   cannon: { x: number; y?: number; facing: number } | null;
   yards?: readonly YardDef[];
+  holds?: readonly { x0: number; x1: number; top: number; floor: number }[]; // compartments below deck that can flood
   shrouds?: readonly { x0: number; y0: number; x1: number; y1: number }[]; // climbable ratlines: (x0, y0) on the deck, (x1, y1) at the yard
   playerStart: number;
   foeStart: number;

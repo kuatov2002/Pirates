@@ -1,10 +1,11 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN } from "../data/combat.ts";
+import { POSTURE, HOP, GUN, FLOOD } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
+import { wetDepth, swimming } from "./water.ts";
 import { ARENA } from "../data/arena.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import { next, range } from "./rng.ts";
@@ -15,7 +16,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
   return {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
-    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
     brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9 },
   };
 }
@@ -175,7 +176,7 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false;
         break;
       }
-      f.vx = approach(f.vx, want * AI.walkSpeed, FEEL.groundAccel * 0.6);
+      f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1), FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
@@ -295,5 +296,6 @@ export function stepFoe(w: World, f: Foe): void {
       if (f.stateT === 20) w.events.push({ t: "bodyFall", x: f.x, y: f.y }); // the body hits the deck
       break;
   }
-  integrate(w, f, FEEL.gravityDown);
+  if (swimming(w, f)) { f.vy = Math.min(FLOOD.sink, f.vy); integrate(w, f, FLOOD.swimGravity); } // a foe in deep water sinks slowly
+  else integrate(w, f, FEEL.gravityDown);
 }

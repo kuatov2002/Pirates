@@ -97,6 +97,19 @@ export const OVERBOARD = {
   playerDamage: 2, // the hero climbs back aboard, but it costs
 } as const;
 
+export const FLOOD = {
+  rate: 0.045, // px a frame the water climbs through a breach blown by a barrel (a hold fills in about 25 s)
+  blastRate: 0.11, // through the hole a magazine leaves (about 10 s)
+  wade: 0.6, // run speed in water to the waist
+  swimGravity: 0.07, // over the head: you sink slowly...
+  sink: 1.1, // ...never faster than this
+  stroke: 2.6, // ...and a jump is a stroke up
+  breath: 240, // frames of air with the head under
+  drownEvery: 50, // then a wound every this many frames
+  drownFoe: 12, // a foe loses this much health each time
+  gurgleEvery: 45, // the rising water is heard this often
+} as const;
+
 export const YARD = {
   warn: 30, // frames the cut yard sags and its shadow darkens before it drops
   damagePlayer: 2,

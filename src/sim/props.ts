@@ -3,6 +3,7 @@
 import type { Level } from "../data/arena.ts";
 import { BARREL, CARGO, YARD } from "../data/combat.ts";
 import { groundBelow } from "./body.ts";
+import { breachAt, inMagazine } from "./water.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
 import type { World, Barrel, Cargo, Yard } from "./types.ts";
 
@@ -26,6 +27,7 @@ export function stepBarrels(w: World): void {
 /** A powder blast: hurts everyone in range and sets off barrels in range a few frames later. */
 export function explodeAt(w: World, cx: number, cy: number): void {
   w.events.push({ t: "explosion", x: cx, y: cy });
+  breachAt(w, cx, cy + 9, inMagazine(w, cx, cy + 9));
   const p = w.player;
   if (p.state !== "dead" && Math.hypot(p.x - cx, p.y - 20 - cy) < BARREL.radius && p.invuln === 0)
     hurtPlayer(w, p, BARREL.damagePlayer, Math.sign(p.x - cx || 1) * BARREL.push, { x: p.x, y: p.y - 24 }, true);

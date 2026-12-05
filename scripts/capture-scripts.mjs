@@ -32,6 +32,8 @@ export const CAPTURES = {
   "gunner-up": { scenario: "duel:chainshot-gunner", frames: 260, steps: [[1, "set", "player.x", 60], [1, "set", "player.y", 200]] },
   // up the ratlines onto the yard, a few steps along it, back down, and a jump off them halfway
   "climb": { scenario: "empty-deck", frames: 260, steps: [[1, "set", "player.x", 156], [5, "press", ["up"], 90], [100, "press", ["right"], 6], [116, "press", ["left"], 8], [130, "press", ["down"], 50], [185, "press", ["up"], 30], [218, "press", ["jump"], 1]] },
+  // the magazine goes up under a hero standing in it: the breach, the sea pouring in, the water climbing over him
+  "magazine-flood": { scenario: "ship:warship:1", frames: 480, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "player.x", 430], [1, "set", "player.y", 282], [20, "set", "barrels.3.fuse", 2], [300, "press", ["jump"], 1], [330, "press", ["jump"], 1], [360, "press", ["left"], 60]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },

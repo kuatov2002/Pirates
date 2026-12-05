@@ -2,10 +2,11 @@ import { A } from "./actions.ts";
 import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId } from "../data/attacks.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist } from "./props.ts";
+import { wetDepth } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
@@ -18,7 +19,7 @@ export function createPlayer(x: number, y: number): Player {
   return {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
-    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
     combo: 0, comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
     shroud: -1, climbT: 0, climbDist: 0,
@@ -386,5 +387,10 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
     }
   }
   stepHook(w, p);
-  integrate(w, p, gravity(p, held), suspended);
+  // in the flooded hold: wading slows the run; over the head you sink slowly and a jump is a stroke up
+  const wet = wetDepth(w, p), swim = wet > p.h * 0.55 && p.state !== "climb";
+  if (wet > 6) p.vx = Math.max(-FEEL.runSpeed * FLOOD.wade, Math.min(FEEL.runSpeed * FLOOD.wade, p.vx));
+  if (swim && (pressed & A.jump) && p.state === "move") { p.vy = -FLOOD.stroke; p.jumpBuffer = 0; w.events.push({ t: "swim", x: p.x, y: p.y - p.h }); }
+  if (swim) p.vy = Math.max(-FLOOD.stroke, Math.min(FLOOD.sink, p.vy));
+  integrate(w, p, swim ? FLOOD.swimGravity : gravity(p, held), suspended);
 }

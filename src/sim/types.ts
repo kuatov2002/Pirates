@@ -35,6 +35,7 @@ export interface Fighter {
   flash: number;
   walkPhase: number; // distance accumulator for footsteps
   over: boolean; // thrown over the side and falling to the sea
+  breath: number; // frames of air left with the head under water
 }
 
 export interface PlayerExtra {
@@ -93,6 +94,7 @@ export interface Bullet {
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
 }
 export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; crushed: number[] }
+export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
@@ -133,6 +135,10 @@ export type SimEvent =
   | { t: "seaSplash"; x: number; y: number; kind: Kind }
   | { t: "cargoLand"; x: number; y: number }
   | { t: "climbStep"; x: number; y: number }
+  | { t: "breach"; x: number; y: number; strong: boolean }
+  | { t: "flood"; x: number; y: number }
+  | { t: "swim"; x: number; y: number }
+  | { t: "gasp"; x: number; y: number; kind: Kind }
   | { t: "yardCut"; x: number; y: number; x0: number; x1: number }
   | { t: "yardLand"; x: number; y: number; x0: number; x1: number }
   | { t: "splash"; x: number; y: number }
@@ -157,6 +163,7 @@ export interface World {
   gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
   cargo: Cargo[];
   yards: Yard[];
+  floods: Flood[]; // the compartments below deck, each with its water line
   base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back
   events: SimEvent[];
   phase: Phase;
