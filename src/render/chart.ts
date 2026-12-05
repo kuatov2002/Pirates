@@ -97,6 +97,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   ctx.fillStyle = C.wood3; ctx.fillRect(bx - 4, by, 9, 2);
   ctx.fillStyle = C.red2; ctx.fillRect(bx + 1, by - 7, 4, 3);
   // the stores and the hero's health
+  // the purse: a row of coins under the stores, new ones blinking
+  for (let i = 0; i < run.gold && i < 30; i++) {
+    const fresh = fl.gainedT > 0 && i >= run.gold - fl.goldGained;
+    if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
+    ctx.fillStyle = C.ink; ctx.fillRect(8 + i * 6, 32, 5, 5); ctx.fillStyle = C.gold2; ctx.fillRect(9 + i * 6, 33, 3, 3);
+  }
   // the stores: new ones pop in and blink while they are fresh
   for (let i = 0; i < Math.max(run.provisions, 0) && i < 20; i++) {
     const fresh = fl.gainedT > 0 && i >= run.provisions - fl.gained;

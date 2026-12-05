@@ -11,7 +11,7 @@ import { TROPHY_ICONS, TALISMAN_ICONS, ICON_COLORS } from "./icons.ts";
 import type { TrophyId } from "../data/trophies.ts";
 
 // # ink, s blade light, b blade shade, g hilt gold, d gold dark, w wood, r rope/grey, o lead, k spark
-const ICONS: Record<TechId | ChainModId, readonly string[]> = {
+export const ICONS: Record<TechId | ChainModId, readonly string[]> = {
   light1: ["..........#", ".........#s", "........#sb", ".......#sb#", "......#sb#.", ".....#sb#..", "..#.#sb#...", "..g#sb#....", "...gg#.....", "..d.g......", ".d........."],
   light2: ["....#s#....", "....#sb#...", "....#sb#...", "#...#sb#..#", ".#..#sb#.#.", "..#.#sb##..", "....#sb#...", "...gggg....", ".....g.....", ".....d.....", "..........."],
   light3: ["..#####....", ".#.....#...", "#.......#..", "...........", "#ssssssssb#", "#bbbbbbbb#.", "ggd........", ".g.........", "...........", "...........", "..........."],
@@ -22,7 +22,7 @@ const ICONS: Record<TechId | ChainModId, readonly string[]> = {
   lead: ["...........", "....###....", "....#.#....", "...#####...", "..#ooooo#..", ".#ooooooo#.", ".#ooooooo#.", "#ooooooooo#", "#ooooooooo#", "###########", "..........."],
   long: ["...........", "...........", "#.........#", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "#.........#", "...........", "...........", "..........."],
 };
-const COLORS: Record<string, string> = { "#": C.ink, s: C.steel3, b: C.steel2, g: C.gold2, d: C.gold1, w: C.wood3, r: C.steel1, o: C.steel0, k: C.gold3 };
+export const COLORS: Record<string, string> = { "#": C.ink, s: C.steel3, b: C.steel2, g: C.gold2, d: C.gold1, w: C.wood3, r: C.steel1, o: C.steel0, k: C.gold3 };
 
 const SLOT = 19, GAP = 5;
 

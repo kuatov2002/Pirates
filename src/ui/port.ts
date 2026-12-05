@@ -1,0 +1,73 @@
+// The port between a sea's last boarding and its flagship: three stalls on the quay. The cutler sells techniques,
+// chain modifiers and a longer chain; the talisman seller her charms; the chandler stores and the surgeon's care.
+// Prices are in coins taken from boarded ships. A bell restocks the stalls for a coin; the gangplank leaves. Pure:
+// what is for sale, what it costs, and what buying it does to the run.
+import { A } from "../sim/actions.ts";
+import { int, type Rng } from "../sim/rng.ts";
+import { CHAIN, type Slot, type TechId, type ChainModId } from "../data/chain.ts";
+import { MODS } from "../data/modifiers.ts";
+import type { RunFlow } from "./runflow.ts";
+
+export type Ware =
+  | { kind: "tech"; id: TechId } | { kind: "chainMod"; id: ChainModId } | { kind: "slot" }
+  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" };
+export interface Port { wares: (Ware | null)[]; cursor: number; restocks: number } // null: sold
+export const PORT = {
+  price: { tech: 3, chainMod: 2, slot: 5, talisman: 4, stores: 1, surgeon: 2 } as Record<Ware["kind"], number>,
+  restock: 1, // a coin for the bell
+  stores: 3, // barrels a coin buys
+};
+const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long"];
+
+function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
+  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k));
+  const pick = <T,>(xs: T[]) => xs[int(r, 0, xs.length - 1)]!;
+  return [
+    { kind: "tech", id: pick(TECHS) }, { kind: "chainMod", id: pick(CMODS) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(CMODS) },
+    charms.length ? { kind: "talisman", id: pick(charms) } : null, charms.length > 1 ? { kind: "talisman", id: pick(charms) } : null,
+    { kind: "stores" }, { kind: "surgeon" },
+  ];
+}
+
+export function openPort(fl: RunFlow): Port { return { wares: stock(fl.run.rng, fl), cursor: 0, restocks: 0 }; }
+
+/** The quay's stops in order: the wares, then the bell, then the gangplank. */
+export const stops = (p: Port) => p.wares.length + 2;
+export const BELL = (p: Port) => p.wares.length, PLANK = (p: Port) => p.wares.length + 1;
+
+export function price(w: Ware): number { return PORT.price[w.kind]; }
+
+/** Can the hero use it now (room in the chain for a blow, a charm not already carried)? */
+export function usable(fl: RunFlow, w: Ware): boolean {
+  if (w.kind === "tech" || w.kind === "chainMod") return fl.build.chain.some((s) => s === null);
+  if (w.kind === "talisman") return !fl.mods.some((m) => m.id === w.id);
+  if (w.kind === "surgeon") return fl.run.hp < 4;
+  return true;
+}
+
+function apply(fl: RunFlow, w: Ware): void {
+  const chain = fl.build.chain;
+  if (w.kind === "tech" || w.kind === "chainMod") chain[chain.indexOf(null)] = w.id as Slot;
+  if (w.kind === "slot") chain.push(null);
+  if (w.kind === "talisman") fl.mods.push({ id: w.id, stacks: 1 });
+  if (w.kind === "stores") fl.run.provisions += PORT.stores;
+  if (w.kind === "surgeon") fl.run.hp = 4;
+}
+
+export type PortSound = "uiMove" | "buy" | "refuse" | "bell" | null;
+
+/** One step on the quay. Returns the sound, and "leave" when the hero walks down the gangplank. */
+export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "leave" {
+  const dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
+  if (dir) { p.cursor = (p.cursor + dir + stops(p)) % stops(p); return "uiMove"; }
+  if (!(pressed & (A.light | A.jump))) return null;
+  if (p.cursor === PLANK(p)) return "leave";
+  if (p.cursor === BELL(p)) {
+    if (fl.run.gold < PORT.restock) return "refuse";
+    fl.run.gold -= PORT.restock; p.restocks++; p.wares = stock(fl.run.rng, fl); return "bell";
+  }
+  const w = p.wares[p.cursor];
+  if (!w || fl.run.gold < price(w) || !usable(fl, w)) return "refuse";
+  fl.run.gold -= price(w); apply(fl, w); p.wares[p.cursor] = null;
+  return "buy";
+}

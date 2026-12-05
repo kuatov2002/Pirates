@@ -60,6 +60,8 @@ export const CAPTURES = {
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },
+  // the quay: along the stalls, a blow bought, the bell rung, a charm bought, down the gangplank
+  "port": { scenario: "port:3", frames: 150, steps: [[10, "press", ["light"], 1], [30, "press", ["right"], 1], [40, "press", ["right"], 1], [50, "press", ["right"], 1], [60, "press", ["light"], 1], [80, "press", ["left"], 1], [90, "press", ["left"], 1], [100, "press", ["light"], 1]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },

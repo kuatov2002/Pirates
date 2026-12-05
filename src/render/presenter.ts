@@ -90,7 +90,7 @@ export class Presenter {
   /** A clock for screens drawn outside the world (the chart). */
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger"): void { this.snd(name, W / 2); }
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell"): void { this.snd(name, W / 2); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }

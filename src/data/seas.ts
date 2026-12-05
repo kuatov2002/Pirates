@@ -16,5 +16,7 @@ export const RUN = {
   upwindCost: 1, // and this much more when it is against the wind
   hunger: 1, // with the stores empty, each leg costs the hero this much health instead
   lootProvisions: [1, 3] as const, // a boarded ship's stores
+  gold: 2, // coins in the purse at the start of a run
+  lootGold: [2, 4] as const, // a boarded ship's strongbox (the flagship's holds twice as much)
   windShift: [-2, 2] as const, // the wind veers this many compass points (of 8) after each node
 };

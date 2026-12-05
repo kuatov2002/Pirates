@@ -15,6 +15,7 @@ export interface Run {
   visited: number[];
   wind: number; // compass point the wind blows FROM, 0 = east (from the right), counting anticlockwise in eighths
   provisions: number;
+  gold: number; // coins taken from boarded ships, spent in port
   hp: number;
   state: "chart" | "node" | "dead" | "won";
 }
@@ -56,7 +57,7 @@ export function generateSea(r: Rng, seaIx: number): Sea {
 export function createRun(seed: number): Run {
   const rng = makeRng(seed ^ 0x9e3779b9);
   const seas = SEAS.map((_, i) => generateSea(rng, i));
-  return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, hp: 4, state: "chart" };
+  return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, gold: RUN.gold, hp: 4, state: "chart" };
 }
 
 /** The nodes the hero may sail to from where he is. */
@@ -97,8 +98,9 @@ export function sail(run: Run, toId: number): SeaNode {
 }
 
 /** The node is done: back to the chart, or on to the next sea after its flagship, or the run is won. */
-export function leaveNode(run: Run, loot: { provisions?: number } = {}): void {
+export function leaveNode(run: Run, loot: { provisions?: number; gold?: number } = {}): void {
   run.provisions += loot.provisions ?? 0;
+  run.gold += loot.gold ?? 0;
   const node = run.seas[run.sea]!.nodes[run.at]!;
   if (node.kind === "flagship") {
     if (run.sea === run.seas.length - 1) { run.state = "won"; return; }
