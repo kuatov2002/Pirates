@@ -5,6 +5,7 @@ const steps = [
   ["typecheck", "npx", ["tsc", "--noEmit"]],
   ["unit + sim tests", "npx", ["vitest", "run"]],
   ["frame data matches", "node", ["scripts/frame-data.ts"]],
+  ["sfx levels (no clipping, hard attacks)", "node", ["scripts/sfx-report.ts"]],
   ["asset check", "node", ["scripts/check-assets.mjs"]],
   ["no-stub grep", "node", ["scripts/check-stubs.mjs"]],
   ["prod build", "npx", ["vite", "build", "--logLevel", "error"]],
