@@ -7,6 +7,7 @@ import * as thrust from "pixelfx/fx/melee/thrust";
 import * as hitSpark from "pixelfx/fx/impacts/hit-spark";
 import * as bulletImpact from "pixelfx/fx/impacts/bullet-impact";
 import * as muzzle from "pixelfx/fx/projectiles/muzzle-pistol";
+import * as splashFx from "pixelfx/fx/water/splash";
 import { W, H } from "./screen.ts";
 import * as clash from "./fx/clash.ts";
 import * as glint from "./fx/glint.ts";
@@ -131,6 +132,9 @@ export class Vfx {
     this.spawn(blastFx as unknown as FxModule, { x, y, light: 1 });
     this.dust(x - 20, y, -1, 8);
     this.dust(x + 20, y, 1, 8);
+  }
+  splash(x: number, y: number): void {
+    this.spawn(splashFx, { x, y, palette: ["#1c2440", "#2c5a7c", "#3a8aa2", "#6cc4c4", "#bcecdc", "#eef0f4", "#fff6c0"], light: 0.4 }, "front", 1.6);
   }
   tell(x: number, y: number, danger: boolean): void {
     this.spawn(glint as unknown as FxModule, { x, y, danger, light: danger ? 1 : 0.6 });

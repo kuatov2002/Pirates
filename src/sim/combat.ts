@@ -1,6 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL } from "../data/combat.ts";
-import { ignite } from "./props.ts";
+import { ignite, explodeAt } from "./props.ts";
+import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
 import { enemyType } from "../data/enemies.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
@@ -180,8 +181,24 @@ export function stepBullets(w: World): void {
   const p = w.player;
   for (const b of w.bullets) {
     const steps = 4, dx = b.vx / steps, mine = b.owner === p.id;
+    if (b.kind === "grenade" && b.fuse !== undefined && b.vy === 0) {
+      // lying on the deck with the fuse burning
+      if (--b.fuse <= 0) { if (b.dud) w.events.push({ t: "fizzle", x: b.x, y: b.y }); else explodeAt(w, b.x, b.y - 4); b.life = 0; }
+      continue;
+    }
     for (let s = 0; s < steps && b.life > 0; s++) {
       b.x += dx;
+      if (b.g !== undefined) {
+        b.vy = (b.vy ?? 0) + b.g / steps;
+        b.y += (b.vy ?? 0) / steps;
+        if (b.y >= ARENA.floorY - 2) {
+          b.y = ARENA.floorY - 2;
+          if (b.kind === "grenade") { b.vy = 0; b.vx = 0; b.life = 999; break; }
+          w.events.push({ t: "splash", x: b.x, y: ARENA.floorY });
+          b.life = 0;
+          break;
+        }
+      }
       const dir = Math.sign(b.vx);
       const barrel = w.barrels.find((r) => r.alive && Math.abs(b.x - r.x) <= BARREL.w / 2 && b.y >= r.y - BARREL.h && b.y <= r.y);
       if (barrel) {
@@ -201,11 +218,12 @@ export function stepBullets(w: World): void {
           }
         }
       } else if (p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
-        hurtPlayer(w, p, 1, dir * PISTOL.knockback, { x: b.x, y: b.y }, true);
-        w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
+        if (b.kind === "grenade") { explodeAt(w, b.x, b.y); b.life = 0; break; }
+        hurtPlayer(w, p, 1, (dir || 1) * PISTOL.knockback, { x: b.x, y: b.y }, true);
+        w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
         b.life = 0;
       }
-      if (b.life > 0 && (b.x < 20 || b.x > 460)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" }); b.life = 0; }
+      if (b.life > 0 && b.g === undefined && (b.x < 20 || b.x > 460)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" }); b.life = 0; }
     }
     b.life--;
   }

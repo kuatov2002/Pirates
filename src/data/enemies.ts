@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -57,10 +57,17 @@ export const GUARD_AI: EnemyAI = {
   guardReactDist: 44, guardChance: 0.55, guardFrames: 40, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: true, riposte: "cleave",
 };
 
+export const COOK_AI: EnemyAI = {
+  openingDelay: 40, cooldown: [40, 90], afterHurtCooldown: 28, idealDist: [30, 80], attackDist: 140, farDist: 40, walkSpeed: 0.95,
+  weights: { chop: { near: 0.8, far: 0 }, kettle: { near: 0.2, far: 1 } },
+  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
   musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
   "merchant-guard": { id: "merchant-guard", name_ru: "Стражник ганзы", sea: "baltic", hp: 80, w: 16, h: 42, attacks: GUARD_ATTACKS, ai: GUARD_AI },
+  cook: { id: "cook", name_ru: "Кок", sea: "baltic", hp: 50, w: 16, h: 39, attacks: COOK_ATTACKS, ai: COOK_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

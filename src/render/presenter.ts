@@ -74,7 +74,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped && !d?.ranged) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
+          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
@@ -129,6 +129,9 @@ export class Presenter {
         case "dodge": this.snd("dodge", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "bodyFall": this.snd("bodyFall", e.x); this.vfx.dust(e.x - 16, e.y, -1, 8); this.vfx.dust(e.x + 16, e.y, 1, 8); this.shake(0.22); break;
         case "explosion": this.vfx.blast(e.x, e.y + 9); this.snd("explosion", e.x); this.shake(0.7, 0); this.whiteout = Math.max(this.whiteout, 1); this.whiteColor = C.gold3; break;
+        case "splash": this.vfx.splash(e.x, e.y); this.snd("splash", e.x); break;
+        case "throw": this.snd("throw", e.x); break;
+        case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -229,6 +232,11 @@ export class Presenter {
     this.lastDrawnX = pa.x;
     this.drawHook(ctx, p, pa);
     this.drawFighter(ctx, this.sprites.player!, ptag, pt, pa.x, pa.y, p);
+    // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
+    for (const b of w.bullets) {
+      if (b.kind === "kettle" || b.kind === "grenade") drawSprite(ctx, this.sprites[b.kind]!, b.kind === "grenade" && b.fuse !== undefined && (b.fuse >> 2) % 2 ? 1 : 0, b.x, b.y + 3, b.vx < 0 ? -1 : 1);
+      else if (b.owner !== p.id) { ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y), 3, 1); }
+    }
     for (const t of this.tracers) {
       ctx.fillStyle = t.life > 2 ? C.gold3 : C.gold2;
       ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);

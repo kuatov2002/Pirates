@@ -19,6 +19,7 @@ export interface AttackDef {
   trail?: "light" | "rising" | "sweep" | "heavy" | "thrust" | "low"; // which blade trail the presenter draws
   tell?: readonly [number, number]; // where an unparryable windup glows, px from the feet facing right (default: blade point)
   ranged?: { speed: number; muzzle: readonly [number, number] }; // fires a ball on the first active frame instead of a hitbox
+  thrown?: { kind: "kettle" | "grenade"; flight: number; hand: readonly [number, number] }; // lobs a thing that lands where the hero stood
 }
 
 const a = (d: AttackDef) => d;
@@ -55,6 +56,12 @@ export const MUSKETEER_ATTACKS = {
 export const GUARD_ATTACKS = {
   cleave: a({ trail: "heavy", id: "cleave", startup: 30, active: 5, recovery: 26, reach: [4, 46], height: [-46, -10], damage: 2, posture: 0, blockPosture: 38, knockback: 3.6, hitstop: 7, trauma: 0.5, parryable: true, step: 0.6, heavy: true }),
   spike: a({ trail: "thrust", tell: [30, -26], id: "spike", startup: 34, active: 5, recovery: 30, reach: [8, 56], height: [-32, -14], damage: 2, posture: 0, blockPosture: 0, knockback: 3.2, hitstop: 7, trauma: 0.5, parryable: false, step: 1.8, heavy: true }),
+} as const;
+
+// Ship's cook: a cleaver chop up close (parry) and a kettle of boiling water lobbed at range (no parry: move).
+export const COOK_ATTACKS = {
+  chop: a({ trail: "light", id: "chop", startup: 20, active: 3, recovery: 18, reach: [4, 26], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
+  kettle: a({ thrown: { kind: "kettle", flight: 34, hand: [6, -36] }, tell: [-8, -36], id: "kettle", startup: 30, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;

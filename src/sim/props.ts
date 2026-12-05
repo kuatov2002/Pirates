@@ -18,14 +18,19 @@ export function stepBarrels(w: World): void {
     if (!b.alive || b.fuse === 0) continue;
     if (--b.fuse > 0) continue;
     b.alive = false;
-    w.events.push({ t: "explosion", x: b.x, y: b.y - 9 });
-    const p = w.player, cx = b.x, cy = b.y - 9;
-    if (p.state !== "dead" && Math.hypot(p.x - cx, p.y - 20 - cy) < BARREL.radius && p.invuln === 0)
-      hurtPlayer(w, p, BARREL.damagePlayer, Math.sign(p.x - cx || 1) * BARREL.push, { x: p.x, y: p.y - 24 }, true);
-    for (const f of w.foes) {
-      if (f.state === "dead" || Math.hypot(f.x - cx, f.y - 20 - cy) >= BARREL.radius) continue;
-      hurtFoe(w, f, BARREL.damageFoe, BARREL.postureFoe, Math.sign(f.x - cx || 1) * BARREL.push, { x: f.x, y: f.y - 24 }, true, 6);
-    }
-    for (const o of w.barrels) if (o !== b && Math.abs(o.x - b.x) < BARREL.radius) ignite(o, BARREL.chainFuse);
+    explodeAt(w, b.x, b.y - 9);
   }
+}
+
+/** A powder blast: hurts everyone in range and sets off barrels in range a few frames later. */
+export function explodeAt(w: World, cx: number, cy: number): void {
+  w.events.push({ t: "explosion", x: cx, y: cy });
+  const p = w.player;
+  if (p.state !== "dead" && Math.hypot(p.x - cx, p.y - 20 - cy) < BARREL.radius && p.invuln === 0)
+    hurtPlayer(w, p, BARREL.damagePlayer, Math.sign(p.x - cx || 1) * BARREL.push, { x: p.x, y: p.y - 24 }, true);
+  for (const f of w.foes) {
+    if (f.state === "dead" || Math.hypot(f.x - cx, f.y - 20 - cy) >= BARREL.radius) continue;
+    hurtFoe(w, f, BARREL.damageFoe, BARREL.postureFoe, Math.sign(f.x - cx || 1) * BARREL.push, { x: f.x, y: f.y - 24 }, true, 6);
+  }
+  for (const o of w.barrels) if (o.alive && Math.abs(o.x - cx) < BARREL.radius) ignite(o, BARREL.chainFuse);
 }

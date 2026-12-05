@@ -76,7 +76,13 @@ export interface FoeBrain {
 export interface Player extends Fighter, PlayerExtra {}
 export interface Foe extends Fighter { type: string; brain: FoeBrain }
 
-export interface Bullet { x: number; y: number; vx: number; life: number; owner: number }
+export interface Bullet {
+  x: number; y: number; vx: number; life: number; owner: number;
+  vy?: number; g?: number; // thrown things fall in an arc
+  kind?: "ball" | "kettle" | "grenade";
+  fuse?: number; // grenades lie on the deck this long, then blow
+  dud?: boolean; // wet powder: the fuse fizzles out
+}
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
 
 export type SimEvent =
@@ -103,6 +109,9 @@ export type SimEvent =
   | { t: "dodge"; x: number; y: number }
   | { t: "bodyFall"; x: number; y: number }
   | { t: "explosion"; x: number; y: number }
+  | { t: "splash"; x: number; y: number }
+  | { t: "throw"; x: number; y: number; kind: "kettle" | "grenade" }
+  | { t: "fizzle"; x: number; y: number }
   | { t: "restart" };
 
 export type Phase = "fight" | "dead" | "won";

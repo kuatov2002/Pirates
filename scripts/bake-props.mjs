@@ -34,4 +34,18 @@ mkdirSync("assets/props", { recursive: true });
 writeFileSync("assets/props/barrel.sprite.json", JSON.stringify(sprite(16, 18,
   ["#140f1c", "#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#3e3e50", "#6e7290", "#d23c3c", "#fff6c0", "#ff5a32"],
   [barrel, lit], { x: 8, y: 18 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }, { name: "lit", from: 1, to: 1, direction: "forward" }])));
-console.log("props: barrel");
+// a copper kettle (1 ink, 2 red0, 3 red1, 4 wood3, 5 gold2, 6 gold3, 7 steel3 steam)
+const kettle = [
+  "..1111...",
+  ".155561..",
+  "13333331.",
+  "133333311",
+  "123333311",
+  ".122221..",
+];
+writeFileSync("assets/props/kettle.sprite.json", JSON.stringify(sprite(9, 6, ["#140f1c", "#4a1426", "#8e2434", "#ba864a", "#f8d24a", "#fff6c0"], [kettle], { x: 4, y: 6 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }])));
+// a grenade: an iron ball with a fuse; frame 1 has the fuse spark (1 ink, 2 steel0, 3 steel1, 4 wood1, 5 gold3, 6 danger)
+const grenade = ["..14..", ".1221.", "123321", "122221", ".1221.", "..11.."];
+const spark = ["..56..", ".1221.", "123321", "122221", ".1221.", "..11.."];
+writeFileSync("assets/props/grenade.sprite.json", JSON.stringify(sprite(6, 6, ["#140f1c", "#3e3e50", "#6e7290", "#5e3a24", "#fff6c0", "#ff5a32"], [grenade, spark], { x: 3, y: 6 }, [{ name: "idle", from: 0, to: 1, direction: "forward" }])));
+console.log("props: barrel, kettle, grenade");

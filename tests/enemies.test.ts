@@ -85,3 +85,17 @@ describe("musketeer", () => {
     expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
   });
 });
+
+describe("cook", () => {
+  it("the kettle lands where the hero stood: standing still is a hit, walking away is a miss", () => {
+    const stay = setup("cook", 100), log: SimEvent[] = [];
+    force(stay, "kettle");
+    for (let i = 0; i < 90; i++) { step(stay, 0); log.push(...stay.events); }
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const walk = setup("cook", 100), log2: SimEvent[] = [];
+    force(walk, "kettle");
+    for (let i = 0; i < 90; i++) { step(walk, i > 30 ? A.left : 0); log2.push(...walk.events); }
+    expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+    expect(log2.some((e) => e.t === "splash")).toBe(true);
+  });
+});

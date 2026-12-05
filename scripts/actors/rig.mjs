@@ -319,6 +319,16 @@ export const WEAPONS = {
     for (let i = 27; i <= 33; i += 0.4) for (let k = 0; k <= 6 - Math.abs(i - 30) * 0.8; k += 0.4) T(i, k, k > 4 ? STEEL.hi : k > 1.5 ? STEEL.b : STEEL.d);
     for (let k = 0; k <= 3; k += 0.4) T(30, -k, STEEL.d);
   } },
+  // a cook's cleaver: short handle, a deep square blade
+  cleaver: { draw(T) {
+    haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
+    for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
+  } },
+  // a copper kettle carried by its bail
+  kettle: { across: true, draw(T) {
+    for (let i = -3; i <= 3; i += 0.4) for (let k = 1; k <= 6; k += 0.4) T(i, k, k > 5 ? STEEL.gripD : Math.abs(i) > 2.4 ? STEEL.grip : STEEL.goldD);
+    for (let i = -2; i <= 2; i += 0.4) T(i, 0.4, STEEL.gold);
+  } },
   // a boathook: a long ash haft with an iron point and a back-curved hook
   boathook: { two: -10, draw(T) {
     haft(T, -16, 30, STEEL.wood, STEEL.woodD, 0.6);
