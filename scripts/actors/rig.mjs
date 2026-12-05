@@ -333,6 +333,15 @@ export const WEAPONS = {
     haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
     for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
   } },
+  // a round iron shield on the forearm, rim and boss lit from the left
+  shield: { across: true, draw(T) {
+    for (let i = -8; i <= 8; i += 0.4) for (let k = -8; k <= 8; k += 0.4) { const d = i * i + k * k; if (d > 64) continue; T(i * 0.6, k, d > 49 ? STEEL.d : d < 5 ? STEEL.hi : k < -3 ? STEEL.b : STEEL.dark); }
+  } },
+  // a boarding axe: a short haft and a bearded blade
+  axe: { two: -5, draw(T) {
+    haft(T, -6, 18, STEEL.wood, STEEL.woodD, 0.6);
+    for (let i = 14; i <= 20; i += 0.4) for (let k = 0; k <= 7 - (20 - i) * 0.4; k += 0.4) T(i, k, k > 6 ? STEEL.hi : k > 2 ? STEEL.b : STEEL.d);
+  } },
   // a driftwood staff with a knot of sea-glass at its head
   staff: { two: -8, draw(T) {
     haft(T, -14, 22, STEEL.wood, STEEL.woodD, 0.6);

@@ -134,6 +134,14 @@ function stepHook(w: World, p: Player): void {
     h.attached = "foe";
     h.foeId = f.id;
     h.retract = true;
+    if (f.brain.shield) {
+      // the hook bites the shield rim and tears it away: he staggers back, open
+      f.brain.shield = false;
+      setState(f, "parried", 24);
+      f.vx = -Math.sign(p.x - f.x) * 1.5;
+      w.events.push({ t: "shieldRip", x: f.x, y: f.y - 24 });
+      return;
+    }
     if (f.state !== "stagger") setState(f, "pulled", HOOK.pullStun);
     f.vx = Math.sign(p.x - f.x) * HOOK.pullSpeed;
     f.brain.blocksInRow = 0;

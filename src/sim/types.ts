@@ -71,6 +71,7 @@ export interface FoeBrain {
   thinkIn: number;
   passive: boolean; // a practice dummy: never attacks or guards on its own
   aimY: number; // height a ranged foe fires at (chest, or a barrel)
+  shield: boolean; // carries an iron shield that stops blows from the front until the hook rips it away
   taken: number; // hits taken in the current stagger-free punish; the guard comes back after AI.punishHits
 }
 
@@ -115,6 +116,7 @@ export type SimEvent =
   | { t: "toll"; x: number; y: number }
   | { t: "appear"; x: number; y: number }
   | { t: "gust"; x: number; y: number; dir: number }
+  | { t: "shieldRip"; x: number; y: number }
   | { t: "reflect"; x: number; y: number }
   | { t: "overboard"; x: number; y: number; kind: Kind }
   | { t: "seaSplash"; x: number; y: number; kind: Kind }

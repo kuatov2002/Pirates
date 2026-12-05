@@ -117,6 +117,13 @@ export const WITCH_ATTACKS = {
   hexcut: a({ cutsRope: true, id: "hexcut", startup: 26, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
 } as const;
 
+// Iron marine: shield and boarding axe. A shield bash that crushes posture (parry) and a two-handed axe overhead
+// (parry). The shield stops light blows and pistol balls from the front: go heavy, go round, or hook it away.
+export const MARINE_ATTACKS = {
+  bash: a({ trail: "light", id: "bash", startup: 22, active: 4, recovery: 22, reach: [4, 26], height: [-40, -6], damage: 1, posture: 0, blockPosture: 34, knockback: 3.4, hitstop: 6, trauma: 0.45, parryable: true, step: 1.2, heavy: false }),
+  axe: a({ trail: "heavy", id: "axe", startup: 32, active: 4, recovery: 26, reach: [2, 34], height: [-54, 0], damage: 2, posture: 0, blockPosture: 44, knockback: 3.6, hitstop: 7, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
+} as const;
+
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;
 export type DuelistAttackId = keyof typeof DUELIST_ATTACKS;
 

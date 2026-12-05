@@ -303,3 +303,28 @@ describe("storm witch", () => {
     expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(true);
   });
 });
+
+describe("iron marine", () => {
+  it("the shield stops light blows and pistol balls from the front; the hook tears it away", () => {
+    const w = setup("iron-marine", 24), f = w.foes[0]!, log: SimEvent[] = [];
+    f.facing = -1;
+    step(w, A.light);
+    for (let i = 0; i < 25; i++) { step(w, 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(false);
+    expect(log.some((e) => e.t === "block" && e.target === "foe")).toBe(true);
+    const w2 = setup("iron-marine", 100), log2: SimEvent[] = [];
+    w2.foes[0]!.facing = -1; w2.barrels = [];
+    step(w2, A.hook);
+    for (let i = 0; i < 40; i++) { step(w2, 0); log2.push(...w2.events); }
+    expect(log2.some((e) => e.t === "shieldRip")).toBe(true);
+    expect(w2.foes[0]!.brain.shield).toBe(false);
+  });
+  it("a heavy blow goes through the shield onto his posture", () => {
+    const w = setup("iron-marine", 26), f = w.foes[0]!;
+    f.facing = -1;
+    const p0 = f.posture;
+    step(w, A.heavy);
+    for (let i = 0; i < 30; i++) step(w, 0);
+    expect(f.posture).toBeGreaterThan(p0 + 20);
+  });
+});

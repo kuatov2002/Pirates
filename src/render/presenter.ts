@@ -141,6 +141,7 @@ export class Presenter {
         case "appear": this.snd("appear", e.x); this.vfx.tell(e.x, e.y - 22, false); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "gust": this.snd("gust", e.x); this.vfx.gust(e.x, e.y, e.dir); this.shake(0.3, e.dir); break;
         case "reflect": this.snd("reflect", e.x); break;
+        case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -238,7 +239,8 @@ export class Presenter {
       // a vanishing shade thins out over its windup: drawn on alternate frames, then gone
       const fade = f.state === "attack" ? foeAttackOf(f, f.attack)?.teleport : undefined;
       if (fade && f.stateT > 6 && (f.stateT > 18 || f.stateT % 2)) continue;
-      this.drawFighter(ctx, this.sprites[f.type]!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
+      const bare = !f.brain.shield && this.sprites[`${f.type}-bare`];
+      this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       this.drawTelegraph(ctx, w, f, at);
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);

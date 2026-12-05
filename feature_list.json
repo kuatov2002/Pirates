@@ -643,7 +643,7 @@
       "silhouette test",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g2.enemy.chainshot-gunner",

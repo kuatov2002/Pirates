@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -33,6 +33,7 @@ export interface EnemyType {
   h: number;
   attacks: Record<string, AttackDef>;
   ai: EnemyAI;
+  shield?: boolean;
 }
 
 // Group combat: at most this many foes commit to an attack at once; the rest circle at a distance.
@@ -106,6 +107,12 @@ export const WITCH_AI: EnemyAI = {
   guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.5, punishHits: 2, readsMash: false, riposte: null,
 };
 
+export const MARINE_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [44, 90], afterHurtCooldown: 28, idealDist: [24, 34], attackDist: 40, farDist: 30, walkSpeed: 0.7,
+  weights: { bash: { near: 0.55, far: 0.6 }, axe: { near: 0.45, far: 0.4 } },
+  guardReactDist: 40, guardChance: 0.2, guardFrames: 30, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: true, riposte: "bash",
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
   musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
@@ -117,6 +124,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   "monk-bell": { id: "monk-bell", name_ru: "Монах-звонарь", sea: "skerries", hp: 60, w: 15, h: 40, attacks: MONK_ATTACKS, ai: MONK_AI },
   "fog-shade": { id: "fog-shade", name_ru: "Туманный утопленник", sea: "skerries", hp: 40, w: 13, h: 40, attacks: SHADE_ATTACKS, ai: SHADE_AI },
   "storm-witch": { id: "storm-witch", name_ru: "Шторм-ведьма", sea: "skerries", hp: 45, w: 13, h: 40, attacks: WITCH_ATTACKS, ai: WITCH_AI },
+  "iron-marine": { id: "iron-marine", name_ru: "Железный морпех", sea: "strait", hp: 80, w: 17, h: 42, attacks: MARINE_ATTACKS, ai: MARINE_AI, shield: true },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

@@ -112,7 +112,10 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
   const recovers = (foe.state === "hurt" || foe.state === "pulled") && foe.brain.taken >= enemyType(foe.type).ai.punishHits && !foe.brain.passive;
   if (recovers) { setState(foe, "guard", enemyType(foe.type).ai.guardFrames); foe.facing = p.x >= foe.x ? 1 : -1; }
-  const guarding = (foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p);
+  // an iron shield faces the hero: light blows ring off it (heavy ones still crush posture through it)
+  const shielded = foe.brain.shield && facingTo(foe, p) && foe.state !== "stagger";
+  if (shielded && !d.heavy && foe.state !== "guard" && foe.state !== "guardhit") setState(foe, "guardhit", 8);
+  const guarding = ((foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p)) || (shielded && !d.heavy);
   if (guarding) {
     foe.brain.blocksInRow++;
     if (foe.brain.blocksInRow >= 3 && !d.heavy && enemyType(foe.type).ai.readsMash) {
@@ -224,6 +227,12 @@ export function stepBullets(w: World): void {
         for (const foe of w.foes) {
           if (foe.state === "dead" || foe.state === "dodge") continue;
           if (Math.abs(b.x - foe.x) <= foe.w / 2 && b.y >= foe.y - foe.h && b.y <= foe.y) {
+            if (foe.brain.shield && Math.sign(b.x - foe.x) === foe.facing && foe.state !== "stagger") {
+              // the ball rings off the iron
+              w.events.push({ t: "block", x: b.x, y: b.y, dir, heavy: true, target: "foe" });
+              b.life = 0;
+              break;
+            }
             hurtFoe(w, foe, PISTOL.damage, PISTOL.posture, dir * PISTOL.knockback, { x: b.x, y: b.y }, true, PISTOL.hitstop);
             w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" });
             b.life = 0;
