@@ -6,6 +6,7 @@ import { PARRY, POSTURE, PISTOL, HOOK } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope } from "./props.ts";
+import { TOKENS } from "../data/enemies.ts";
 import { CARGO } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
 
@@ -242,7 +243,12 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); }
-      if (ends) { setState(p, "move"); if (p.attack !== "finisher") p.comboGrace = COMBO_GRACE; }
+      if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
+      if (ends) {
+        if (p.attack === "finisher") { p.invuln = Math.max(p.invuln, TOKENS.afterFinisher); w.calm = TOKENS.afterFinisher; }
+        setState(p, "move");
+        if (p.attack !== "finisher") p.comboGrace = COMBO_GRACE;
+      }
       break;
     }
     case "parry":

@@ -28,6 +28,9 @@ export interface AttackDef {
   gust?: { push: number; reach: number }; // a wind that throws the hero back without a wound (near the rail: over it)
   bolt?: { speed: number; muzzle: readonly [number, number] }; // a slow hex bolt: blockable, and a perfect parry sends it back
   cannon?: { kind: "roundshot" | "chainshot"; y: number; speed: number }; // fires the deck gun he stands at: low ball or high chain
+  // the readable answer to an unparryable (parryable attacks are answered with a parry): jump it, back off, get out
+  // from under / away from the landing, brace against it (guard), or stay on the deck (do not jump)
+  answer?: "jump" | "back" | "move" | "brace" | "stay";
 }
 
 const a = (d: AttackDef) => d;
@@ -43,20 +46,20 @@ export const PLAYER_ATTACKS = {
 export const DUELIST_ATTACKS = {
   slash: a({ id: "slash", startup: 20, active: 3, recovery: 18, reach: [4, 32], height: [-40, -8], damage: 1, posture: 0, blockPosture: 20, knockback: 2.2, hitstop: 5, trauma: 0.4, parryable: true, step: 0.9, heavy: false }),
   overhead: a({ trail: "heavy", id: "overhead", startup: 32, active: 4, recovery: 24, reach: [2, 34], height: [-56, 0], damage: 2, posture: 0, blockPosture: 42, knockback: 3.5, hitstop: 7, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
-  thrust: a({ trail: "thrust", tell: [20, -23], id: "thrust", startup: 32, active: 6, recovery: 30, reach: [6, 46], height: [-30, -12], damage: 2, posture: 0, blockPosture: 0, knockback: 3, hitstop: 7, trauma: 0.55, parryable: false, step: 2.6, heavy: true }),
+  thrust: a({ answer: "jump", trail: "thrust", tell: [20, -23], id: "thrust", startup: 32, active: 6, recovery: 30, reach: [6, 46], height: [-30, -12], damage: 2, posture: 0, blockPosture: 0, knockback: 3, hitstop: 7, trauma: 0.55, parryable: false, step: 2.6, heavy: true }),
 } as const;
 
 // Deckhand with a boathook: a long poke kept at the hook's length, and a low sweep for the ankles that must be jumped.
 export const DECKHAND_ATTACKS = {
   poke: a({ trail: "thrust", id: "poke", startup: 22, active: 4, recovery: 22, reach: [10, 50], height: [-34, -18], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 5, trauma: 0.35, parryable: true, step: 0.4, heavy: false }),
-  hookcut: a({ cutsRope: true, id: "hookcut", startup: 22, active: 2, recovery: 26, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
-  sweep: a({ trail: "low", tell: [-26, -8], id: "sweep", startup: 30, active: 5, recovery: 28, reach: [4, 44], height: [-11, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 6, trauma: 0.4, parryable: false, step: 0.3, heavy: true }),
+  hookcut: a({ answer: "move", cutsRope: true, id: "hookcut", startup: 30, active: 2, recovery: 26, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: false }),
+  sweep: a({ answer: "jump", trail: "low", tell: [-26, -8], id: "sweep", startup: 30, active: 5, recovery: 28, reach: [4, 44], height: [-11, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 6, trauma: 0.4, parryable: false, step: 0.3, heavy: true }),
 } as const;
 
 // Musketeer: a long aim with a smouldering match (unparryable: get out of the line or knock him off his aim)
 // and a quick butt-stroke for anyone who closes in.
 export const MUSKETEER_ATTACKS = {
-  shot: a({ ranged: { speed: 14, muzzle: [30, -27] }, tell: [6, -27], id: "shot", startup: 44, active: 1, recovery: 34, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2.6, hitstop: 5, trauma: 0.4, parryable: false, step: 0, heavy: true }),
+  shot: a({ answer: "jump", ranged: { speed: 14, muzzle: [30, -27] }, tell: [6, -27], id: "shot", startup: 44, active: 1, recovery: 34, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2.6, hitstop: 5, trauma: 0.4, parryable: false, step: 0, heavy: true }),
   butt: a({ trail: "heavy", id: "butt", startup: 18, active: 3, recovery: 20, reach: [4, 28], height: [-38, -10], damage: 1, posture: 0, blockPosture: 22, knockback: 3.2, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
 } as const;
 
@@ -64,26 +67,26 @@ export const MUSKETEER_ATTACKS = {
 // his whole weight into (unparryable: step back out of its long reach or jump it).
 export const GUARD_ATTACKS = {
   cleave: a({ trail: "heavy", id: "cleave", startup: 30, active: 5, recovery: 26, reach: [4, 46], height: [-46, -10], damage: 2, posture: 0, blockPosture: 38, knockback: 3.6, hitstop: 7, trauma: 0.5, parryable: true, step: 0.6, heavy: true }),
-  spike: a({ trail: "thrust", tell: [30, -26], id: "spike", startup: 34, active: 5, recovery: 30, reach: [8, 56], height: [-32, -14], damage: 2, posture: 0, blockPosture: 0, knockback: 3.2, hitstop: 7, trauma: 0.5, parryable: false, step: 1.8, heavy: true }),
+  spike: a({ answer: "back", trail: "thrust", tell: [30, -26], id: "spike", startup: 34, active: 5, recovery: 30, reach: [8, 56], height: [-32, -14], damage: 2, posture: 0, blockPosture: 0, knockback: 3.2, hitstop: 7, trauma: 0.5, parryable: false, step: 1.8, heavy: true }),
 } as const;
 
 // Ship's cook: a cleaver chop up close (parry) and a kettle of boiling water lobbed at range (no parry: move).
 export const COOK_ATTACKS = {
   chop: a({ trail: "light", id: "chop", startup: 20, active: 3, recovery: 18, reach: [4, 26], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
-  kettle: a({ thrown: { kind: "kettle", flight: 34, hand: [6, -36] }, tell: [-8, -36], id: "kettle", startup: 30, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true }),
+  kettle: a({ answer: "move", thrown: { kind: "kettle", flight: 34, hand: [6, -36] }, tell: [-8, -36], id: "kettle", startup: 30, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true }),
 } as const;
 
 // Grenadier: lobs a fused grenade to the hero's feet (no parry: get clear, or bat it back with the blade before it
 // blows) and fights with a short hanger up close. Wet powder sometimes kills the fuse.
 export const GRENADIER_ATTACKS = {
   hanger: a({ trail: "light", id: "hanger", startup: 19, active: 3, recovery: 18, reach: [4, 28], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
-  grenade: a({ thrown: { kind: "grenade", flight: 36, hand: [-4, -38] }, tell: [-10, -40], id: "grenade", startup: 32, active: 1, recovery: 28, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: true }),
+  grenade: a({ answer: "move", thrown: { kind: "grenade", flight: 36, hand: [-4, -38] }, tell: [-10, -40], id: "grenade", startup: 32, active: 1, recovery: 28, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: true }),
 } as const;
 
 // Novice with a flail: walks in behind a whirling ball (no parry: back off, jump or shoot him out of it) and
 // brings it down overhead (parry).
 export const NOVICE_ATTACKS = {
-  whirl: a({ trail: "sweep", tell: [0, -44], rehit: 14, id: "whirl", startup: 30, active: 42, recovery: 22, reach: [-10, 30], height: [-40, -14], damage: 1, posture: 0, blockPosture: 0, knockback: 2.6, hitstop: 4, trauma: 0.3, parryable: false, step: 1.1, heavy: true }),
+  whirl: a({ answer: "back", trail: "sweep", tell: [0, -44], rehit: 14, id: "whirl", startup: 30, active: 42, recovery: 22, reach: [-10, 30], height: [-40, -14], damage: 1, posture: 0, blockPosture: 0, knockback: 2.6, hitstop: 4, trauma: 0.3, parryable: false, step: 1.1, heavy: true }),
   slam: a({ trail: "heavy", id: "slam", startup: 30, active: 4, recovery: 26, reach: [4, 34], height: [-48, 0], damage: 2, posture: 0, blockPosture: 40, knockback: 3, hitstop: 7, trauma: 0.5, parryable: true, step: 0.5, heavy: true }),
 } as const;
 
@@ -99,7 +102,7 @@ export const OFFICER_ATTACKS = {
 // along the planks (no parry: jump it). The wave stuns.
 export const MONK_ATTACKS = {
   swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
-  toll: a({ waves: { speed: 3.2, life: 46 }, tell: [10, -10], id: "toll", startup: 34, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true }),
+  toll: a({ answer: "jump", waves: { speed: 3.2, life: 46 }, tell: [10, -10], id: "toll", startup: 34, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true }),
 } as const;
 
 // Fog shade: a drowned sailor. A quick claw (parry), and a vanish into the fog that reappears behind the hero with
@@ -113,9 +116,9 @@ export const SHADE_ATTACKS = {
 // Storm witch: a gust that throws the hero back (no parry, no wound: but at the rail it means the sea), a slow hex
 // bolt (block it, or perfect-parry it back at her), and a hex that parts a sling over the hero from afar.
 export const WITCH_ATTACKS = {
-  gust: a({ gust: { push: 4.6, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
+  gust: a({ answer: "brace", gust: { push: 4.6, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
   hex: a({ bolt: { speed: 3.4, muzzle: [16, -28] }, id: "hex", startup: 24, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 24, knockback: 2.2, hitstop: 6, trauma: 0.35, parryable: true, step: 0, heavy: false }),
-  hexcut: a({ cutsRope: true, id: "hexcut", startup: 26, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
+  hexcut: a({ answer: "move", cutsRope: true, id: "hexcut", startup: 30, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: false }),
 } as const;
 
 // Iron marine: shield and boarding axe. A shield bash that crushes posture (parry) and a two-handed axe overhead
@@ -128,8 +131,8 @@ export const MARINE_ATTACKS = {
 // Chainshot gunner: works the deck gun. A low roundshot along the planks (jump it) and a high chainshot that hits a
 // jumping hero and parts every sling in its path (stay down, and watch the crates). A rammer for anyone at the gun.
 export const GUNNER_ATTACKS = {
-  roundshot: a({ cannon: { kind: "roundshot", y: -9, speed: 6.5 }, tell: [-8, -24], id: "roundshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
-  chainshot: a({ cannon: { kind: "chainshot", y: -66, speed: 6.5 }, tell: [-8, -30], id: "chainshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
+  roundshot: a({ answer: "jump", cannon: { kind: "roundshot", y: -9, speed: 6.5 }, tell: [-8, -24], id: "roundshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
+  chainshot: a({ answer: "stay", cannon: { kind: "chainshot", y: -66, speed: 6.5 }, tell: [-8, -30], id: "chainshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
   rammer: a({ trail: "heavy", id: "rammer", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-40, -6], damage: 1, posture: 0, blockPosture: 26, knockback: 3, hitstop: 6, trauma: 0.4, parryable: true, step: 0.6, heavy: false }),
 } as const;
 

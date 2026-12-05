@@ -25,7 +25,8 @@ const SL_HIT = { ...READY, crouch: 9, lean: 7, fx: 16, fy: -14, sa: 0.9, bx: 4, 
 export const anims = {
   idle: [[18, READY], [18, { ...READY, crouch: 4, fy: -23, sa: 1.3 }], [18, { ...READY, crouch: 5, fy: -23, sa: 1.4 }], [18, { ...READY, crouch: 4, sa: 1.3 }]],
   walk: [[8, { ...READY, ffx: 10, fbx: -5 }], [8, { ...READY, crouch: 5, ffx: 10, fbx: -3, fby: -6 }], [8, { ...READY, ffx: 8, fbx: -9 }], [8, { ...READY, crouch: 5, ffx: 4, ffy: -6, fbx: -9 }]],
-  whirl: [[NA.whirl.startup - 18, { ...READY, crouch: 5, fx: 6, fy: -36, sa: -1.2, ffx: 9, fbx: -9 }], ...spin, [NA.whirl.recovery, { ...READY, crouch: 6, sa: 1.4 }]],
+  // the whirl circles the ball at head height from its first frame: a ring of iron, unlike the slam's single raise
+  whirl: [...spin.map(([, pose]) => [5, pose]), ...spin, [NA.whirl.recovery, { ...READY, crouch: 6, sa: 1.4 }]],
   slam: [[NA.slam.startup, SL_WIND], [NA.slam.active, SL_HIT], [NA.slam.recovery - 6, { ...SL_HIT, crouch: 10, sa: 1.2 }], [6, { ...READY, crouch: 5 }]],
   guard: [[10, { ...READY, crouch: 5, lean: -2, fx: 9, fy: -32, sa: -1.2 }]],
   guardhit: [[8, { ...READY, crouch: 6, lean: -5, fx: 7, fy: -31, sa: -1.4, fbx: -11 }]],

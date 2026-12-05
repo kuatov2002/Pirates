@@ -38,7 +38,9 @@ export function render(g: Game, alpha: number): void {
 
 let acc = 0;
 let last = performance.now();
-function frame(now: number): void {
+function frame(): void {
+  // wall clock, not the rAF timestamp: the timestamp is the frame's vsync time and can drift from real elapsed time
+  const now = performance.now();
   acc += Math.min(now - last, 250);
   last = now;
   if (!game.paused) {

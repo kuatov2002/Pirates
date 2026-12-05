@@ -6,7 +6,7 @@ import { hurtPlayer, hurtFoe } from "./combat.ts";
 import type { World, Barrel, Cargo } from "./types.ts";
 
 export function createBarrels(): Barrel[] {
-  return ARENA.barrels.map((x, i) => ({ id: 100 + i, x, y: ARENA.floorY, alive: true, fuse: 0 }));
+  return ARENA.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0 }));
 }
 
 export function ignite(b: Barrel, frames: number): void {

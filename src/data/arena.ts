@@ -15,7 +15,8 @@ export const ARENA = {
     { x: 200, y: 130 },
     { x: 280, y: 130 },
   ] as readonly Anchor[],
-  barrels: [110, 372] as readonly number[], // x of powder barrels on the main deck
+  // powder barrels: one on the main deck, one up on the quarterdeck behind the gun (out of its line of fire)
+  barrels: [{ x: 110, y: 222 }, { x: 446, y: 200 }] as readonly { x: number; y: number }[],
   // cargo slung under the yard: x of the sling and the height the crate hangs at
   cargo: [{ x: 216, y: 168 }, { x: 266, y: 168 }] as readonly { x: number; y: number }[],
   cannon: { x: 420, facing: -1 }, // a deck gun on the main deck, run out to port

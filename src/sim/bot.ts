@@ -41,12 +41,18 @@ export function botInput(b: Bot, w: World): number {
     const d = enemyType(f.type).attacks[f.attack];
     const react = int(b.rng, pr.reaction[0], pr.reaction[1]);
     if (d && !d.parryable) {
-      if (next(b.rng) < pr.jumpThrust) hold(b, Math.max(react, d.startup - 12), A.jump | toward, 16);
-      else if (p.loaded && next(b.rng) < pr.usePistol) hold(b, react, A.shoot, 1);
-      else hold(b, react, away, 24);
+      const right = next(b.rng) < pr.jumpThrust; // how often this player reads the answer correctly
+      const ans = right ? (d.answer ?? "jump") : "jump";
+      if (ans === "jump") hold(b, Math.max(react, d.startup - 12), A.jump | (Math.abs(f.x - p.x) < 40 ? toward : 0), 16);
+      else if (ans === "back") hold(b, react, away, 30);
+      else if (ans === "move") hold(b, react, away, 22);
+      else if (ans === "brace") hold(b, Math.max(react, d.startup - 10), A.parry, 16);
+      else if (ans === "stay" && p.loaded && next(b.rng) < pr.usePistol) hold(b, react, A.shoot, 1);
     } else if (d) {
       const lead = int(b.rng, pr.parryLead[0], pr.parryLead[1]);
       const at = Math.max(react, d.startup - lead);
+      // face the attacker before the parry (a foe that reappeared behind you)
+      if (Math.sign(f.x - p.x) !== p.facing) hold(b, Math.max(0, at - 3), toward, 2);
       hold(b, at, A.parry, b.policy === "newbie" ? 2 : 3);
     }
   }

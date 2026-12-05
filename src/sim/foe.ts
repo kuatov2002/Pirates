@@ -15,13 +15,17 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, shield: !!T.shield },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield },
   };
 }
 
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 export function tokenFree(w: World, f: Foe, id: string): boolean {
+  // the hero's finisher is his moment: nobody starts a swing until it and its slow-mo are over
+  if (w.player.state === "finisher" || w.slowmo > 0 || w.slowmoDelay > 0 || w.calm > 0) return false;
   const ranged = isRangedAttack(enemyType(f.type).attacks[id]!);
+  if (ranged && w.rangedCalm > 0) return false;
+  if (ranged && w.foes.some((o) => o !== f && o.state === "attack" && !isRangedAttack(enemyType(o.type).attacks[o.attack]!) && o.stateT < enemyType(o.type).attacks[o.attack]!.startup && o.stateT >= enemyType(o.type).attacks[o.attack]!.startup - TOKENS.windupGuard)) return false;
   const busy = w.foes.filter((o) => o !== f && o.state === "attack" && isRangedAttack(enemyType(o.type).attacks[o.attack]!) === ranged).length;
   return busy < (ranged ? TOKENS.ranged : TOKENS.melee);
 }
@@ -31,6 +35,12 @@ export function startFoeAttack(w: World, f: Foe, id: string): void {
   f.attack = id;
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
+  if (isRangedAttack(d)) w.rangedCalm = TOKENS.rangedCalm;
+  if (d.cutsRope) {
+    // pick the sling now and mark it: its shadow and a glint on its knot are the tell, not the cutter's body
+    const p = w.player, sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
+    f.brain.slingId = sling ? sling.id : -1;
+  }
   f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]));
   w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
 }
@@ -102,6 +112,10 @@ export function stepFoe(w: World, f: Foe): void {
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
       if (sling && b.cooldown === 0 && p.onGround && tokenFree(w, f, AI.ropeCutter!)) { startFoeAttack(w, f, AI.ropeCutter!); break; }
+      // a hero standing with his back to the rail is an invitation to the wind
+      const gustId = Object.keys(T.attacks).find((k) => T.attacks[k]!.gust);
+      const rail = f.facing > 0 ? ARENA.right : ARENA.left;
+      if (gustId && b.cooldown === 0 && Math.abs(rail - p.x) < 80 && dist <= T.attacks[gustId]!.gust!.reach && Math.sign(dx) === f.facing && tokenFree(w, f, gustId)) { startFoeAttack(w, f, gustId); break; }
       if (AI.gunCrew) {
         if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
         else if (b.cooldown === 0 && atGun && Math.sign(dx) === ARENA.cannon.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
@@ -142,18 +156,20 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (d.gust && f.stateT === d.startup) {
         w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });
         if (Math.sign(p.x - f.x) === f.facing && Math.abs(p.x - f.x) <= d.gust.reach && p.state !== "dead" && p.invuln === 0) {
-          // thrown back, not wounded: helpless for a moment, which at the rail means over it
-          setState(p, "hurt", 18); p.vx = f.facing * d.gust.push; p.vy = -1.5; p.onGround = false;
+          const braced = (p.state === "parry" || p.state === "block" || p.state === "blockhit") && p.onGround;
+          // braced behind the guard he only slides; otherwise thrown back, not wounded, helpless for a moment (at the rail: over it)
+          if (braced) { p.vx = f.facing * 1.6; setState(p, "blockhit", 10); }
+          else { setState(p, "hurt", 18); p.vx = f.facing * d.gust.push; p.vy = -1.5; p.onGround = false; }
         }
       } else if (d.bolt && f.stateT === d.startup) {
         const mx = f.x + f.facing * d.bolt.muzzle[0];
         w.bullets.push({ x: mx, y: f.y + d.bolt.muzzle[1], vx: f.facing * d.bolt.speed, life: 140, owner: f.id, kind: "bolt" });
-        w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y });
+        w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y, bolt: true });
       } else if (d.waves && f.stateT === d.startup) {
         for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
         w.events.push({ t: "toll", x: f.x, y: f.y });
       } else if (d.cutsRope && f.stateT === d.startup) {
-        const sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
+        const sling = w.cargo.find((c) => c.id === b.slingId && c.state === "hanging");
         if (sling) cutRope(w, sling);
       } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt && !d.cannon) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");

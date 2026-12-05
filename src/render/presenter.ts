@@ -82,7 +82,12 @@ export class Presenter {
         }
         case "telegraph":
           this.telegraphs.set(e.id, { tick: w.tick, unparryable: e.unparryable, id: e.id });
-          this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable);
+          {
+            // a rope-cutter's tell sits on the knot of the sling he is after, not on his body
+            const cutter = w.foes.find((f) => f.id === e.id), sling = cutter && foeAttackOf(cutter, e.attack)?.cutsRope ? w.cargo.find((c) => c.id === cutter.brain.slingId) : undefined;
+            if (sling) this.vfx.tell(sling.x, ARENA.platforms[2]!.y + 6, true);
+            else this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable);
+          }
           this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.heavy ? 0.9 : 0.5);
           break;
         case "hit": {
@@ -118,6 +123,7 @@ export class Presenter {
           break;
         case "death": this.snd(e.kind === "player" ? "deathPlayer" : "deathFoe", e.x); break;
         case "shot":
+          if (e.bolt) { this.vfx.tell(e.x, e.y, false); this.snd("throw", e.x); break; } // a hex leaves the staff without powder
           this.vfx.muzzle(e.x, e.y, e.dir, e.feet);
           this.tracers.push({ x0: e.x, x1: e.x + e.dir * 220, y: e.y, life: 4 });
           this.snd("shot", e.x);
@@ -250,7 +256,19 @@ export class Presenter {
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
     this.lastDrawnX = pa.x;
     this.drawHook(ctx, p, pa);
+    // a 1 px light rim around the hero: he stays findable in a knot of bodies
+    { const s = this.sprites.player!, fr = frameAt(s, ptag, pt, LOOP.has(ptag)); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, pa.x + ox, pa.y + oy, p.facing, "rim"); }
     this.drawFighter(ctx, this.sprites.player!, ptag, pt, pa.x, pa.y, p);
+    // where a lobbed kettle or grenade will land: a shadow on the deck from the moment it leaves the hand, darker as it falls
+    for (const b of w.bullets) {
+      if ((b.kind !== "kettle" && b.kind !== "grenade") || b.g === undefined || b.vy === 0) continue;
+      let x = b.x, y = b.y, vy = b.vy ?? 0, n = 0;
+      while (y < ARENA.floorY - 2 && n++ < 200) { vy += b.g; x += b.vx; y += vy; }
+      const k = Math.max(0.25, Math.min(1, 1 - (ARENA.floorY - b.y) / 90)), half = Math.round(3 + 5 * k);
+      ctx.globalAlpha = 0.35 + 0.45 * k; ctx.fillStyle = C.ink;
+      ctx.fillRect(Math.round(x) - half, ARENA.floorY + 1, half * 2 + 1, 2); ctx.fillRect(Math.round(x) - half + 2, ARENA.floorY, half * 2 - 3, 1);
+      ctx.globalAlpha = 1;
+    }
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
     for (const b of w.bullets) {
       if (b.kind === "roundshot" || b.kind === "chainshot") drawSprite(ctx, this.sprites[b.kind]!, (w.tick >> 2) % 2, b.x, b.y, b.vx < 0 ? -1 : 1);
@@ -263,9 +281,10 @@ export class Presenter {
       } else if (b.kind === "wave") {
         // a ringing wave: a bright crescent running along the planks with a dark wake
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, k = b.life;
-        ctx.fillStyle = C.sea1; ctx.fillRect(x - dir * 6, ARENA.floorY - 2, 6 * dir, 2);
-        ctx.fillStyle = C.sea5; ctx.fillRect(x - 1, ARENA.floorY - 9, 2, 9); ctx.fillRect(x - dir * 2, ARENA.floorY - 6, 2, 6);
-        ctx.fillStyle = k % 4 < 2 ? C.gold3 : C.steel3; ctx.fillRect(x, ARENA.floorY - 10, 1, 2);
+        ctx.fillStyle = C.sea1; ctx.fillRect(Math.min(x, x - dir * 12), ARENA.floorY - 3, 12, 3);
+        ctx.fillStyle = C.sea4; ctx.fillRect(x - dir * 4 - 1, ARENA.floorY - 8, 3, 8); ctx.fillRect(x - dir * 8 - 1, ARENA.floorY - 5, 3, 5);
+        ctx.fillStyle = C.sea5; ctx.fillRect(x - 1, ARENA.floorY - 12, 3, 12);
+        ctx.fillStyle = k % 4 < 2 ? C.gold3 : C.steel3; ctx.fillRect(x, ARENA.floorY - 13, 1, 3);
       } else if (b.kind === "kettle" || b.kind === "grenade") drawSprite(ctx, this.sprites[b.kind]!, b.kind === "grenade" && b.fuse !== undefined && (b.fuse >> 2) % 2 ? 1 : 0, b.x, b.y + 3, b.vx < 0 ? -1 : 1);
       else if (b.owner !== p.id) { ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y), 3, 1); }
     }
@@ -325,6 +344,9 @@ export class Presenter {
     const yard = ARENA.platforms[2]!.y + 5;
     for (const c of w.cargo) {
       if (c.state === "gone") continue;
+      // a cutter reaching for this sling: a pale pulsing shadow on the planks from his first windup frame
+      const reaching = c.state === "hanging" && w.foes.some((f) => f.state === "attack" && f.brain.slingId === c.id && foeAttackOf(f, f.attack)?.cutsRope);
+      if (reaching && (w.tick >> 2) % 2) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, ARENA.floorY + 1, 17, 2); ctx.globalAlpha = 1; ctx.fillStyle = C.danger; ctx.fillRect(c.x - 1, yard - 1, 3, 3); }
       if (c.state === "hanging") {
         ctx.fillStyle = C.wood0;
         ctx.fillRect(c.x - 5, yard, 1, c.y - CARGO.h - yard);

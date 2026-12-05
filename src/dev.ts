@@ -60,14 +60,16 @@ export function installDevHook(game: Game): void {
       return (performance.now() - t0) / frames;
     },
     /** Real-time run with a held input; returns the player x drawn on every animation frame. */
-    realtimeTrace: (actions: ActionName[], ms: number) => new Promise<{ x: number[]; ticks: number }>((done) => {
+    realtimeTrace: (actions: ActionName[], ms: number) => new Promise<{ x: number[]; ticks: number; maxGap: number }>((done) => {
       game.override = actions.reduce((m, a) => m | A[a], 0);
       game.paused = false;
       const xs: number[] = [], t0 = performance.now(), tick0 = game.world.tick;
+      let prev = t0, maxGap = 0;
       const grab = () => {
+        const now = performance.now(); maxGap = Math.max(maxGap, now - prev); prev = now;
         xs.push(game.presenter.lastDrawnX);
         if (performance.now() - t0 < ms) requestAnimationFrame(grab);
-        else { game.override = null; game.paused = true; done({ x: xs, ticks: game.world.tick - tick0 }); }
+        else { game.override = null; game.paused = true; done({ x: xs, ticks: game.world.tick - tick0, maxGap }); }
       };
       requestAnimationFrame(grab);
     }),

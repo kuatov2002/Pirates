@@ -71,6 +71,7 @@ export interface FoeBrain {
   thinkIn: number;
   passive: boolean; // a practice dummy: never attacks or guards on its own
   aimY: number; // height a ranged foe fires at (chest, or a barrel)
+  slingId: number; // the sling a rope-cutter is reaching for (its shadow shows from the first windup frame)
   shield: boolean; // carries an iron shield that stops blows from the front until the hook rips it away
   taken: number; // hits taken in the current stagger-free punish; the guard comes back after AI.punishHits
 }
@@ -104,7 +105,7 @@ export type SimEvent =
   | { t: "stagger"; x: number; y: number }
   | { t: "finisher"; x: number; y: number; dir: number }
   | { t: "death"; x: number; y: number; kind: Kind }
-  | { t: "shot"; x: number; y: number; dir: number; feet: number }
+  | { t: "shot"; x: number; y: number; dir: number; feet: number; bolt?: boolean }
   | { t: "bulletHit"; x: number; y: number; dir: number; target: Kind | "none" }
   | { t: "reloadStart"; x: number; y: number }
   | { t: "reloaded"; x: number; y: number }
@@ -148,5 +149,7 @@ export interface World {
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session
+  calm: number; // frames after the hero's finisher during which no foe may start an attack
+  rangedCalm: number; // frames before any foe may start another ranged attack (shots, lobs, waves)
   duelType: string; // enemy types the arena keeps sending, comma separated (a group when there is more than one)
 }

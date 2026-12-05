@@ -33,7 +33,7 @@ function createWorldShell(seed: number, foeType: string): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(ARENA.playerStart, ARENA.floorY),
     foes: [],
-    bullets: [], barrels: createBarrels(), cargo: createCargo(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, slowAcc: 0, nextId: 2, duels: 0,
+    bullets: [], barrels: createBarrels(), cargo: createCargo(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
   };
 }
 
@@ -103,6 +103,8 @@ export function step(w: World, held: number): void {
   }
 
   if (w.slowmoDelay > 0 && --w.slowmoDelay === 0) w.slowmo = FINISH.slowmoFrames;
+  if (w.calm > 0) w.calm--;
+  if (w.rangedCalm > 0) w.rangedCalm--;
   // slow motion: actors advance on a fraction of steps; input is still sampled every step
   let advance = true;
   if (w.slowmo > 0) {

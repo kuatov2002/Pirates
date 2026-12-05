@@ -38,7 +38,14 @@ export interface EnemyType {
 }
 
 // Group combat: at most this many foes commit to an attack at once; the rest circle at a distance.
-export const TOKENS = { melee: 1, ranged: 1, waitDist: 30 } as const;
+export const TOKENS = {
+  melee: 1,
+  ranged: 1,
+  waitDist: 30,
+  rangedCalm: 90, // after any ranged attack starts, no other may start for this long (group-wide)
+  windupGuard: 20, // no ranged attack starts while a melee windup is this close to landing
+  afterFinisher: 12, // foes hold their attacks this long after the hero's finisher ends
+} as const;
 
 /** Attacks that work at range (shots, lobs, waves, gusts, cannon) use the ranged token; blades use the melee one. */
 export const isRangedAttack = (d: AttackDef) => !!(d.ranged || d.thrown || d.bolt || d.cannon || d.gust || d.waves || d.cutsRope);

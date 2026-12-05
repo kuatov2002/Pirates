@@ -22,7 +22,7 @@ const W = { weapon: "cutlass", offWeapon: "grenade", sb: Math.PI / 2 };
 const READY = { crouch: 3, ...W, fx: 12, fy: -22, sa: -0.7, bx: 4, by: -18, ffx: 7, fbx: -8 };
 const H_WIND = { ...READY, crouch: 4, lean: -4, fx: -5, fy: -33, sa: -2.6, ffx: 9, fbx: -8 };
 const H_HIT = { ...READY, crouch: 5, lean: 5, fx: 19, fy: -24, sa: 0.35, ffx: 12, fbx: -10, toeB: true };
-const G_BACK = { ...READY, crouch: 5, lean: -7, bx: -11, by: -40, turn: 1.25, ffx: 10, fbx: -9 };
+const G_BACK = { ...READY, crouch: 6, lean: -10, fx: 16, fy: -18, sa: 0.4, bx: -14, by: -44, turn: 1.35, ffx: 12, fbx: -10, toeF: true };
 const G_THROW = { ...READY, crouch: 3, lean: 7, bx: 17, by: -38, offWeapon: undefined, ffx: 12, fbx: -11, toeB: true };
 
 export const anims = {

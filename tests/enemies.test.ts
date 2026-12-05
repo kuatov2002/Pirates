@@ -377,3 +377,52 @@ describe("unparryable tells", () => {
     }
   });
 });
+
+describe("critic G2 pass 1 fixes", () => {
+  it("every unparryable attack names its answer", () => {
+    for (const T of Object.values(ENEMIES)) for (const [id, d] of Object.entries(T.attacks)) if (!d.parryable) expect(d.answer, `${T.id}.${id}`).toBeDefined();
+  });
+  it("bracing behind the guard keeps the hero on deck against the gust", () => {
+    const w = setup("storm-witch", 0);
+    w.player.x = 40; w.foes[0]!.x = 120; w.barrels = []; w.cargo = [];
+    const log: SimEvent[] = [];
+    force(w, "gust");
+    for (let i = 1; i <= 120; i++) { step(w, i >= 20 && i <= 40 ? A.parry : 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "overboard")).toBe(false);
+  });
+  it("in the real arena the deck gun does not set off a barrel next to its own crew", () => {
+    const w = createWorld(3, "chainshot-gunner"), f = w.foes[0]!, log: SimEvent[] = [];
+    f.x = 436; f.brain.cooldown = 1e9; w.player.x = 200;
+    force(w, "roundshot");
+    for (let i = 0; i < 100; i++) { step(w, 0); log.push(...w.events); }
+    const near = log.filter((e) => e.t === "explosion" && Math.abs(e.x - f.x) < 60);
+    expect(near.length).toBe(0);
+  });
+  it("no foe starts an attack during the hero's finisher and its slow motion, and he cannot be hit", () => {
+    const w = createWorld(2, "deckhand,musketeer,cook"); w.barrels = []; w.cargo = [];
+    const f = w.foes[0]!; f.x = w.player.x + 22; f.posture = 100;
+    setState(f, "stagger", 100);
+    for (const o of w.foes) o.brain.cooldown = 0;
+    let started = 0, hits = 0, fin = false;
+    for (let i = 0; i < 90; i++) {
+      step(w, i === 0 ? A.light : 0);
+      if (w.player.state === "finisher" || w.slowmo > 0) { fin = true; started += w.events.filter((e) => e.t === "telegraph").length; hits += w.events.filter((e) => e.t === "hit" && e.target === "player").length; }
+    }
+    expect(fin).toBe(true);
+    expect(started).toBe(0);
+    expect(hits).toBe(0);
+  });
+  it("lobbed things are spaced: at least 90 frames between ranged attack starts across the group", () => {
+    const w = createWorld(4, "cook,grenadier,musketeer"); let last = -999, minGap = 1e9;
+    const { isRangedAttack } = ENEMIES as unknown as { isRangedAttack: never };
+    void isRangedAttack;
+    for (let i = 0; i < 1800 && w.phase === "fight"; i++) {
+      step(w, 0); w.player.invuln = 999;
+      for (const e of w.events) if (e.t === "telegraph") {
+        const f = w.foes.find((o) => o.id === e.id)!, d = ENEMIES[f.type]!.attacks[e.attack]!;
+        if (d.thrown || d.ranged) { if (last > 0) minGap = Math.min(minGap, i - last); last = i; }
+      }
+    }
+    expect(minGap).toBeGreaterThanOrEqual(90);
+  });
+});
