@@ -14,6 +14,7 @@ export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string;
 };
 
 export const TROPHY_SLOTS = 2;
+export const TROPHY_TOLL_IMMUNE = 90; // frames a foe the hero's toll has knocked stands firm against the next one
 
 /** The trophy an enemy type can teach, and the attack of his that must be perfect-parried to read it. */
 export const trophyOf = (type: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type);

@@ -73,6 +73,8 @@ export function render(g: Game, alpha: number): void {
 let acc = 0;
 let last = performance.now();
 function frame(): void {
+  // the next frame is asked for first: an error in this one is reported, and the game still runs on
+  requestAnimationFrame(frame);
   // wall clock, not the rAF timestamp: the timestamp is the frame's vsync time and can drift from real elapsed time
   const now = performance.now();
   acc += Math.min(now - last, 250);
@@ -85,7 +87,6 @@ function frame(): void {
     }
   } else acc = 0;
   render(game, game.paused || game.menu ? 1 : acc / STEP_MS);
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

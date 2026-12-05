@@ -96,6 +96,7 @@ export interface FoeBrain {
   hopX: number; hopY: number; hopUp: boolean; // where a hop is going, and whether it must rise past a lip first
   gripWait: number; // frames hanging at the head of the ratlines, waiting for his vault strike's turn
   torn: boolean; // torn off the ratlines: no posture back until he stands on the yard
+  tollImmune: number; // tick before which the hero's toll does not knock him again
 }
 
 export interface Player extends Fighter, PlayerExtra {}
@@ -162,6 +163,7 @@ export type SimEvent =
   | { t: "barrelRoll"; x: number; y: number; speed: number }
   | { t: "barrelThud"; x: number; y: number }
   | { t: "talisman"; id: string; x: number; y: number }
+  | { t: "recharge"; x: number; y: number }
   | { t: "read"; x: number; y: number; trophy: string }
   | { t: "trophy"; x: number; y: number; trophy: string }
   | { t: "board"; kind: EntryKind; x: number; y: number }
@@ -188,7 +190,7 @@ export interface World {
   rng: Rng;
   prevHeld: number;
   mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
-  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[] }; // the run's build: blade chain, trophy techniques
+  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[]; charged: boolean[] }; // charged: each trophy slot's one use, refilled by a perfect parry or a finisher // the run's build: blade chain, trophy techniques
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

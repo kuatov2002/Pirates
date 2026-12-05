@@ -51,9 +51,15 @@ export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slo
     if (mod) {
       let j = i + 1;
       while (j < i + n && !(chain[j % n] && !isChainMod(chain[j % n]!))) j++;
-      if (j < i + n && j < n) {
-        const xa = x + SLOT / 2, xb = x0 + j * (SLOT + GAP) + SLOT / 2, yb = y0 + SLOT + 9;
-        ctx.fillStyle = C.gold1; ctx.fillRect(Math.round(xa), y0 + SLOT + 1, 1, 8); ctx.fillRect(Math.round(xa), yb, Math.round(xb - xa) + 1, 1); ctx.fillRect(Math.round(xb), y0 + SLOT + 7, 1, 3);
+      if (j < i + n) {
+        const xa = x + SLOT / 2, xb = x0 + (j % n) * (SLOT + GAP) + SLOT / 2, yb = y0 + SLOT + 9;
+        ctx.fillStyle = C.gold1; ctx.fillRect(Math.round(xa), y0 + SLOT + 1, 1, 8); ctx.fillRect(Math.round(xb), y0 + SLOT + 7, 1, 3);
+        if (j < n) ctx.fillRect(Math.round(xa), yb, Math.round(xb - xa) + 1, 1);
+        else { // round the end of the row and in again from its start
+          const end = x0 + total + 6, start = x0 - 6;
+          ctx.fillRect(Math.round(xa), yb, end - Math.round(xa), 1); ctx.fillRect(end, y0 - 2, 1, yb - y0 + 3);
+          ctx.fillRect(start, y0 - 2, end - start + 1, 1); ctx.fillRect(start, y0 - 2, 1, yb - y0 + 3); ctx.fillRect(start, yb, Math.round(xb) - start + 1, 1);
+        }
       }
     }
     if (i === m.cursor) {

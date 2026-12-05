@@ -30,6 +30,9 @@ export interface Settings { shake: number; flash: number }
 
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
+// each talisman rings with its family's voice
+const TALISMAN_VOICE: Record<string, SfxName> = { "salt-compass": "talismanRail", "sea-salt": "talismanRail", "fuse-in-teeth": "talismanPowder", "scorched-palms": "talismanPowder", "witch-knot": "talismanRope", recoil: "talismanPistol" };
+
 // 9x9 pixel icons for the ways aboard: # outline, o metal (gold when chosen), w planks, h the dark of a hole
 const ENTRY_ICONS: Record<"yard" | "bow" | "breach", readonly string[]> = {
   yard: ["....#....", "...#o#...", "....#....", "....#....", "#...#...#", "#o..#..o#", ".#o.#.o#.", "..#ooo#..", "...###..."],
@@ -54,6 +57,7 @@ export class Presenter {
   private trophyFlash = 0;
   private flickerX = 0; private flickerT = 0; private boltX = 0; private boltY = 0; private boltT = 0;
   private hudTrophies: readonly TrophyId[] = [];
+  private hudCharged: readonly boolean[] = [];
   private tracers: { x0: number; x1: number; y: number; slope: number; life: number }[] = [];
   private deathFade = 0;
   private shakePhase = 0;
@@ -163,7 +167,8 @@ export class Presenter {
           // a technique shaped by a chain modifier rings and glints on the blade as it winds up
           if (e.mods?.length) { this.snd("temper", e.x, 0.6 + 0.2 * e.mods.length); this.vfx.tell(e.x - e.facing * 4, e.y - 34, false); }
           break;
-        case "talisman": this.snd("talisman", e.x); this.vfx.tell(e.x, e.y, false); break;
+        case "talisman": this.snd(TALISMAN_VOICE[e.id] ?? "talisman", e.x); this.vfx.tell(e.x, e.y, false); break;
+        case "recharge": this.snd("recharge", e.x, 0.8); this.vfx.tell(e.x, e.y, false); this.trophyFlash = Math.max(this.trophyFlash, 30); break;
         case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
         case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
         case "flicker": this.snd("flicker", e.x, 0.8); this.flickerX = e.x; this.flickerT = 45; break;
@@ -356,8 +361,12 @@ export class Presenter {
       const bare = !f.brain.shield && this.sprites[`${f.type}-bare`];
       // an elite stands out in a gold rim; once his signature is read it burns bright and pulses: finish him to take it
       if (f.elite && f.state !== "dead") {
-        const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag)), lit = f.brain.read && (w.tick >> 3) % 2 === 0;
-        for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, lit ? "goldLit" : "gold");
+        const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag));
+        if (f.brain.read) {
+          // read: a 2 px white-gold rim and embers rising off him: finish him and it is yours
+          for (const [ox, oy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "goldLit");
+          for (let k = 0; k < 4; k++) { const tt = ((w.tick + k * 13) % 40) / 40; ctx.fillStyle = k % 2 ? C.gold3 : C.gold2; ctx.fillRect(Math.round(at.x - 8 + ((k * 7 + f.id * 3) % 16)), Math.round(at.y - f.h - tt * 18), 1, 2); }
+        } else for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "gold");
       }
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       this.drawTelegraph(ctx, w, f, at);
@@ -413,7 +422,7 @@ export class Presenter {
     for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.hudTrophies = w.build.trophies;
+    this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged;
     if (this.trophyFlash > 0) this.trophyFlash--;
     this.drawHud(ctx, p);
     if (this.deathFade > 0) {
@@ -732,9 +741,12 @@ export class Presenter {
     // the trophy techniques taken: up to two small icons, the newest first; a new one glints for a moment
     this.hudTrophies.forEach((id, i) => {
       const tx = x + 18 + i * 13, ty = 4;
+      const spent = this.hudCharged[i] === false;
       ctx.fillStyle = C.ink; ctx.fillRect(tx - 1, ty - 1, 11, 11);
+      if (spent) ctx.globalAlpha = 0.35; // used: dim until a perfect parry or a finisher charges it
       ctx.fillStyle = i === 0 && this.trophyFlash > 0 && (this.trophyFlash >> 2) % 2 ? C.gold3 : C.gold1; ctx.fillRect(tx - 1, ty - 1, 11, 1); ctx.fillRect(tx - 1, ty + 9, 11, 1);
       TROPHY_ICONS[id].forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = row[k]; if (c !== ".") { ctx.fillStyle = c === "#" ? C.steel3 : c === "o" ? C.gold2 : C.wood3; ctx.fillRect(tx + k, ty + j, 1, 1); } } });
+      ctx.globalAlpha = 1;
     });
   }
 }

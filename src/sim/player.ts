@@ -85,9 +85,12 @@ function fire(w: World, p: Player, action: number, held: number): void {
   }
   if (action === A.heavy) {
     p.chainIx = 0;
-    // heavy with up or down: the first or the second trophy technique, if the hero has taken one
-    const t = held & A.up ? w.build.trophies[0] : held & A.down ? w.build.trophies[1] : undefined;
-    startAttack(w, p, t ? TROPHIES[t].attack : "heavy", held);
+    // heavy with up or down: the first or the second trophy technique, if taken and charged (a perfect parry or a
+    // finisher charges them again); spent, it is a plain heavy
+    const slot = held & A.up ? 0 : held & A.down ? 1 : -1, t = slot >= 0 ? w.build.trophies[slot] : undefined;
+    const ready = t !== undefined && w.build.charged[slot] !== false;
+    if (ready) w.build.charged[slot] = false;
+    startAttack(w, p, ready ? TROPHIES[t].attack : "heavy", held);
     return;
   }
   if (action === A.shoot) {

@@ -67,6 +67,14 @@ export const SFX = {
   uiDrop: [0.45, 0, 260, 0, 0.02, 0.08, 1, 1, -6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   // a signature read: a clear rising two-note chime, the blade's lesson learned
   // a talisman at work: a small silver chime
+  // the trophies charged again: a quick rising pair of notes
+  recharge: [0.45, 0, 700, 0, 0.04, 0.2, 0, 1.5, 0, 0, 350, 0.05, 0, 0, 0, 0, 0.03, 0.6, 0.03],
+  // each talisman family rings its own way: parry and rail a high silver; powder a low brass; rope a reedy pluck;
+  // pistol a dry click and ring
+  talismanRail: [0.4, 0, 1700, 0, 0.03, 0.25, 0, 1.8, 0, 0, -400, 0.06, 0, 0, 0, 0, 0.04, 0.5, 0.05],
+  talismanPowder: [0.5, 0, 420, 0, 0.05, 0.35, 0, 1.4, 0, 0, 210, 0.07, 0, 0, 0, 0, 0.05, 0.5, 0.06],
+  talismanRope: [0.4, 0.05, 620, 0, 0.02, 0.2, 2, 1.2, 8, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.5, 0.03],
+  talismanPistol: [0.4, 0, 1100, 0, 0.01, 0.15, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0.02, 0.5, 0.02],
   talisman: [0.4, 0, 1500, 0, 0.03, 0.25, 0, 1.8, 0, 0, -400, 0.06, 0, 0, 0, 0, 0.04, 0.5, 0.05],
   read: [0.5, 0, 660, 0.01, 0.06, 0.3, 0, 1.4, 0, 0, 330, 0.08, 0, 0, 0, 0, 0.05, 0.6, 0.04],
   // a trophy taken over the body: a deep bell and a bright ring together
@@ -112,5 +120,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", barrelRoll: "barrelRoll", scrape: "scrape", flicker: "flicker", lightning: "lightning", barrelThud: "barrelThud", read: "read", trophy: "trophy", talisman: "talisman", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", barrelRoll: "barrelRoll", scrape: "scrape", flicker: "flicker", lightning: "lightning", barrelThud: "barrelThud", read: "read", trophy: "trophy", talisman: "talisman", recharge: "recharge", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
 };

@@ -70,7 +70,7 @@ export function loadSprite(doc: SpriteDoc): Sprite {
       normal: strip(doc, (c) => c),
       flash: strip(doc, () => [255, 255, 255, 255]),
       rim: strip(doc, () => [188, 236, 220, 255]), // sea5: the hero's light rim, so he never sinks into a crowd
-      gold: strip(doc, () => [200, 148, 40, 255]), // gold1: an elite's rim, the man with a technique worth taking
+      gold: strip(doc, () => [108, 76, 20, 255]), // gold0, a dull ochre: an elite's rim, the man with a technique worth taking
       goldLit: strip(doc, () => [255, 246, 192, 255]), // gold3: an elite whose signature the hero has read
       ink: strip(doc, () => [20, 15, 28, 255]), // ink: a dark outline for a pale ghost of the hero (the way aboard)
       danger: strip(doc, (c) => [Math.min(255, c[0]! * 0.4 + 255 * 0.6), c[1]! * 0.45 + 90 * 0.55, c[2]! * 0.35 + 50 * 0.65, 255]),

@@ -1,7 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
-import { TROPHIES, TROPHY_SLOTS, trophyOf } from "../data/trophies.ts";
+import { TROPHIES, TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyOf } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
@@ -58,6 +58,7 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       freeze(foe, PARRY.perfectHitstop);
       w.events.push({ t: "parry", x: at.x, y: at.y, dir, target: "player" });
       readSignature(w, foe); // a perfect parry of an elite's signature reads it
+      rechargeTrophies(w);
       return;
     }
     // block: posture takes it, pushed back
@@ -202,7 +203,15 @@ export function readSignature(w: World, foe: Foe): void {
   w.events.push({ t: "read", x: foe.x, y: foe.y - foe.h, trophy: t });
 }
 
+/** A perfect parry or a finisher charges the trophy techniques again (each has one use per charge). */
+export function rechargeTrophies(w: World): void {
+  const spent = w.build.trophies.some((_, i) => w.build.charged[i] === false);
+  w.build.charged = w.build.trophies.map(() => true);
+  if (spent) w.events.push({ t: "recharge", x: w.player.x, y: w.player.y - 44 });
+}
+
 function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir: number): void {
+  rechargeTrophies(w);
   // finishing a read elite takes his signature: the newest trophy first, the oldest pushed out past two
   const t = trophyOf(foe.type);
   if (foe.brain.read && t) {
@@ -264,8 +273,8 @@ export function stepBullets(w: World): void {
       if (b.kind === "wave" && (b.x < w.level.left || b.x > w.level.right || Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4)) > 1)) { b.life = 0; break; }
       if (b.kind === "wave" && mine) {
         // the hero's own toll: it rings under the feet of every foe on the deck it passes
-        const foe = w.foes.find((o) => o.state !== "dead" && o.onGround && Math.abs(b.x - o.x) <= o.w / 2 + 2 && Math.abs(o.y - b.y - 4) < 6 && !b.hitIds?.includes(o.id));
-        if (foe) { (b.hitIds ??= []).push(foe.id); hurtFoe(w, foe, PLAYER_ATTACKS.t_toll.damage, PLAYER_ATTACKS.t_toll.posture, dir * 1.5, { x: foe.x, y: foe.y - 8 }, true, 5); if (foe.state === "hurt") foe.stateLen += 18; }
+        const foe = w.foes.find((o) => o.state !== "dead" && o.onGround && Math.abs(b.x - o.x) <= o.w / 2 + 2 && Math.abs(o.y - b.y - 4) < 6 && !b.hitIds?.includes(o.id) && w.tick >= o.brain.tollImmune);
+        if (foe) { (b.hitIds ??= []).push(foe.id); foe.brain.tollImmune = w.tick + TROPHY_TOLL_IMMUNE; hurtFoe(w, foe, PLAYER_ATTACKS.t_toll.damage, PLAYER_ATTACKS.t_toll.posture, dir * 1.5, { x: foe.x, y: foe.y - 8 }, true, 5); if (foe.state === "hurt") foe.stateLen += 18; }
         continue;
       }
       if (b.kind === "wave") {
