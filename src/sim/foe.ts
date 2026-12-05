@@ -6,6 +6,7 @@ import { approach, integrate, footsteps, regenPosture, setState } from "./body.t
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope } from "./props.ts";
 import { ARENA } from "../data/arena.ts";
+import { CARGO } from "../data/combat.ts";
 import { next, range } from "./rng.ts";
 import type { Foe, World } from "./types.ts";
 
@@ -20,6 +21,21 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 }
 
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
+/** The frame this attack would reach the hero if started now: blade landing, ball or lob arrival, wave arrival, blast. */
+export function impactTick(w: World, f: Foe, id: string): number {
+  const T = enemyType(f.type), d = T.attacks[id]!, p = w.player, dist = Math.abs(p.x - f.x);
+  if (d.feint) return w.tick + d.feint.at + T.attacks[d.feint.into]!.startup;
+  if (d.teleport) return w.tick + d.startup + T.attacks[d.teleport.into]!.startup;
+  let t = w.tick + d.startup;
+  if (d.ranged) t += dist / d.ranged.speed;
+  if (d.bolt) t += dist / d.bolt.speed;
+  if (d.cannon) t += Math.abs(p.x - (w.level.cannon?.x ?? f.x)) / d.cannon.speed;
+  if (d.waves) t += Math.max(0, dist - 8) / d.waves.speed;
+  if (d.thrown) t += d.thrown.flight + (d.thrown.kind === "grenade" ? 50 : 0);
+  if (d.cutsRope) t += CARGO.warn + 14;
+  return Math.round(t);
+}
+
 export function tokenFree(w: World, f: Foe, id: string): boolean {
   // the hero's finisher is his moment: nobody starts a swing until it and its slow-mo are over
   if (w.player.state === "finisher" || w.slowmo > 0 || w.slowmoDelay > 0 || w.calm > 0) return false;
@@ -27,15 +43,20 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
   if (ranged && w.rangedCalm > 0) return false;
   if (ranged && w.foes.some((o) => o !== f && o.state === "attack" && !isRangedAttack(enemyType(o.type).attacks[o.attack]!) && o.stateT < enemyType(o.type).attacks[o.attack]!.startup && o.stateT >= enemyType(o.type).attacks[o.attack]!.startup - TOKENS.windupGuard)) return false;
   const busy = w.foes.filter((o) => o !== f && o.state === "attack" && isRangedAttack(enemyType(o.type).attacks[o.attack]!) === ranged).length;
-  return busy < (ranged ? TOKENS.ranged : TOKENS.melee);
+  if (busy >= (ranged ? TOKENS.ranged : TOKENS.melee)) return false;
+  // the scheduler: this attack must not reach the hero within impactGap frames of another foe's booked impact
+  const at = impactTick(w, f, id);
+  return !w.impacts.some((i) => i.foe !== f.id && Math.abs(i.tick - at) < TOKENS.impactGap);
 }
 
-export function startFoeAttack(w: World, f: Foe, id: string): void {
+export function startFoeAttack(w: World, f: Foe, id: string, chained = false): void {
   const AI = enemyType(f.type).ai, d = enemyType(f.type).attacks[id]!;
   f.attack = id;
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
   if (isRangedAttack(d)) w.rangedCalm = TOKENS.rangedCalm;
+  // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
+  if (!chained) { w.impacts.push({ tick: impactTick(w, f, id), foe: f.id }); w.impacts.sort((a, b) => a.tick - b.tick); }
   if (d.cutsRope) {
     // pick the sling now and mark it: its shadow and a glint on its knot are the tell, not the cutter's body
     const p = w.player, sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
@@ -103,8 +124,17 @@ export function stepFoe(w: World, f: Foe): void {
       if (AI.gunCrew && gun) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
         if (atGun) f.facing = gun.facing as 1 | -1;
-      } else if (waiting && dist < AI.idealDist[1] + TOKENS.waitDist) want = -Math.sign(dx) * 0.7;
-      else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
+      } else if (waiting) {
+        // wait your turn on your own side, in a rank: nearest waiter closest, each next one a slot further out
+        const side = f.x >= p.x ? 1 : -1;
+        const rank = w.foes.filter((o) => o !== f && o.state === "move" && (o.x >= p.x ? 1 : -1) === side && Math.abs(o.x - p.x) < dist).length;
+        const slot = p.x + side * (AI.idealDist[1] + TOKENS.waitDist + rank * TOKENS.slotGap);
+        want = Math.abs(slot - f.x) > 4 ? Math.sign(slot - f.x) * 0.8 : 0;
+      } else if (AI.pushToRail && (p.x - w.level.left < 100 || w.level.right - p.x < 100) && sameLevel) {
+        // the hero is near a rail: work round to his inner side, so the next blow drives him over
+        const inner = p.x - w.level.left < 100 ? 1 : -1, spot = p.x + inner * (AI.idealDist[0] + 6);
+        want = Math.abs(spot - f.x) > 6 ? Math.sign(spot - f.x) : 0;
+      } else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
       else if (dist > AI.idealDist[1]) want = Math.sign(dx);
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
       f.vx = approach(f.vx, want * AI.walkSpeed, FEEL.groundAccel * 0.6);
@@ -125,14 +155,14 @@ export function stepFoe(w: World, f: Foe): void {
     }
     case "attack": {
       const d = attackDef(f);
-      if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into); break; } // the real blow comes now
+      if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into, true); break; } // the real blow comes now
       if (d.teleport && f.stateT === d.startup) {
         // out of the fog behind the hero, already facing him
         f.x = Math.max(w.level.left + 10, Math.min(w.level.right - 10, p.x - p.facing * d.teleport.behind));
         f.y = p.y; f.vx = 0; f.vy = 0;
         f.facing = p.x >= f.x ? 1 : -1;
         w.events.push({ t: "appear", x: f.x, y: f.y });
-        startFoeAttack(w, f, d.teleport.into);
+        startFoeAttack(w, f, d.teleport.into, true);
         break;
       }
       if (d.rehit && f.swingHit && (f.stateT - d.startup) % d.rehit === 0) f.swingHit = false; // a whirl can catch you again
@@ -147,19 +177,19 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (d.thrown && f.stateT === d.startup) {
         // a lob that lands where the hero stands now: flight time is fixed, so the arc is solved for that
         const T = d.thrown.flight, g = 0.32, sx = f.x + f.facing * d.thrown.hand[0], sy = f.y + d.thrown.hand[1];
-        const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
+        const tx = p.x, ty = p.y - 2; // lands at the hero's feet: the shadow on the deck is the hit point
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
       } else if (d.cannon && f.stateT === d.startup && w.level.cannon) {
         const gun = w.level.cannon, mx = gun.x + gun.facing * 22, my = w.level.floorY - 10, aimY = w.level.floorY + d.cannon.y;
-        w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: gun.facing * d.cannon.speed, life: 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
+        w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: gun.facing * d.cannon.speed, life: d.cannon.kind === "roundshot" ? Math.round(200 / d.cannon.speed) : 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
         w.events.push({ t: "cannon", x: mx, y: my, dir: gun.facing });
       } else if (d.gust && f.stateT === d.startup) {
         w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });
         if (Math.sign(p.x - f.x) === f.facing && Math.abs(p.x - f.x) <= d.gust.reach && p.state !== "dead" && p.invuln === 0) {
           const braced = (p.state === "parry" || p.state === "block" || p.state === "blockhit") && p.onGround;
           // braced behind the guard he only slides; otherwise thrown back, not wounded, helpless for a moment (at the rail: over it)
-          if (braced) { p.vx = f.facing * 1.6; setState(p, "blockhit", 10); }
+          if (braced) { p.vx = f.facing * 1.6; setState(p, "blockhit", 10); w.events.push({ t: "brace", x: p.x, y: p.y, dir: f.facing }); }
           else { setState(p, "hurt", 18); p.vx = f.facing * d.gust.push; p.vy = -1.5; p.onGround = false; }
         }
       } else if (d.bolt && f.stateT === d.startup) {

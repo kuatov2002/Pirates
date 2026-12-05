@@ -23,6 +23,7 @@ export interface EnemyAI {
   ropeCutter?: string; // attack used to bring cargo down on a hero standing under it
   ropeCutRange?: number; // how far from the sling she can cut it (default: arm's and hook's length)
   gunCrew?: boolean; // stays at the deck gun; walks back to it when pulled away
+  pushToRail?: boolean; // when the hero is near a rail, works round to his inner side so the blow drives him over
 }
 
 export interface EnemyType {
@@ -45,6 +46,8 @@ export const TOKENS = {
   rangedCalm: 90, // after any ranged attack starts, no other may start for this long (group-wide)
   windupGuard: 20, // no ranged attack starts while a melee windup is this close to landing
   afterFinisher: 12, // foes hold their attacks this long after the hero's finisher ends
+  impactGap: 24, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
+  slotGap: 28, // waiting foes hold places this far apart on their own side
 } as const;
 
 /** Attacks that work at range (shots, lobs, waves, gusts, cannon) use the ranged token; blades use the melee one. */
@@ -71,7 +74,7 @@ export const MUSKETEER_AI: EnemyAI = {
 
 export const GUARD_AI: EnemyAI = {
   openingDelay: 50, cooldown: [44, 96], afterHurtCooldown: 30, idealDist: [34, 48], attackDist: 56, farDist: 40, walkSpeed: 0.75,
-  weights: { cleave: { near: 0.7, far: 0.3 }, spike: { near: 0.3, far: 0.7 } },
+  weights: { cleave: { near: 0.7, far: 0.3 }, spike: { near: 0.3, far: 0.7 } }, pushToRail: true,
   guardReactDist: 44, guardChance: 0.55, guardFrames: 40, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: true, riposte: "cleave",
 };
 
@@ -114,7 +117,7 @@ export const SHADE_AI: EnemyAI = {
 
 export const WITCH_AI: EnemyAI = {
   openingDelay: 50, cooldown: [50, 100], afterHurtCooldown: 30, idealDist: [70, 130], attackDist: 160, farDist: 50, walkSpeed: 0.85,
-  weights: { gust: { near: 0.6, far: 0.35 }, hex: { near: 0.4, far: 0.65 } }, ropeCutter: "hexcut", ropeCutRange: 220,
+  weights: { gust: { near: 0.6, far: 0.35 }, hex: { near: 0.4, far: 0.65 } }, ropeCutter: "hexcut", ropeCutRange: 220, pushToRail: true,
   guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.5, punishHits: 2, readsMash: false, riposte: null,
 };
 

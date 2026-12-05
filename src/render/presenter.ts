@@ -12,6 +12,7 @@ import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
+import { groundBelow } from "../sim/body.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 
 // every baked actor and prop is picked up by name: assets/actors/<type>.sprite.json, assets/props/<name>.sprite.json
@@ -86,7 +87,7 @@ export class Presenter {
             // a rope-cutter's tell sits on the knot of the sling he is after, not on his body
             const cutter = w.foes.find((f) => f.id === e.id), sling = cutter && foeAttackOf(cutter, e.attack)?.cutsRope ? w.cargo.find((c) => c.id === cutter.brain.slingId) : undefined;
             if (sling) this.vfx.tell(sling.x, sling.yardY + 6, true);
-            else this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable);
+            else this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable && !(cutter && foeAttackOf(cutter, e.attack)?.wind));
           }
           this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.heavy ? 0.9 : 0.5);
           break;
@@ -150,6 +151,7 @@ export class Presenter {
         case "reflect": this.snd("reflect", e.x); break;
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
         case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, w.level.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
+        case "brace": this.snd("brace", e.x); this.vfx.dust(e.x, e.y, -e.dir, 8); this.vfx.block(e.x + e.dir * 6, e.y - 28, e.y); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -246,7 +248,7 @@ export class Presenter {
     };
     for (const f of w.foes) {
       const at = lerp(f), [tag, t] = this.foeTag(w, f), tg = this.telegraphs.get(f.id);
-      const danger = f.state === "attack" && tg && tg.unparryable && (w.tick - tg.tick) < 14 && Math.floor((w.tick - tg.tick) / 3) % 2 === 0;
+      const danger = f.state === "attack" && tg && tg.unparryable && !foeAttackOf(f, f.attack)?.wind && (w.tick - tg.tick) < 14 && Math.floor((w.tick - tg.tick) / 3) % 2 === 0;
       // a vanishing shade thins out over its windup: drawn on alternate frames, then gone
       const fade = f.state === "attack" ? foeAttackOf(f, f.attack)?.teleport : undefined;
       if (fade && f.stateT > 6 && (f.stateT > 18 || f.stateT % 2)) continue;
@@ -264,11 +266,13 @@ export class Presenter {
     for (const b of w.bullets) {
       if ((b.kind !== "kettle" && b.kind !== "grenade") || b.g === undefined || b.vy === 0) continue;
       let x = b.x, y = b.y, vy = b.vy ?? 0, n = 0;
-      while (y < w.level.floorY - 2 && n++ < 200) { vy += b.g; x += b.vx; y += vy; }
+      while (y < groundBelow(w.level, x, b.y) - 2 && n++ < 200) { vy += b.g; x += b.vx; y += vy; }
       const k = Math.max(0.25, Math.min(1, 1 - (w.level.floorY - b.y) / 90)), half = Math.round(3 + 5 * k);
-      ctx.globalAlpha = 0.35 + 0.45 * k; ctx.fillStyle = C.ink;
-      ctx.fillRect(Math.round(x) - half, w.level.floorY + 1, half * 2 + 1, 2); ctx.fillRect(Math.round(x) - half + 2, w.level.floorY, half * 2 - 3, 1);
-      ctx.globalAlpha = 1;
+      const gy = groundBelow(w.level, x, b.y);
+      ctx.globalAlpha = 0.45 + 0.45 * k; ctx.fillStyle = C.ink;
+      ctx.fillRect(Math.round(x) - half, gy, half * 2 + 1, 3);
+      ctx.globalAlpha = 1; ctx.fillStyle = C.sea5;
+      ctx.fillRect(Math.round(x) - half - 1, gy + 1, 1, 1); ctx.fillRect(Math.round(x) + half + 1, gy + 1, 1, 1);
     }
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
     for (const b of w.bullets) {

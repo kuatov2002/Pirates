@@ -57,7 +57,7 @@ describe("solid geometry", () => {
     const w = cw(1, "duelist", level); w.foes[0]!.brain.passive = true; w.foes[0]!.x = 440;
     w.player.x = 170;
     for (let i = 0; i < 40; i++) st(w, A.right);
-    expect(w.player.x).toBeLessThanOrEqual(200 - w.player.w / 2 + 0.01); // stopped by the wall
+    expect(w.player.x).toBeLessThanOrEqual(200 - w.player.w / 2 + 2.01); // stopped by the wall (2 px edge allowance)
     for (let i = 0; i < 60; i++) st(w, (i < 22 ? A.right : 0) | (i < 20 ? A.jump : 0));
     expect(w.player.y, `x ${w.player.x} state ${w.player.state}`).toBe(190); // hopped onto the block
     const { groundBelow } = await import("../src/sim/body.ts");

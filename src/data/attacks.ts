@@ -31,6 +31,7 @@ export interface AttackDef {
   // the readable answer to an unparryable (parryable attacks are answered with a parry): jump it, back off, get out
   // from under / away from the landing, brace against it (guard), or stay on the deck (do not jump)
   answer?: "jump" | "back" | "move" | "brace" | "stay";
+  wind?: boolean; // tell in pale wind colours instead of danger red: braced behind the guard it does nothing
 }
 
 const a = (d: AttackDef) => d;
@@ -116,7 +117,7 @@ export const SHADE_ATTACKS = {
 // Storm witch: a gust that throws the hero back (no parry, no wound: but at the rail it means the sea), a slow hex
 // bolt (block it, or perfect-parry it back at her), and a hex that parts a sling over the hero from afar.
 export const WITCH_ATTACKS = {
-  gust: a({ answer: "brace", gust: { push: 4.6, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
+  gust: a({ wind: true, answer: "brace", gust: { push: 4.6, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
   hex: a({ bolt: { speed: 3.4, muzzle: [16, -28] }, id: "hex", startup: 24, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 24, knockback: 2.2, hitstop: 6, trauma: 0.35, parryable: true, step: 0, heavy: false }),
   hexcut: a({ answer: "move", cutsRope: true, id: "hexcut", startup: 30, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: false }),
 } as const;

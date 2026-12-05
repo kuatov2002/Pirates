@@ -118,6 +118,7 @@ export type SimEvent =
   | { t: "toll"; x: number; y: number }
   | { t: "appear"; x: number; y: number }
   | { t: "gust"; x: number; y: number; dir: number }
+  | { t: "brace"; x: number; y: number; dir: number }
   | { t: "shieldRip"; x: number; y: number }
   | { t: "cannon"; x: number; y: number; dir: number }
   | { t: "reflect"; x: number; y: number }
@@ -152,6 +153,7 @@ export interface World {
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session
+  impacts: { tick: number; foe: number }[]; // when each committed attack will reach the hero (the group scheduler)
   calm: number; // frames after the hero's finisher during which no foe may start an attack
   rangedCalm: number; // frames before any foe may start another ranged attack (shots, lobs, waves)
   duelType: string; // enemy types the arena keeps sending, comma separated (a group when there is more than one)

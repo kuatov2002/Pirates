@@ -366,7 +366,7 @@ describe("unparryable tells", () => {
     const { readFileSync } = await import("node:fs");
     const presenter = readFileSync("src/render/presenter.ts", "utf8");
     // the presenter turns the telegraph flag into the danger glint and the red-orange body tint
-    expect(presenter).toMatch(/this\.vfx\.tell\([^)]*e\.unparryable\)/);
+    expect(presenter).toMatch(/this\.vfx\.tell\([^;]*e\.unparryable/);
     expect(presenter).toMatch(/tg\.unparryable/);
     for (const T of Object.values(ENEMIES)) for (const [id, d] of Object.entries(T.attacks)) {
       const w = createWorld(1, T.id), f = w.foes[0]!;
@@ -424,5 +424,49 @@ describe("critic G2 pass 1 fixes", () => {
       }
     }
     expect(minGap).toBeGreaterThanOrEqual(90);
+  });
+});
+
+describe("critic G2 pass 2 fixes", () => {
+  it("group scheduler: booked impacts from different foes are never closer than the gap", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    const { TOKENS } = await import("../src/data/enemies.ts");
+    for (const group of ["monk-bell,fog-shade,novice-flail", "marine-officer,grenadier,iron-marine", "cook,merchant-guard,deckhand"]) for (let s = 1; s <= 20; s++) {
+      const w = createWorld(s, group), b = createBot("skilled", s);
+      const booked: { tick: number; foe: number }[] = [];
+      for (let i = 0; i < 1800 && w.phase === "fight"; i++) {
+        const before = new Set(w.impacts);
+        step(w, botInput(b, w));
+        for (const im of w.impacts) if (!before.has(im)) booked.push(im);
+      }
+      booked.sort((a, c) => a.tick - c.tick);
+      for (let k = 1; k < booked.length; k++) if (booked[k]!.foe !== booked[k - 1]!.foe) expect(booked[k]!.tick - booked[k - 1]!.tick, `${group} seed ${s}`).toBeGreaterThanOrEqual(TOKENS.impactGap);
+    }
+  });
+  it("a roundshot spends itself before reaching the main-deck barrel at the bow", () => {
+    const w = createWorld(3, "chainshot-gunner"), f = w.foes[0]!, log: SimEvent[] = [];
+    f.x = 436; f.brain.cooldown = 1e9; w.player.x = 300; w.player.invuln = 999;
+    force(w, "roundshot");
+    for (let i = 0; i < 140; i++) { step(w, 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "explosion")).toBe(false);
+  });
+  it("a kettle lands where its shadow is: on the hero's feet", () => {
+    const w = setup("cook", 100);
+    force(w, "kettle");
+    for (let i = 0; i < 31; i++) step(w, 0);
+    const k = w.bullets.find((b) => b.kind === "kettle")!;
+    let x = k.x, y = k.y, vy = k.vy!;
+    while (y < 220) { vy += k.g!; x += k.vx; y += vy; }
+    expect(Math.abs(x - w.player.x)).toBeLessThan(4);
+  });
+  it("the witch works round to the inner side of a hero at the rail and gusts him over", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    let overs = 0;
+    for (let s = 1; s <= 20; s++) {
+      const w = createWorld(s, "storm-witch"), b = createBot("newbie", s);
+      w.player.x = 60; w.foes[0]!.x = 200; w.cargo = [];
+      for (let i = 0; i < 900 && w.phase === "fight"; i++) { step(w, botInput(b, w) & ~A.parry); if (w.events.some((e) => e.t === "overboard" && e.kind === "player")) overs++; }
+    }
+    expect(overs).toBeGreaterThan(0);
   });
 });
