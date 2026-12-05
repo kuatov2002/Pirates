@@ -102,6 +102,15 @@ export const THROWN = {
   puddleBite: 45, // a hero standing in it is scalded again after this many frames
 } as const;
 
+export const GUN = {
+  turnFrames: 30, // swinging the gun round to the other side
+  reload: 180, // frames before the hero can fire it again
+  breech: 10, // how close to the breech you must stand to work it
+  damage: 40,
+  posture: 60,
+  knockback: 5,
+} as const;
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

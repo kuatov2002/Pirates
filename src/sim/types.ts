@@ -121,6 +121,7 @@ export type SimEvent =
   | { t: "brace"; x: number; y: number; dir: number }
   | { t: "shieldRip"; x: number; y: number }
   | { t: "cannon"; x: number; y: number; dir: number }
+  | { t: "gunTurn"; x: number; y: number }
   | { t: "reflect"; x: number; y: number }
   | { t: "overboard"; x: number; y: number; kind: Kind }
   | { t: "seaSplash"; x: number; y: number; kind: Kind }
@@ -144,6 +145,7 @@ export interface World {
   foes: Foe[];
   bullets: Bullet[];
   barrels: Barrel[];
+  gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
   cargo: Cargo[];
   events: SimEvent[];
   phase: Phase;

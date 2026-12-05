@@ -16,9 +16,10 @@ export interface Level {
   anchors: readonly Anchor[];
   barrels: readonly { x: number; y: number }[];
   cargo: readonly { x: number; y: number; yardY: number }[]; // a crate slung under a yard at yardY, hanging at y
-  cannon: { x: number; facing: number } | null;
+  cannon: { x: number; y?: number; facing: number } | null;
   playerStart: number;
   foeStart: number;
+  rails?: { left: "low" | "high"; right: "low" | "high" }; // a low rail lets a thrown fighter go over the side; a high one stops him (default low)
   startProbeY?: number; // the hero starts on the first surface below this height at playerStart (default: top of the level)
   spawns?: readonly { x: number; y: number }[]; // where the enemies of this level stand (generated ships)
   ship?: import("../sim/shipgen.ts").ShipLayout; // present when the level is a generated ship

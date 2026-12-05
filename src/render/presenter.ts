@@ -1,7 +1,7 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -173,6 +173,7 @@ export class Presenter {
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
         case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, w.level.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
         case "brace": this.snd("brace", e.x); this.vfx.dust(e.x, e.y, -e.dir, 8); this.vfx.block(e.x + e.dir * 6, e.y - 28, e.y); break;
+        case "gunTurn": this.snd("hookAttach", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -269,8 +270,8 @@ export class Presenter {
       ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
     }
     this.drawCargo(ctx, w);
-    const gun = w.level.cannon;
-    if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), w.level.floorY, gun.facing);
+    const gun = w.gun;
+    if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
     for (const b of w.barrels) if (b.alive) drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
 
     const lerp = (f: Fighter) => {

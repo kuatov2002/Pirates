@@ -37,7 +37,7 @@ function createWorldShell(seed: number, foeType: string, level: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
-    bullets: [], barrels: createBarrels(level), cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
+    bullets: [], barrels: createBarrels(level), gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
   };
 }
 
@@ -49,6 +49,7 @@ function restart(w: World): void {
   w.barrels = createBarrels(w.level);
   w.cargo = createCargo(w.level);
   w.hazards = [];
+  w.gun = w.level.cannon ? { x: w.level.cannon.x, y: w.level.cannon.y ?? w.level.floorY, facing: w.level.cannon.facing, turn: 0, reload: 0 } : null;
   w.phase = "fight";
   w.phaseT = 0;
   w.slowmo = 0;
@@ -149,6 +150,7 @@ export function step(w: World, held: number): void {
   stepBarrels(w);
   stepCargo(w);
   stepHazards(w);
+  if (w.gun) { if (w.gun.reload > 0) w.gun.reload--; if (w.gun.turn > 0 && --w.gun.turn === 0) w.gun.facing = -w.gun.facing; }
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames
   for (const f of frozen) if (f.freeze > 0) f.freeze--;
   overboard(w);

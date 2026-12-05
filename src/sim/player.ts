@@ -2,7 +2,7 @@ import { A } from "./actions.ts";
 import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId } from "../data/attacks.ts";
-import { PARRY, POSTURE, PISTOL, HOOK } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope } from "./props.ts";
@@ -174,6 +174,20 @@ function cutSlings(w: World, p: Player, d: { reach: readonly [number, number]; h
   }
 }
 
+/** At the breech of the deck gun, "up" fires it at the side it faces, or swings it round when the foes are behind it. */
+function workGun(w: World, p: Player): void {
+  const g = w.gun;
+  if (!g || g.turn > 0 || Math.abs(p.x - (g.x - g.facing * 16)) > GUN.breech || Math.abs(p.y - g.y) > 4) return;
+  const alive = w.foes.filter((f) => f.state !== "dead");
+  const ahead = alive.some((f) => Math.sign(f.x - g.x) === g.facing);
+  if (!ahead && alive.length) { g.turn = GUN.turnFrames; w.events.push({ t: "gunTurn", x: g.x, y: g.y }); return; }
+  if (g.reload > 0) return;
+  const mx = g.x + g.facing * 22, my = g.y - 10;
+  w.bullets.push({ x: mx, y: my, vx: g.facing * 6.5, life: Math.round(260 / 6.5), owner: p.id, kind: "roundshot" });
+  w.events.push({ t: "cannon", x: mx, y: my, dir: g.facing });
+  g.reload = GUN.reload;
+}
+
 /** A committed attack never carries the player off a raised deck: only walking off a ledge drops you. */
 function keepOnLedge(w: World, p: Player): void {
   const pl = w.level.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
@@ -231,6 +245,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   let suspended = false;
   switch (p.state) {
     case "move":
+      if (pressed & A.up && p.onGround) workGun(w, p);
       moveControl(w, p, held, pressed);
       footsteps(w, p);
       break;

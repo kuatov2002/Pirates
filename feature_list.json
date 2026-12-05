@@ -838,7 +838,7 @@
       "screenshot or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g3.tag-rigging",
@@ -860,7 +860,7 @@
       "screenshot or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g3.tag-cannon",
@@ -871,7 +871,7 @@
       "screenshot or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g3.tag-hold",

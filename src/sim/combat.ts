@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope } from "./props.ts";
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
@@ -241,7 +241,8 @@ export function stepBullets(w: World): void {
               b.life = 0;
               break;
             }
-            hurtFoe(w, foe, PISTOL.damage, PISTOL.posture, dir * PISTOL.knockback, { x: b.x, y: b.y }, true, PISTOL.hitstop);
+            const big = b.kind === "roundshot";
+            hurtFoe(w, foe, big ? GUN.damage : PISTOL.damage, big ? GUN.posture : PISTOL.posture, dir * (big ? GUN.knockback : PISTOL.knockback), { x: b.x, y: b.y }, true, PISTOL.hitstop);
             w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" });
             b.life = 0;
             break;

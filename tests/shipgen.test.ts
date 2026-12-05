@@ -32,3 +32,37 @@ describe("pathability checker", () => {
     expect(checkLevel(level, { x: 250, y: 222 }, [{ x: 320, y: 100 }]).ok).toBe(true);
   });
 });
+
+describe("ship systems", () => {
+  it("rails: a castle end is high and stops a thrown foe; a low end lets him over", async () => {
+    const { createWorld, step } = await import("../src/sim/world.ts");
+    const { A } = await import("../src/sim/actions.ts");
+    const run = (rail: "low" | "high") => {
+      const level = { ...DECK_ARENA, barrels: [], cargo: [], cannon: null, rails: { left: "low" as const, right: rail } };
+      const w = createWorld(1, "deckhand", level), f = w.foes[0]!;
+      f.x = 450; f.brain.passive = true; f.facing = -1; w.player.x = 428; w.player.facing = 1;
+      let over = false;
+      step(w, A.heavy);
+      for (let i = 0; i < 90; i++) { step(w, 0); if (w.events.some((e) => e.t === "overboard")) over = true; }
+      return over;
+    };
+    expect(run("low")).toBe(true);
+    expect(run("high")).toBe(false);
+  });
+  it("the hero swings the deck gun round to face the foes, then fires it into them", async () => {
+    const { createWorld, step } = await import("../src/sim/world.ts");
+    const { A } = await import("../src/sim/actions.ts");
+    const w = createWorld(1, "deckhand");
+    const g = w.gun!;
+    const f = w.foes[0]!; f.brain.passive = true; f.x = 452; // behind the gun, which faces left (port)
+    w.player.x = g.x - g.facing * 16; w.player.y = g.y;
+    const log: string[] = [];
+    step(w, A.up);
+    for (let i = 0; i < 40; i++) step(w, 0);
+    expect(g.facing).toBe(1); // swung round
+    w.player.x = g.x - g.facing * 16;
+    for (let i = 0; i < 60; i++) { step(w, i === 0 ? A.up : 0); for (const e of w.events) log.push(e.t + (e.t === "hit" ? (e as { target: string }).target : "")); }
+    expect(log).toContain("cannon");
+    expect(log).toContain("hitfoe");
+  });
+});

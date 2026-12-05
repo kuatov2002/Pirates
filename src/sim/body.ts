@@ -24,8 +24,9 @@ export function integrate(w: World, f: Fighter, gravity: number, suspended = fal
   if (f.over) { f.vy = Math.min(f.vy + gravity, FEEL.maxFall); return; } // over the side: nothing to stand on until the sea
   // the ship's ends have a low rail: a fighter thrown hard against it while not in control goes over
   const thrown = Math.abs(f.vx) >= OVERBOARD.speed && OVERBOARD.helpless.includes(f.state);
-  if (f.x < L.left + half) { if (thrown) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = L.left + half; f.vx = Math.max(0, f.vx); }
-  if (f.x > L.right - half) { if (thrown) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = L.right - half; f.vx = Math.min(0, f.vx); }
+  const lowL = (L.rails?.left ?? "low") === "low", lowR = (L.rails?.right ?? "low") === "low";
+  if (f.x < L.left + half) { if (thrown && lowL) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = L.left + half; f.vx = Math.max(0, f.vx); }
+  if (f.x > L.right - half) { if (thrown && lowR) { f.over = true; f.vy = Math.min(f.vy, -2); w.events.push({ t: "overboard", x: f.x, y: f.y, kind: f.kind }); return; } f.x = L.right - half; f.vx = Math.min(0, f.vx); }
   if (f.dropThrough > 0) f.dropThrough--;
 
   // solids block from the sides and from below; their tops are ground

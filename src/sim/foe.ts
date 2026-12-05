@@ -29,7 +29,7 @@ export function impactTick(w: World, f: Foe, id: string): number {
   let t = w.tick + d.startup;
   if (d.ranged) t += dist / d.ranged.speed;
   if (d.bolt) t += dist / d.bolt.speed;
-  if (d.cannon) t += Math.abs(p.x - (w.level.cannon?.x ?? f.x)) / d.cannon.speed;
+  if (d.cannon) t += Math.abs(p.x - (w.gun?.x ?? f.x)) / d.cannon.speed;
   if (d.waves) t += Math.max(0, dist - 8) / d.waves.speed;
   if (d.thrown) t += d.thrown.flight + (d.thrown.kind === "grenade" ? 50 : 0);
   if (d.cutsRope) t += CARGO.warn + 14;
@@ -120,7 +120,7 @@ export function stepFoe(w: World, f: Foe): void {
       const waiting = myRanged ? rangedBusy : meleeBusy;
       let want = 0;
       // gun crew: stand behind the gun; the gun shoots only from there
-      const gun = w.level.cannon, gunX = gun ? gun.x - gun.facing * 16 : f.x, atGun = !!gun && Math.abs(f.x - gunX) < 6;
+      const gun = w.gun && w.gun.turn === 0 ? w.gun : null, gunX = gun ? gun.x - gun.facing * 16 : f.x, atGun = !!gun && Math.abs(f.x - gunX) < 6;
       if (AI.gunCrew && gun) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
         if (atGun) f.facing = gun.facing as 1 | -1;
@@ -181,8 +181,8 @@ export function stepFoe(w: World, f: Foe): void {
         const tx = p.x, ty = p.y - 2; // lands at the hero's feet: the shadow on the deck is the hit point
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
-      } else if (d.cannon && f.stateT === d.startup && w.level.cannon) {
-        const gun = w.level.cannon, mx = gun.x + gun.facing * 22, my = w.level.floorY - 10, aimY = w.level.floorY + d.cannon.y;
+      } else if (d.cannon && f.stateT === d.startup && w.gun) {
+        const gun = w.gun, mx = gun.x + gun.facing * 22, my = gun.y - 10, aimY = gun.y + d.cannon.y;
         w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: gun.facing * d.cannon.speed, life: d.cannon.kind === "roundshot" ? Math.round(200 / d.cannon.speed) : 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
         w.events.push({ t: "cannon", x: mx, y: my, dir: gun.facing });
       } else if (d.gust && f.stateT === d.startup) {
