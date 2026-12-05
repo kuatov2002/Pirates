@@ -3,8 +3,9 @@ import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef } from "../data/chain.ts";
+import { TROPHIES } from "../data/trophies.ts";
 import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
-import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
+import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist } from "./props.ts";
 import { wetDepth, deckDrift } from "./water.ts";
@@ -79,7 +80,13 @@ function fire(w: World, p: Player, action: number, held: number): void {
     startAttack(w, p, n.tech, held, { def: techniqueDef(n.tech, n.mods), mods: n.mods });
     return;
   }
-  if (action === A.heavy) { p.chainIx = 0; startAttack(w, p, "heavy", held); return; }
+  if (action === A.heavy) {
+    p.chainIx = 0;
+    // heavy with up or down: the first or the second trophy technique, if the hero has taken one
+    const t = held & A.up ? w.build.trophies[0] : held & A.down ? w.build.trophies[1] : undefined;
+    startAttack(w, p, t ? TROPHIES[t].attack : "heavy", held);
+    return;
+  }
   if (action === A.shoot) {
     if (p.loaded) { setState(p, "shoot", PISTOL.startup + PISTOL.recovery); return; }
     setState(p, "reload", PISTOL.reloadFrames);
@@ -318,7 +325,20 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (p.onGround) keepOnLedge(w, p);
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
-      for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (d.rehit && p.stateT > d.startup && (p.stateT - d.startup) % d.rehit === 0) p.swingHit = false; // a whirl bites again
+      if (d.waves && p.stateT === d.startup) {
+        for (const dir of [-1, 1]) w.bullets.push({ x: p.x + dir * 8, y: p.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: p.id, kind: "wave" });
+        w.events.push({ t: "toll", x: p.x, y: p.y });
+      }
+      if (d.gust && p.stateT === d.startup) {
+        // a witch's breath from the hero's hand: foes in front are thrown back, helpless (at a low rail: over it)
+        w.events.push({ t: "gust", x: p.x, y: p.y - 24, dir: p.facing });
+        for (const f of w.foes) if (f.state !== "dead" && Math.sign(f.x - p.x) === p.facing && Math.abs(f.x - p.x) <= d.gust.reach && Math.abs(f.y - p.y) < 24) {
+          f.vx = p.facing * d.gust.push; f.vy = -1.5; f.onGround = false; setState(f, "hurt", 20);
+          addPosture(f, d.posture, POSTURE.enemyMax);
+        }
+      }
+      if (!d.waves && !d.gust) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (ends) {

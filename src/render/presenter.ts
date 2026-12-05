@@ -17,6 +17,7 @@ import type { Level } from "../data/arena.ts";
 import { groundBelow } from "../sim/body.ts";
 import { waterAt } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
+import type { TrophyId } from "../data/trophies.ts";
 
 // every baked actor and prop is picked up by name: assets/actors/<type>.sprite.json, assets/props/<name>.sprite.json
 const SPRITE_DOCS = import.meta.glob(["../../assets/actors/*.sprite.json", "../../assets/props/*.sprite.json"], { eager: true, import: "default" }) as Record<string, SpriteDoc>;
@@ -27,6 +28,15 @@ const foeAttackOf = (f: Foe, id: string): AttackDef | undefined => enemyType(f.t
 export interface Settings { shake: number; flash: number }
 
 interface Telegraph { tick: number; unparryable: boolean; id: number }
+
+// 9x9 icons of the trophy techniques: # steel, o gold or brass, w wood
+const TROPHY_ICONS: Record<TrophyId, readonly string[]> = {
+  thrust: [".........", ".........", ".........", "o.......#", "oo######.", "o.......#", ".........", ".........", "........."],
+  whirl: ["...ooo...", "..o...o..", ".o.....o.", ".o..w..o.", ".o...w.##", "..o...###", "...ooo.##", ".........", "........."],
+  toll: ["....w....", "...ooo...", "..ooooo..", "..ooooo..", ".ooooooo.", "ooooooooo", "....o....", "#.#...#.#", "........."],
+  gust: [".........", ".#####...", "......#..", ".####..#.", ".....#.#.", ".###..#..", "....#....", ".........", "........."],
+  cleave: ["....##...", "...####..", "..######.", "...#w###.", "....w##..", "....w....", "....w....", "....w....", "....o...."],
+};
 
 // 9x9 pixel icons for the ways aboard: # outline, o metal or wood (gold when chosen), x the dark of a hole
 const ENTRY_ICONS: Record<"yard" | "bow" | "breach", readonly string[]> = {
@@ -49,6 +59,8 @@ export class Presenter {
   private inkout = 0; // impact frames: the scene goes to ink and the fighters to white for two frames
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
+  private trophyFlash = 0;
+  private hudTrophies: readonly TrophyId[] = [];
   private tracers: { x0: number; x1: number; y: number; slope: number; life: number }[] = [];
   private deathFade = 0;
   private shakePhase = 0;
@@ -152,6 +164,8 @@ export class Presenter {
           // a technique shaped by a chain modifier rings and glints on the blade as it winds up
           if (e.mods?.length) { this.snd("temper", e.x, 0.6 + 0.2 * e.mods.length); this.vfx.tell(e.x - e.facing * 4, e.y - 34, false); }
           break;
+        case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
+        case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
@@ -321,6 +335,11 @@ export class Presenter {
       const fade = f.state === "attack" ? foeAttackOf(f, f.attack)?.teleport : undefined;
       if (fade && f.stateT > 6 && (f.stateT > 18 || f.stateT % 2)) continue;
       const bare = !f.brain.shield && this.sprites[`${f.type}-bare`];
+      // an elite stands out in a gold rim; once his signature is read it burns bright and pulses: finish him to take it
+      if (f.elite && f.state !== "dead") {
+        const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag)), lit = f.brain.read && (w.tick >> 3) % 2 === 0;
+        for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, lit ? "goldLit" : "gold");
+      }
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       this.drawTelegraph(ctx, w, f, at);
     }
@@ -374,6 +393,8 @@ export class Presenter {
     for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.hudTrophies = w.build.trophies;
+    if (this.trophyFlash > 0) this.trophyFlash--;
     this.drawHud(ctx, p);
     if (this.deathFade > 0) {
       ctx.globalAlpha = this.deathFade * 0.55;
@@ -647,5 +668,12 @@ export class Presenter {
     ctx.fillStyle = p.loaded ? C.wood3 : C.wood0;
     ctx.fillRect(x, y + 2, 3, 4);
     if (p.loaded) { ctx.fillStyle = C.gold2; ctx.fillRect(x, y + 5, 3, 1); }
+    // the trophy techniques taken: up to two small icons, the newest first; a new one glints for a moment
+    this.hudTrophies.forEach((id, i) => {
+      const tx = x + 18 + i * 13, ty = 4;
+      ctx.fillStyle = C.ink; ctx.fillRect(tx - 1, ty - 1, 11, 11);
+      ctx.fillStyle = i === 0 && this.trophyFlash > 0 && (this.trophyFlash >> 2) % 2 ? C.gold3 : C.gold1; ctx.fillRect(tx - 1, ty - 1, 11, 1); ctx.fillRect(tx - 1, ty + 9, 11, 1);
+      TROPHY_ICONS[id].forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = row[k]; if (c !== ".") { ctx.fillStyle = c === "#" ? C.steel3 : c === "o" ? C.gold2 : C.wood3; ctx.fillRect(tx + k, ty + j, 1, 1); } } });
+    });
   }
 }

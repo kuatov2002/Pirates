@@ -46,6 +46,12 @@ export const PLAYER_ATTACKS = {
   lunge: a({ trail: "thrust", id: "lunge", startup: 8, active: 3, recovery: 14, reach: [6, 46], height: [-34, -16], damage: 12, posture: 10, blockPosture: 12, knockback: 2.0, hitstop: 5, trauma: 0.3, parryable: true, step: 2.4, heavy: false }),
   sweep: a({ trail: "low", id: "sweep", startup: 9, active: 3, recovery: 16, reach: [4, 34], height: [-16, 0], damage: 6, posture: 28, blockPosture: 20, knockback: 1.0, hitstop: 5, trauma: 0.3, parryable: true, step: 0.8, heavy: false, trip: true }),
   pommel: a({ id: "pommel", startup: 4, active: 2, recovery: 12, reach: [2, 22], height: [-40, -20], damage: 2, posture: 34, blockPosture: 40, knockback: 2.4, hitstop: 5, trauma: 0.28, parryable: true, step: 0.5, heavy: false }),
+  // trophy techniques (src/data/trophies.ts): a foe's signature, read with a perfect parry and taken with a finisher
+  t_thrust: a({ trail: "thrust", id: "t_thrust", startup: 14, active: 5, recovery: 18, reach: [6, 58], height: [-32, -14], damage: 26, posture: 24, blockPosture: 0, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: false, step: 2.8, heavy: true }),
+  t_whirl: a({ trail: "sweep", id: "t_whirl", startup: 10, active: 30, recovery: 16, reach: [-14, 34], height: [-40, -10], damage: 8, posture: 10, blockPosture: 14, knockback: 2.2, hitstop: 4, trauma: 0.3, parryable: true, step: 0.7, heavy: true, rehit: 10 }),
+  t_toll: a({ trail: "heavy", id: "t_toll", startup: 18, active: 2, recovery: 22, reach: [0, 0], height: [0, 0], damage: 10, posture: 30, blockPosture: 30, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true, waves: { speed: 3.6, life: 46 } }),
+  t_gust: a({ id: "t_gust", startup: 16, active: 2, recovery: 20, reach: [0, 0], height: [0, 0], damage: 0, posture: 20, blockPosture: 20, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true, gust: { push: 6.5, reach: 120 } }),
+  t_cleave: a({ trail: "heavy", id: "t_cleave", startup: 20, active: 5, recovery: 22, reach: [4, 50], height: [-50, -8], damage: 30, posture: 40, blockPosture: 50, knockback: 4.2, hitstop: 8, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
   finisher: a({ id: "finisher", startup: 8, active: 3, recovery: 26, reach: [0, 30], height: [-48, 0], damage: 999, posture: 0, blockPosture: 0, knockback: 2, hitstop: 14, trauma: 0.75, parryable: false, step: 0.4, heavy: true }),
 } as const;
 

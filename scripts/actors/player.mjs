@@ -64,6 +64,18 @@ const PO_WIND = { ...GUARD, crouch: 3, lean: -2, fx: 5, fy: -27, sa: -1.95, bx: 
 const PO_HIT = { ...GUARD, crouch: 4, lean: 7, fx: 18, fy: -28, sa: -2.05, bx: 5, by: -22, ffx: 12, fbx: -9, toeB: true };
 const PO_FOL = { ...PO_HIT, crouch: 4, lean: 3, fx: 13, fy: -27 };
 
+// trophy techniques, each the hero's own take on the blow it was read from: a duellist's coiled thrust, a flail's
+// mill of steel, the bell's toll struck into the deck, a witch's breath from the open hand, a guard's two-hand cleave
+const TT_WIND = { ...GUARD, crouch: 7, lean: -6, fx: -4, fy: -24, sa: 0.0, bx: -10, by: -30, ffx: 7, fbx: -9 };
+const TW_A = { ...GUARD, crouch: 5, lean: 4, fx: 22, fy: -24, sa: 0.1, bx: -9, by: -26, ffx: 10, fbx: -9 };
+const TW_B = { ...GUARD, crouch: 6, lean: -2, fx: -16, fy: -26, sa: 3.1, bx: 9, by: -26, armsFront: true, turn: 1.1, ffx: 9, fbx: -10 };
+const TO_UP = { ...GUARD, two: true, crouch: 1, lean: -4, fx: 2, fy: -46, sa: -1.55, ffx: 8, fbx: -8, toeF: true, toeB: true };
+const TO_DOWN = { ...GUARD, two: true, crouch: 13, lean: 8, fx: 13, fy: -4, sa: 1.45, ffx: 10, fbx: -10 };
+const TG_DRAW = { ...GUARD, crouch: 4, lean: -3, fx: -2, fy: -20, sa: 2.3, bx: -6, by: -30, ffx: 8, fbx: -9 };
+const TG_PUSH = { ...GUARD, crouch: 5, lean: 6, fx: -1, fy: -19, sa: 2.3, bx: 19, by: -30, ffx: 12, fbx: -10, toeB: true };
+const TC_UP = { ...GUARD, two: true, crouch: 3, lean: -6, fx: -6, fy: -44, sa: -2.9, ffx: 10, fbx: -9 };
+const TC_CUT = { ...GUARD, two: true, crouch: 10, lean: 9, fx: 21, fy: -14, sa: 0.95, ffx: 15, fbx: -13, toeB: true };
+
 const H_PREP = { ...GUARD, two: true, crouch: 5, lean: 1, fx: 4, fy: -30, sa: -1.9, ffx: 9, fbx: -8 };
 const H_UP = { ...GUARD, two: true, crouch: 2, lean: -4, fx: -2, fy: -44, sa: -2.65, ffx: 10, fbx: -8, toeF: true };
 const H_CUT = { ...GUARD, two: true, crouch: 8, lean: 7, fx: 19, fy: -17, sa: 0.85, ffx: 13, fbx: -12, toeB: true };
@@ -103,6 +115,11 @@ export const anims = {
   lunge: light(PA.lunge, LU_WIND, LU_HIT, LU_FOL),
   sweep: light(PA.sweep, SW_WIND, SW_HIT, SW_FOL),
   pommel: light(PA.pommel, PO_WIND, PO_HIT, PO_FOL),
+  t_thrust: [[PA.t_thrust.startup, TT_WIND], [PA.t_thrust.active, { ...LU_HIT, fx: 30 }], [PA.t_thrust.recovery - 6, LU_FOL], [6, { ...GUARD, crouch: 5 }]],
+  t_whirl: [[PA.t_whirl.startup, L3_WIND], ...Array.from({ length: PA.t_whirl.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.t_whirl.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
+  t_toll: [[6, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_toll.startup - 6, TO_UP], [PA.t_toll.active + 8, TO_DOWN], [PA.t_toll.recovery - 8, { ...TO_DOWN, crouch: 10, lean: 4 }]],
+  t_gust: [[PA.t_gust.startup, TG_DRAW], [PA.t_gust.active + 8, TG_PUSH], [PA.t_gust.recovery - 8, { ...TG_PUSH, lean: 2, bx: 14 }]],
+  t_cleave: [[6, H_PREP], [PA.t_cleave.startup - 6, TC_UP], [PA.t_cleave.active, TC_CUT], [PA.t_cleave.recovery - 6, { ...TC_CUT, crouch: 11, fx: 19, fy: -9, sa: 1.15 }], [6, { ...GUARD, crouch: 6 }]],
   heavy: [[4, H_PREP], [PA.heavy.startup - 4, H_UP], [PA.heavy.active, H_CUT], [PA.heavy.recovery - 6, H_FOL], [6, { ...GUARD, crouch: 5 }]],
   parry: [[5, DEFLECT], [PARRY.stanceFrames - 5, { ...DEFLECT, crouch: 3 }]],
   deflect: [[4, PARRIED], [8, { ...PARRIED, crouch: 4, lean: -1, fy: -33 }]],

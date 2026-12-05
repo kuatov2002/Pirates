@@ -24,11 +24,13 @@ const WIN_PAUSE = 100; // frames between a finished duellist and the next one st
 function spawnGroup(w: World, x: number): World["foes"] {
   const types = w.duelType.split(",");
   // gun crew start at the breech of the deck gun, if there is one
+  // "duelist*" in a duel list is an elite of that type; on a ship the last post is the captain's
+  const elite = (f: Foe, last: boolean, t: string) => { f.elite = t.trim().endsWith("*") || last; return f; };
   const crew = (f: Foe) => { const g = w.level.cannon; if (g && enemyType(f.type).ai.gunCrew) { f.x = g.x - g.facing * 16; f.y = g.y ?? w.level.floorY; f.facing = g.facing as 1 | -1; } return f; };
   // a generated ship puts each enemy on one of its slots
-  if (w.level.spawns?.length) return types.map((t, i) => { const s = w.level.spawns![i % w.level.spawns!.length]!; return crew(createFoe(t.trim(), w.nextId++, s.x, s.y)); });
+  if (w.level.spawns?.length) return types.map((t, i) => { const s = w.level.spawns![i % w.level.spawns!.length]!; return elite(crew(createFoe(t.trim().replace("*", ""), w.nextId++, s.x, s.y)), i === types.length - 1 && types.length > 1, t); });
   const dir = x > 240 ? -1 : 1;
-  return types.map((t, i) => crew(createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), w.level.floorY)));
+  return types.map((t, i) => elite(crew(createFoe(t.trim().replace("*", ""), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), w.level.floorY)), false, t));
 }
 
 export function createWorld(seed: number, foeType = "duelist", level: Level = DECK_ARENA): World {
@@ -40,7 +42,7 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
 function createWorldShell(seed: number, foeType: string, base: Level): World {
   const level = liveLevel(base);
   return {
-    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, board: null, arrival: null, mods: [], build: { chain: [...CHAIN.start] },
+    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, board: null, arrival: null, mods: [], build: { chain: [...CHAIN.start], trophies: [] },
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),

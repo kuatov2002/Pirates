@@ -1,6 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
+import { TROPHIES, TROPHY_SLOTS, trophyOf } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
@@ -54,6 +55,7 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       freeze(p, PARRY.perfectHitstop);
       freeze(foe, PARRY.perfectHitstop);
       w.events.push({ t: "parry", x: at.x, y: at.y, dir, target: "player" });
+      readSignature(w, foe); // a perfect parry of an elite's signature reads it
       return;
     }
     // block: posture takes it, pushed back
@@ -173,7 +175,21 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);
 }
 
+/** An elite's signature blow, perfect-parried (or, if it cannot be parried, come through whole): he is read. */
+export function readSignature(w: World, foe: Foe): void {
+  const t = trophyOf(foe.type);
+  if (!foe.elite || foe.brain.read || !t || TROPHIES[t].from.attack !== foe.attack) return;
+  foe.brain.read = true;
+  w.events.push({ t: "read", x: foe.x, y: foe.y - foe.h, trophy: t });
+}
+
 function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir: number): void {
+  // finishing a read elite takes his signature: the newest trophy first, the oldest pushed out past two
+  const t = trophyOf(foe.type);
+  if (foe.brain.read && t) {
+    w.build.trophies = [t, ...w.build.trophies.filter((x) => x !== t)].slice(0, TROPHY_SLOTS);
+    w.events.push({ t: "trophy", x: foe.x, y: foe.y - foe.h, trophy: t });
+  }
   foe.hp = 0;
   foe.flash = HURT.flashFrames * 2;
   setState(foe, "dead");
@@ -225,6 +241,12 @@ export function stepBullets(w: World): void {
         }
       }
       const dir = Math.sign(b.vx);
+      if (b.kind === "wave" && mine) {
+        // the hero's own toll: it rings under the feet of every foe on the deck it passes
+        const foe = w.foes.find((o) => o.state !== "dead" && o.onGround && Math.abs(b.x - o.x) <= o.w / 2 + 2 && Math.abs(o.y - b.y - 4) < 6 && !b.hitIds?.includes(o.id));
+        if (foe) { (b.hitIds ??= []).push(foe.id); hurtFoe(w, foe, PLAYER_ATTACKS.t_toll.damage, PLAYER_ATTACKS.t_toll.posture, dir * 1.5, { x: foe.x, y: foe.y - 8 }, true, 5); if (foe.state === "hurt") foe.stateLen += 18; }
+        continue;
+      }
       if (b.kind === "wave") {
         // a ringing wave along the planks: only feet on the deck feel it
         if (p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(b.x - p.x) <= p.w / 2 + 2 && Math.abs(p.y - w.level.floorY) < 4) {
@@ -282,7 +304,7 @@ export function stepBullets(w: World): void {
         w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
         b.life = 0;
       }
-      if (b.life > 0 && b.g === undefined && (b.x < 20 || b.x > 460)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" }); b.life = 0; }
+      if (b.life > 0 && b.g === undefined && (b.x < w.level.left - 4 || b.x > w.level.right + 4)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" }); b.life = 0; }
     }
     b.life--;
   }

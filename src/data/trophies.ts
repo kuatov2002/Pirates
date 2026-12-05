@@ -1,0 +1,19 @@
+// Trophy techniques (GDD: build layer 2). An elite or a captain fights with a signature blow; a perfect parry of that
+// blow "reads" it (he glows gold), and finishing him takes it. The hero holds two; a new one pushes out the older.
+// Heavy with up uses the first, heavy with down the second.
+import type { PlayerAttackId } from "./attacks.ts";
+
+export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave";
+
+export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string; attack: string }; attack: PlayerAttackId }> = {
+  thrust: { name_ru: "Дуэльный выпад", from: { type: "duelist", attack: "thrust" }, attack: "t_thrust" }, // unblockable, long
+  whirl: { name_ru: "Мельница", from: { type: "novice-flail", attack: "whirl" }, attack: "t_whirl" }, // a spinning guard of steel
+  toll: { name_ru: "Набат", from: { type: "monk-bell", attack: "toll" }, attack: "t_toll" }, // waves along the deck: feet only
+  gust: { name_ru: "Ведьмин вздох", from: { type: "storm-witch", attack: "gust" }, attack: "t_gust" }, // throws foes back, over a low rail
+  cleave: { name_ru: "Ганзейская рубка", from: { type: "merchant-guard", attack: "cleave" }, attack: "t_cleave" }, // breaks a guard
+};
+
+export const TROPHY_SLOTS = 2;
+
+/** The trophy an enemy type can teach, and the attack of his that must be perfect-parried to read it. */
+export const trophyOf = (type: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type);

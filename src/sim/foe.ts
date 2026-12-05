@@ -3,7 +3,7 @@ import { attackLength } from "../data/attacks.ts";
 import { POSTURE, HOP, GUN, FLOOD, MUSKET } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
-import { attackDef, foeStrikesPlayer } from "./combat.ts";
+import { attackDef, foeStrikesPlayer, readSignature } from "./combat.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
 import { wetDepth, swimming, deckDrift } from "./water.ts";
 import { ARENA } from "../data/arena.ts";
@@ -17,7 +17,8 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0 },
+    elite: false,
   };
 }
 
@@ -79,6 +80,7 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false): v
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
   if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
+  f.brain.sigHp = w.player.hp;
   // a foe with a blade who has just thrown in from range comes in for the next blade turn (the bell-ringer swings too)
   f.brain.pressIn = isRangedAttack(d) && Object.values(enemyType(f.type).attacks).some((q) => !isRangedAttack(q)) && w.foes.length > 1;
   // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
@@ -301,6 +303,8 @@ export function stepFoe(w: World, f: Foe): void {
         if (sling) cutRope(w, sling);
         if (yd) cutYard(w, yd, YARD.foeWarn);
       } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt && !d.cannon) foeStrikesPlayer(w, f, d, p);
+      // an unparryable signature is read by coming through it whole, close by, and on one's feet
+      if (ends && !d.parryable && f.elite && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead" && dist < 140) readSignature(w, f);
       if (ends) setState(f, "move");
       break;
     }

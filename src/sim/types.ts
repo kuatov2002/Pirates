@@ -88,10 +88,12 @@ export interface FoeBrain {
   shroud: number; // the ratlines this foe is climbing, -1 when not
   climbT: number;
   climbLost: number; // frames the hero has been off the yard this climber is going up to
+  read: boolean; // an elite whose signature the hero has read: finish him and it is the hero's
+  sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
 }
 
 export interface Player extends Fighter, PlayerExtra {}
-export interface Foe extends Fighter { type: string; brain: FoeBrain }
+export interface Foe extends Fighter { type: string; brain: FoeBrain; elite: boolean } // an elite or captain carries a trophy technique
 
 export interface Bullet {
   x: number; y: number; vx: number; life: number; owner: number;
@@ -101,6 +103,7 @@ export interface Bullet {
   fuse?: number; // grenades lie on the deck this long, then blow
   dud?: boolean; // wet powder: the fuse fizzles out
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
+  hitIds?: number[]; // a wave that rolls on through: whom it has already struck
 }
 export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
@@ -147,6 +150,8 @@ export type SimEvent =
   | { t: "breach"; x: number; y: number; strong: boolean }
   | { t: "uiMove"; index: number }
   | { t: "trip"; x: number; y: number }
+  | { t: "read"; x: number; y: number; trophy: string }
+  | { t: "trophy"; x: number; y: number; trophy: string }
   | { t: "board"; kind: EntryKind; x: number; y: number }
   | { t: "groan"; x: number; y: number; dir: number }
   | { t: "flood"; x: number; y: number }
@@ -171,7 +176,7 @@ export interface World {
   rng: Rng;
   prevHeld: number;
   mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
-  build: { chain: import("../data/chain.ts").Slot[] }; // the run's build: the blade chain (slots in order)
+  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[] }; // the run's build: blade chain, trophy techniques
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

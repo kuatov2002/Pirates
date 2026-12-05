@@ -1,0 +1,91 @@
+import { describe, it, expect } from "vitest";
+import { createWorld, step, type World } from "../src/sim/world.ts";
+import { A } from "../src/sim/actions.ts";
+import { startFoeAttack } from "../src/sim/foe.ts";
+import { ENEMIES } from "../src/data/enemies.ts";
+import { POSTURE } from "../src/data/combat.ts";
+import { TROPHIES } from "../src/data/trophies.ts";
+
+function eliteDuel(type: string, gap = 28) {
+  const w = createWorld(7, `${type}*`), f = w.foes[0]!;
+  f.brain.cooldown = 1e9; w.player.x = 200; f.x = 200 + gap; f.facing = -1;
+  step(w, 0);
+  return { w, f };
+}
+const breakAndFinish = (w: World) => {
+  const f = w.foes[0]!;
+  f.posture = POSTURE.enemyMax - 1; f.brain.cooldown = 1e9;
+  for (let i = 0; i < 60 && f.state !== "stagger"; i++) step(w, i % 30 === 0 ? A.heavy : 0);
+  for (let i = 0; i < 90 && f.state !== "dead"; i++) step(w, i % 6 === 0 ? A.light : 0); // press until the recovery lets the finisher out
+};
+
+describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
+  it("an elite is marked; a perfect parry of his signature reads him, and nothing else does", () => {
+    const { w, f } = eliteDuel("merchant-guard", 30);
+    expect(f.elite).toBe(true);
+    const st = ENEMIES["merchant-guard"]!.attacks.cleave!.startup;
+    startFoeAttack(w, f, "cleave");
+    let read = false;
+    for (let i = 1; i <= st + 20 && !read; i++) { step(w, i === st - 6 ? A.parry : 0); read = w.events.some((e) => e.t === "read"); }
+    expect(read).toBe(true);
+    expect(f.brain.read).toBe(true);
+    // a plain foe of the same type is never read
+    const v = createWorld(7, "merchant-guard");
+    expect(v.foes[0]!.elite).toBe(false);
+  });
+
+  it("an unparryable signature is read by coming through it whole: the duellist's thrust, jumped", () => {
+    const { w, f } = eliteDuel("duelist", 40);
+    const st = ENEMIES.duelist!.attacks.thrust!.startup;
+    startFoeAttack(w, f, "thrust");
+    const d = ENEMIES.duelist!.attacks.thrust!;
+    for (let i = 1; i <= d.startup + d.active + d.recovery + 1; i++) step(w, i >= st - 12 && i < st + 2 ? A.jump : 0); // a full jump over the point, through to the thrust's end
+    expect(w.player.hp).toBe(4);
+    expect(f.brain.read).toBe(true);
+  });
+
+  it("finishing a read elite takes his signature; a third trophy pushes out the oldest", () => {
+    const { w, f } = eliteDuel("duelist", 22);
+    f.brain.read = true;
+    breakAndFinish(w);
+    expect(w.build.trophies).toEqual(["thrust"]);
+    expect(w.events.some((e) => e.t === "trophy") || w.build.trophies.length === 1).toBe(true);
+    w.build.trophies = ["whirl", "thrust"];
+    const v = eliteDuel("monk-bell", 22);
+    v.w.build.trophies = ["whirl", "thrust"];
+    v.f.brain.read = true;
+    breakAndFinish(v.w);
+    expect(v.w.build.trophies).toEqual(["toll", "whirl"]);
+  });
+
+  it("an unread elite, finished, gives nothing", () => {
+    const { w } = eliteDuel("duelist", 22);
+    breakAndFinish(w);
+    expect(w.build.trophies).toEqual([]);
+  });
+
+  it("heavy with up uses the first trophy, heavy with down the second; plain heavy stays the heavy", () => {
+    const { w } = eliteDuel("duelist", 80);
+    w.build.trophies = ["cleave", "thrust"];
+    step(w, A.heavy | A.up); expect(w.player.attack).toBe(TROPHIES.cleave.attack);
+    for (let i = 0; i < 80; i++) step(w, 0);
+    step(w, A.heavy | A.down); expect(w.player.attack).toBe(TROPHIES.thrust.attack);
+    for (let i = 0; i < 80; i++) step(w, 0);
+    step(w, A.heavy); expect(w.player.attack).toBe("heavy");
+  });
+
+  it("the hero's toll sends waves that strike foes on the deck; his gust throws a foe at a low rail over it", () => {
+    const { w, f } = eliteDuel("deckhand", 70);
+    f.brain.passive = true;
+    w.build.trophies = ["toll"];
+    const hp = f.hp;
+    for (let i = 0; i < 80; i++) step(w, i === 0 ? A.heavy | A.up : 0);
+    expect(f.hp).toBeLessThan(hp);
+    const v = eliteDuel("deckhand", 40);
+    v.f.brain.passive = true; v.w.player.x = 380; v.f.x = 430; v.w.player.facing = 1;
+    v.w.build.trophies = ["gust"];
+    let over = false;
+    for (let i = 0; i < 90 && !over; i++) { step(v.w, i === 0 ? A.heavy | A.up : 0); over = v.w.events.some((e) => e.t === "overboard" && e.kind === "foe"); }
+    expect(over).toBe(true);
+  });
+});
