@@ -17,9 +17,9 @@ Each cell: win rate / median time to kill / perfect parries per foe swing met.
 | iron-marine | 15% / 9.6s / 41% | 70% / 9.2s / 69% | 97% / 7.4s / 90% |
 | chainshot-gunner | 0% / - / 0% | 70% / 7.8s / 69% | 55% / 6.6s / 83% |
 | deckhand | 12% / 9.5s / 26% | 92% / 7.1s / 62% | 95% / 6.5s / 66% |
-| deckhand,musketeer | 3% / 12.3s / 4% | 42% / 10.6s / 50% | 60% / 11.2s / 58% |
-| cook,merchant-guard,deckhand | 0% / - / 12% | 0% / - / 21% | 0% / - / 29% |
-| monk-bell,fog-shade,novice-flail | 0% / - / 4% | 0% / - / 18% | 0% / - / 21% |
-| marine-officer,grenadier,iron-marine | 0% / - / 18% | 15% / 11.4s / 44% | 32% / 14.1s / 51% |
+| deckhand,musketeer | 0% / - / 4% | 15% / 11.0s / 37% | 47% / 10.9s / 55% |
+| cook,merchant-guard,deckhand | 0% / - / 13% | 0% / - / 26% | 0% / - / 39% |
+| monk-bell,fog-shade,novice-flail | 0% / - / 1% | 0% / - / 16% | 0% / - / 16% |
+| marine-officer,grenadier,iron-marine | 0% / - / 12% | 13% / 13.8s / 39% | 23% / 16.3s / 53% |
 
-Newbie (mashes parry, slow reactions) overall win rate: **10.1%** (gate: under 25%).
+Newbie (mashes parry, slow reactions) overall win rate: **9.9%** (gate: under 25%).

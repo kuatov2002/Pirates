@@ -200,7 +200,7 @@ describe("overboard", () => {
 });
 
 describe("group combat", () => {
-  it("never more than two foes commit to an attack at once", async () => {
+  it("one blade and one shot at a time: never more than one melee attacker", async () => {
     const { createBot, botInput } = await import("../src/sim/bot.ts");
     let maxAt = 0, attacks = 0;
     for (let s = 1; s <= 3; s++) {
@@ -208,12 +208,13 @@ describe("group combat", () => {
       expect(w.foes.length).toBe(5);
       for (let i = 0; i < 3600 && w.phase !== "dead"; i++) {
         step(w, botInput(b, w));
-        maxAt = Math.max(maxAt, w.foes.filter((f) => f.state === "attack").length);
+        const { isRangedAttack } = await import("../src/data/enemies.ts");
+        maxAt = Math.max(maxAt, w.foes.filter((f) => f.state === "attack" && !isRangedAttack(ENEMIES[f.type]!.attacks[f.attack]!)).length);
         attacks += w.events.filter((e) => e.t === "telegraph").length;
       }
     }
     expect(attacks).toBeGreaterThan(10);
-    expect(maxAt).toBeLessThanOrEqual(2);
+    expect(maxAt).toBeLessThanOrEqual(1);
   });
 });
 

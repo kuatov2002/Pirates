@@ -1,7 +1,7 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
 import { POSTURE } from "../data/combat.ts";
-import { enemyType, TOKENS } from "../data/enemies.ts";
+import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope } from "./props.ts";
@@ -17,6 +17,13 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
     brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, shield: !!T.shield },
   };
+}
+
+/** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
+export function tokenFree(w: World, f: Foe, id: string): boolean {
+  const ranged = isRangedAttack(enemyType(f.type).attacks[id]!);
+  const busy = w.foes.filter((o) => o !== f && o.state === "attack" && isRangedAttack(enemyType(o.type).attacks[o.attack]!) === ranged).length;
+  return busy < (ranged ? TOKENS.ranged : TOKENS.melee);
 }
 
 export function startFoeAttack(w: World, f: Foe, id: string): void {
@@ -63,7 +70,7 @@ export function stepFoe(w: World, f: Foe): void {
   switch (f.state) {
     case "move": {
       if (playerAlive) f.facing = dx >= 0 ? 1 : -1;
-      if (b.riposte) { b.riposte = false; if (AI.riposte) { startFoeAttack(w, f, AI.riposte); break; } }
+      if (b.riposte) { b.riposte = false; if (AI.riposte && tokenFree(w, f, AI.riposte)) { startFoeAttack(w, f, AI.riposte); break; } }
       if (!playerAlive || b.passive) { f.vx = approach(f.vx, 0, 0.3); break; }
       // react to the player's commitments
       if (p.state === "shoot" && p.stateT === 1 && dist > AI.dodgeMinDist && next(w.rng) < AI.dodgeShotChance) {
@@ -75,9 +82,11 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "guard", AI.guardFrames);
         break;
       }
-      // attack tokens: when two others are already committed, hang back at the edge of reach and wait
-      const attackers = w.foes.filter((o) => o !== f && o.state === "attack").length;
-      const waiting = attackers >= TOKENS.attackers;
+      // attack tokens: one blade and one shot at a time; the rest hang back at the edge of reach and wait their turn
+      const busy = w.foes.filter((o) => o !== f && o.state === "attack").map((o) => isRangedAttack(enemyType(o.type).attacks[o.attack]!));
+      const meleeBusy = busy.filter((r) => !r).length >= TOKENS.melee, rangedBusy = busy.filter((r) => r).length >= TOKENS.ranged;
+      const myRanged = Object.values(T.attacks).some(isRangedAttack) && dist > AI.farDist;
+      const waiting = myRanged ? rangedBusy : meleeBusy;
       let want = 0;
       // gun crew: stand behind the gun; the gun shoots only from there
       const gunX = ARENA.cannon.x - ARENA.cannon.facing * 16, atGun = Math.abs(f.x - gunX) < 6;
@@ -92,11 +101,11 @@ export function stepFoe(w: World, f: Foe): void {
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
-      if (sling && b.cooldown === 0 && p.onGround && !waiting) { startFoeAttack(w, f, AI.ropeCutter!); break; }
+      if (sling && b.cooldown === 0 && p.onGround && tokenFree(w, f, AI.ropeCutter!)) { startFoeAttack(w, f, AI.ropeCutter!); break; }
       if (AI.gunCrew) {
-        if (!waiting && b.cooldown === 0 && dist < AI.farDist && sameLevel) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
-        else if (!waiting && b.cooldown === 0 && atGun && Math.sign(dx) === ARENA.cannon.facing) startFoeAttack(w, f, choose(w, f, 999));
-      } else if (!waiting && sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
+        if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
+        else if (b.cooldown === 0 && atGun && Math.sign(dx) === ARENA.cannon.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
+      } else if (sameLevel && b.cooldown === 0 && dist <= AI.attackDist) { const id = choose(w, f, dist); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       break;
     }
     case "attack": {

@@ -26,6 +26,7 @@ export const CAPTURES = {
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },
+  "trio": { scenario: "duel:cook,merchant-guard,deckhand", frames: 600, steps: [[1, "bot", "expert", 3]] },
   "deckhand-poke": { scenario: "deckhand", frames: 70, steps: [[10, "foe", "poke"], [10 + 22 - 6, "press", ["parry"], 4]] },
   "deckhand-sweep": { scenario: "deckhand", frames: 80, steps: [[10, "foe", "sweep"], [10 + 30 - 9, "press", ["jump"], 12]] },
   "deckhand-duel": { scenario: "deckhand-duel", frames: 600, steps: [[1, "bot", "skilled", 3]] },

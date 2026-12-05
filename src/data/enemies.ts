@@ -38,7 +38,10 @@ export interface EnemyType {
 }
 
 // Group combat: at most this many foes commit to an attack at once; the rest circle at a distance.
-export const TOKENS = { attackers: 2, waitDist: 20 } as const;
+export const TOKENS = { melee: 1, ranged: 1, waitDist: 30 } as const;
+
+/** Attacks that work at range (shots, lobs, waves, gusts, cannon) use the ranged token; blades use the melee one. */
+export const isRangedAttack = (d: AttackDef) => !!(d.ranged || d.thrown || d.bolt || d.cannon || d.gust || d.waves || d.cutsRope);
 
 export const DUELIST_AI: EnemyAI = {
   openingDelay: 60, cooldown: [34, 80], afterHurtCooldown: 26, idealDist: [24, 34], attackDist: 44, farDist: 34, walkSpeed: 1.1,
