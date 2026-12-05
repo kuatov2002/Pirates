@@ -10,6 +10,7 @@ import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
+import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import playerDoc from "../../assets/actors/player.sprite.json";
 import duelistDoc from "../../assets/actors/duelist.sprite.json";
 
@@ -33,6 +34,8 @@ export class Presenter {
   private tracers: { x0: number; x1: number; y: number; life: number }[] = [];
   private deathFade = 0;
   private shakePhase = 0;
+  private cam: Camera = { x: 0, y: 0 };
+  worldSize = { w: W, h: H }; // the G1 deck is one screen; ships set this wider
   settings: Settings = { shake: 1, flash: 1 };
 
   constructor() {
@@ -122,6 +125,7 @@ export class Presenter {
     this.kick.x *= 0.55;
     this.kick.y *= 0.55;
     this.shakePhase++;
+    stepCamera(this.cam, w.player, this.worldSize, { w: W, h: H });
     if (this.whiteout > 0) this.whiteout--;
     if (this.inkout > 0) this.inkout--;
     // during hitstop the sparks keep moving at half speed: the bodies hold the pose, the clash still breathes
@@ -180,7 +184,8 @@ export class Presenter {
   draw(ctx: CanvasRenderingContext2D, w: World, prev: Map<number, { x: number; y: number }>, alpha: number): void {
     const s = this.settings;
     // small shakes move only vertically; big ones go both ways (sakurai: the pattern changes with size)
-    const { x: ox, y: oy } = shakeOffset(this.trauma, this.shakePhase, s.shake, this.kick.x);
+    const sh = shakeOffset(this.trauma, this.shakePhase, s.shake, this.kick.x), co = cameraOffset(this.cam);
+    const ox = sh.x + co.x, oy = sh.y + co.y;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.backdrop, ox - 4, oy - 4, W + 8, H + 8, 0, 0, W + 8, H + 8);
     ctx.setTransform(1, 0, 0, 1, ox, oy);
