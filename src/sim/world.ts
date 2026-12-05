@@ -159,10 +159,13 @@ function drown(w: World): void {
 }
 
 /** Push a body sideways, but never into a solid: bodies part in the open, a hull or a crate stops the shove. */
-function shove(w: World, f: World["player"] | World["foes"][number], dx: number): void {
+/** Push a body aside, never into a solid and never off the edge it stands on; false when it would not go. */
+function shove(w: World, f: World["player"] | World["foes"][number], dx: number): boolean {
   const x = f.x + dx, half = f.w / 2;
-  if (w.level.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < f.y - 0.5 && s.y1 > f.y - f.h)) return;
+  if (w.level.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < f.y - 0.5 && s.y1 > f.y - f.h)) return false;
+  if (f.onGround && groundBelow(w.level, x, f.y - 1) > f.y + 0.5) return false;
   f.x = x;
+  return true;
 }
 
 /** Keep grounded bodies from walking through each other: hero against foes, and foes against each other. */
@@ -177,8 +180,9 @@ function separate(w: World): void {
     // a hop lands where it was aimed: the one in the air is not pushed, the one on the planks gives way for both
     const ha = a.state === "hop", hb = b.state === "hop";
     if (ha && hb) continue;
-    if (!ha) shove(w, a, -s * push * (hb ? 2 : 1));
-    if (!hb) shove(w, b, s * push * (ha ? 2 : 1));
+    // one that cannot give way (a wall, an edge at his heels) holds, and the other gives way for both
+    const movedA = !ha && shove(w, a, -s * push * (hb ? 2 : 1)), movedB = !hb && shove(w, b, s * push * (ha ? 2 : 1));
+    if (!ha && !hb && movedA !== movedB) { if (movedA) shove(w, a, -s * push); else shove(w, b, s * push); }
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
@@ -186,8 +190,7 @@ function separate(w: World): void {
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
-    shove(w, p, -s * push);
-    shove(w, f, s * push);
+    shove(w, p, -s * push * (shove(w, f, s * push) ? 1 : 2)); // a foe at an edge holds: the hero is the one moved
   }
 }
 

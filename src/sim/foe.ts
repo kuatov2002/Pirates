@@ -168,7 +168,7 @@ export function stepFoe(w: World, f: Foe): void {
       if (b.pressIn && w.tick - b.lastRanged >= TOKENS.pressInFor) b.pressIn = false;
       const myRanged = !b.pressIn && Object.values(T.attacks).some(isRangedAttack) && dist > AI.farDist;
       const waiting = myRanged ? rangedBusy : meleeBusy;
-      let want = 0;
+      let want = 0, planned = false; // planned: the route itself walks him to a takeoff or over an edge
       const gusts = Object.values(T.attacks).some((d) => d.gust);
       // gun crew: stand behind the gun while the hero is within its shot; it shoots only from there and is swung round
       // on a hero behind it. A hero beyond its reach is no target: the crew leave the gun and fight with the rammer
@@ -223,7 +223,7 @@ export function stepFoe(w: World, f: Foe): void {
         const e = here && there && here.id !== there.id ? firstMove(g, here.id, there.id, f.x, blocked) ?? firstMove(g, here.id, there.id, f.x, busy) : null;
         if (e) {
           const at = takeoff(e, f.x), to = g.S[e.to]!;
-          if (Math.abs(f.x - at) > 1.5) want = Math.sign(at - f.x);
+          if (Math.abs(f.x - at) > 1.5) { want = Math.sign(at - f.x); planned = true; }
           else if (e.kind === "hop") {
             // the same hop the route graph proved with a foe's body (nav.launchHop / steerHop), from the very point
             setState(f, "hop", HOP.frames); f.x = at; f.vx = 0;
@@ -234,14 +234,14 @@ export function stepFoe(w: World, f: Foe): void {
             w.events.push({ t: "dodge", x: f.x, y: f.y });
             break;
           } else if (e.kind === "drop") {
-            if (e.walkOff) want = e.walkOff; // over the edge
+            if (e.walkOff) { want = e.walkOff; planned = true; } // over the edge
             else { setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false; break; } // through the boards
           } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; b.gripWait = 0; b.climbLost = 0; f.vx = 0; break; }
         }
       }
-      // on a plank (a yard, a raised deck) with the hero: backing off or waiting stops short of its end, never over it
-      const plank = f.onGround ? w.level.platforms.find((q) => Math.abs(q.y - f.y) < 0.5 && f.x >= q.x0 && f.x <= q.x1) : undefined;
-      if (plank && Math.abs(p.y - f.y) < 0.5 && p.x >= plank.x0 && p.x <= plank.x1 && ((want < 0 && f.x - plank.x0 < 8) || (want > 0 && plank.x1 - f.x < 8))) want = 0;
+      // backing off, waiting his turn or closing in stops short of the end of whatever he stands on (a yard, a castle,
+      // a crate): only the route takes him over an edge
+      if (!planned && f.onGround && want !== 0 && groundBelow(w.level, f.x + Math.sign(want) * 6, f.y - 1) > f.y + 0.5) want = 0;
       f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
@@ -271,12 +271,14 @@ export function stepFoe(w: World, f: Foe): void {
       if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into, true); break; } // the real blow comes now
       if (d.teleport && f.stateT === d.startup) {
         // out of the fog behind the hero, already facing him
-        // on the hero's own plank: behind him if there is room on it, otherwise on his other side
-        const plank = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1);
-        let tx = p.x - p.facing * d.teleport.behind;
-        if (plank && (tx < plank.x0 + 6 || tx > plank.x1 - 6)) tx = p.x + p.facing * d.teleport.behind;
-        f.x = Math.max(plank ? plank.x0 + 6 : w.level.left + 10, Math.min(plank ? plank.x1 - 6 : w.level.right - 10, tx));
-        f.y = p.y; f.vx = 0; f.vy = 0;
+        // on the hero's own footing: behind him if a body fits there (no wall, planks underfoot), otherwise on his
+        // other side; with no room either side he comes out of the fog where he stood
+        const L = w.level, feet = p.onGround ? p.y : groundBelow(L, p.x, p.y - 1), half = f.w / 2;
+        const fits = (x: number) => x > L.left + 10 && x < L.right - 10 && Math.abs(groundBelow(L, x, feet - 1) - feet) < 0.5 &&
+          !L.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < feet - 0.5 && s.y1 > feet - f.h);
+        const tx = [p.x - p.facing * d.teleport.behind, p.x + p.facing * d.teleport.behind].find(fits);
+        if (tx !== undefined) { f.x = tx; f.y = feet; }
+        f.vx = 0; f.vy = 0;
         f.facing = p.x >= f.x ? 1 : -1;
         w.events.push({ t: "appear", x: f.x, y: f.y });
         startFoeAttack(w, f, d.teleport.into, true);

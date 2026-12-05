@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createWorld, step } from "../src/sim/world.ts";
 import { generateShip, DECK_Y } from "../src/sim/shipgen.ts";
 import { WATERLINE } from "../src/data/modules.ts";
+import { groundBelow } from "../src/sim/body.ts";
 
 describe("hauled back aboard (G3 critic pass 1, blocker 1)", () => {
   it("a hero gone over either side of any generated ship is set down on a deck he can stand on, above the sea", () => {
@@ -48,7 +49,8 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
         for (const f of w.foes) {
           if (f.state === "hop" && f.stateT === 1 && f.brain.hopUp) { hops++; start.set(f.id, f.y); }
           const y0 = start.get(f.id);
-          if (y0 !== undefined && f.state !== "hop") { if (Math.abs(f.y - Math.round(y0)) < 12 && f.y > f.brain.hopY + 2) failed++; start.delete(f.id); }
+          // judged against the surface under the aim point (a leap over a crate lands on the deck beyond, not on the crate)
+          if (y0 !== undefined && f.state !== "hop") { if (Math.abs(f.y - Math.round(y0)) < 12 && f.y > groundBelow(level, f.brain.hopX, f.brain.hopY) + 2) failed++; start.delete(f.id); }
           if (f.state !== "dead" && level.solids.some((q) => q.x0 + 3 < f.x + f.w / 2 && q.x1 - 3 > f.x - f.w / 2 && q.y0 + 3 < f.y && q.y1 > f.y - f.h + 3)) inSolid++;
         }
       }
@@ -57,4 +59,47 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
     expect(failed / hops).toBeLessThan(0.08);
     expect(inSolid).toBe(0);
   });
+
+  // a loop is the same hop again and again (a route up the crate stair and over the crates is many different hops)
+  it("a foe that lands stays landed: no hop loops on 100 ships against an idle hero at the bow", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    let lands = 0, falls = 0, worst = 0;
+    for (const type of ["merchant", "warship", "fireship", "cog", "ghost"] as const) for (let k = 0; k < 20; k++) {
+      const seed = 5000 + k, { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), p = w.player, sx = p.x, sy = p.y;
+      const hops = new Map<string, number>(), landT = new Map<number, number>();
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        if (p.state === "move") { p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.onGround = true; }
+        const hp = p.hp; step(w, 0); p.hp = Math.max(p.hp, hp);
+        for (const f of w.foes) {
+          if (f.state === "dead") continue;
+          if (f.state === "hop" && f.stateT === 1) { const k = `${f.id} ${Math.round(f.brain.hopX)} ${Math.round(f.brain.hopY)}`; hops.set(k, (hops.get(k) ?? 0) + 1); }
+          if (f.state === "move" && f.stateT === 0 && f.onGround) { lands++; landT.set(f.id, t); }
+          const lt = landT.get(f.id);
+          if (lt !== undefined && t - lt <= 30 && !f.onGround && f.state === "move" && f.vy > 0.5) { falls++; landT.delete(f.id); }
+        }
+      }
+      worst = Math.max(worst, ...hops.values());
+    }
+    expect(worst).toBeLessThanOrEqual(3);
+    expect(falls / lands).toBeLessThan(0.05);
+  }, 120000);
+
+  it("a fog-shade comes out of the fog only where a body fits: never inside the hull", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    let appears = 0, inSolid = 0;
+    for (let seed = 8000; seed < 8020; seed++) for (const policy of ["newbie", "skilled"] as const) {
+      const { level } = generateShip(seed, "ghost");
+      const crew = shipCrew(seed, "ghost", level.spawns!.length).map((t, i) => (i % 2 ? "fog-shade" : t));
+      const w = createWorld(seed, crew.join(","), level), b = createBot(policy, seed);
+      for (let t = 0; t < 2400 && w.phase === "fight"; t++) {
+        step(w, botInput(b, w));
+        appears += w.events.filter((e) => e.t === "appear").length;
+        for (const f of w.foes) if (f.state !== "dead" && !f.over && level.solids.some((q) => q.x0 + 3 < f.x + f.w / 2 && q.x1 - 3 > f.x - f.w / 2 && q.y0 + 3 < f.y && q.y1 > f.y - f.h + 3)) inSolid++;
+      }
+    }
+    expect(appears).toBeGreaterThan(20);
+    expect(inSolid).toBe(0);
+  }, 120000);
 });

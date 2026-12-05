@@ -170,12 +170,12 @@ export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: 
   }
   // the line along the hull, and a skin of sea over the outer planks below it (the cutaway holds stay clear)
   ctx.globalAlpha = 0.7; band(ctx, C.sea4, Math.max(x0, hl), Math.min(x1, hr), WATER, 1, cx, tan);
-  ctx.globalAlpha = 0.3;
+  ctx.globalAlpha = 0.45; // a dark wet skin, not a haze (G3 pass 3)
   const holds = level.holds ?? [];
   for (let x = Math.max(x0, hl) - (Math.max(x0, hl) % 2); x < Math.min(x1, hr); x += 2) {
     if (holds.some((h) => x >= h.x0 && x < h.x1)) continue;
     const top = Math.round(WATER + 1 - (x - cx) * tan);
-    ctx.fillStyle = C.sea2; ctx.fillRect(x, top, 2, level.h - top);
+    ctx.fillStyle = C.sea1; ctx.fillRect(x, top, 2, level.h - top);
   }
   ctx.globalAlpha = 1;
   for (let x = x0 - (x0 % 17); x < x1; x += 17) if (x < hl || x > hr) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
