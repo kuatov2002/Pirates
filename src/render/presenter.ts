@@ -1,0 +1,303 @@
+// Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
+import type { World, Fighter, SimEvent } from "../sim/world.ts";
+import type { Foe, Player } from "../sim/types.ts";
+import { POSTURE, HEALTH, SHAKE } from "../data/combat.ts";
+import { DUELIST_ATTACKS } from "../data/attacks.ts";
+import { loadSprite, frameAt, drawSprite, type Sprite, type SpriteDoc } from "./sprites.ts";
+import { paintBackdrop, drawLive, C } from "./scene.ts";
+import { Vfx } from "./vfx.ts";
+import { Sfx } from "../audio/sfx.ts";
+import type { SfxName } from "../data/sfx.ts";
+import { W, H } from "./screen.ts";
+import playerDoc from "../../assets/actors/player.sprite.json";
+import duelistDoc from "../../assets/actors/duelist.sprite.json";
+
+export interface Settings { shake: number; flash: number }
+
+interface Telegraph { tick: number; unparryable: boolean; id: number }
+
+const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip", "fall", "jump"]);
+const TRAUMA: Partial<Record<SimEvent["t"], number>> = { parry: 0.38, guardbreak: 0.5, finisher: 0.75, shot: 0.22, stagger: 0.3 };
+
+export class Presenter {
+  readonly vfx = new Vfx();
+  readonly sfx = new Sfx();
+  private sprites: Record<"player" | "duelist", Sprite>;
+  private backdrop = paintBackdrop();
+  private trauma = 0;
+  private kick = { x: 0, y: 0 };
+  private whiteout = 0;
+  private inkout = 0; // impact frames: the scene goes to ink and the fighters to white for two frames
+  private landedAt = new Map<number, number>();
+  private telegraphs = new Map<number, Telegraph>();
+  private tracers: { x0: number; x1: number; y: number; life: number }[] = [];
+  private deathFade = 0;
+  private shakePhase = 0;
+  settings: Settings = { shake: 1, flash: 1 };
+
+  constructor() {
+    this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc) };
+  }
+
+  private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }
+  private shake(amount: number, dir = 0) {
+    this.trauma = Math.min(1, this.trauma + amount);
+    this.kick.x += dir * amount * 5;
+  }
+
+  /** Called once per sim step with that step's events. */
+  consume(w: World): void {
+    const feet = (y: number) => y;
+    for (const e of w.events) {
+      switch (e.t) {
+        case "step": this.snd("step", e.x, e.kind === "player" ? 1 : 0.6); break;
+        case "jump": this.snd("jump", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
+        case "land":
+          this.landedAt.set(this.idAt(w, e.x, e.y), w.tick);
+          this.snd("land", e.x, Math.min(1.4, e.speed / 4));
+          this.vfx.dust(e.x, e.y, 0, e.speed > 5 ? 6 : 4);
+          if (e.speed > 5.5) this.shake(0.12);
+          break;
+        case "strike": {
+          const heavy = e.heavy, kind = e.kind === "duelist" ? (e.attack === "thrust" ? "thrust" : e.attack === "overhead" ? "heavy" : "foe") : e.attack === "heavy" ? "heavy" : e.attack === "light2" ? "rising" : "light";
+          // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
+          const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
+          if (e.attack !== "finisher" && !stopped) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
+          this.snd(heavy ? "swingHeavy" : "swing", e.x);
+          break;
+        }
+        case "telegraph":
+          this.telegraphs.set(e.id, { tick: w.tick, unparryable: e.unparryable, id: e.id });
+          this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable);
+          this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : DUELIST_ATTACKS[e.attack as keyof typeof DUELIST_ATTACKS]?.heavy ? 0.9 : 0.5);
+          break;
+        case "hit": {
+          const onPlayer = e.target === "player";
+          const fy = onPlayer ? w.player.y : (w.foes.find((f) => Math.abs(f.x - e.x) < 30)?.y ?? e.y + 24);
+          this.vfx.hit(e.x, e.y, feet(fy), e.dir, e.heavy, onPlayer);
+          this.snd(onPlayer ? "hurt" : e.heavy ? "hitHeavy" : "hit", e.x);
+          this.shake(onPlayer ? 0.55 : e.heavy ? 0.42 : 0.24, e.dir);
+          if (onPlayer) this.whiteout = Math.max(this.whiteout, 2);
+          break;
+        }
+        case "block":
+          this.vfx.block(e.x, e.y, e.target === "player" ? w.player.y : e.y + 24, e.dir);
+          this.snd("block", e.x, e.heavy ? 1.3 : 1);
+          this.shake(e.heavy ? 0.3 : 0.18, e.dir);
+          break;
+        case "parry":
+          this.vfx.parry(e.x, e.y, w.player.y);
+          this.snd("parry", e.x);
+          this.shake(0.38, e.dir);
+          this.whiteout = Math.max(this.whiteout, 2);
+          break;
+        case "parryPress": this.snd("parryPress", e.x); break;
+        case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
+        case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
+        case "finisher":
+          this.vfx.finisher(e.x, e.y);
+          this.snd("finisher", e.x);
+          this.shake(0.75, e.dir);
+          this.inkout = 2;
+          break;
+        case "death": this.snd(e.kind === "player" ? "deathPlayer" : "deathFoe", e.x); break;
+        case "shot":
+          this.vfx.muzzle(e.x, e.y, e.dir, w.player.y);
+          this.tracers.push({ x0: e.x, x1: e.x + e.dir * 220, y: e.y, life: 4 });
+          this.snd("shot", e.x);
+          this.shake(0.22, -e.dir);
+          break;
+        case "bulletHit": this.vfx.bulletHit(e.x, e.y, e.dir, e.y + 20); this.snd("bulletHit", e.x); break;
+        case "reloadStart": this.snd("reloadStart", e.x); break;
+        case "reloaded": this.snd("reloaded", e.x); break;
+        case "hookThrow": this.snd("hookThrow", e.x); break;
+        case "hookAttach": this.snd("hookAttach", e.x); this.shake(0.1); break;
+        case "dodge": this.snd("dodge", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
+        case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
+        default: {
+          const t = TRAUMA[e.t];
+          if (t) this.shake(t);
+        }
+      }
+    }
+    // shake decays in sim time; hitstop does not stop it, which is what makes a freeze read as impact
+    this.trauma = Math.max(0, this.trauma - SHAKE.decayPerFrame);
+    this.kick.x *= 0.55;
+    this.kick.y *= 0.55;
+    this.shakePhase++;
+    if (this.whiteout > 0) this.whiteout--;
+    if (this.inkout > 0) this.inkout--;
+    // during hitstop the sparks keep moving at half speed: the bodies hold the pose, the clash still breathes
+    const frozen = w.player.freeze > 0;
+    this.vfx.update(frozen ? 0.5 / 60 : 1 / 60);
+    for (const t of this.tracers) t.life--;
+    this.tracers = this.tracers.filter((t) => t.life > 0);
+    if (w.phase === "dead") this.deathFade = Math.min(1, this.deathFade + 0.025);
+  }
+
+  private idAt(w: World, x: number, y: number): number {
+    const all: Fighter[] = [w.player, ...w.foes];
+    let best = all[0]!;
+    for (const f of all) if (Math.abs(f.x - x) + Math.abs(f.y - y) < Math.abs(best.x - x) + Math.abs(best.y - y)) best = f;
+    return best.id;
+  }
+
+  private playerTag(w: World, p: Player): [string, number] {
+    switch (p.state) {
+      case "attack": case "finisher": return [p.attack, p.stateT];
+      case "recoil": return ["blockhit", p.stateT];
+      case "dead": return ["death", p.stateT];
+      case "move": {
+        const landed = this.landedAt.get(p.id) ?? -99;
+        if (!p.onGround) return [p.vy < 0 ? "jump" : "fall", w.tick];
+        if (w.tick - landed < 8) return ["land", w.tick - landed];
+        return Math.abs(p.vx) > 0.4 ? ["run", w.tick] : ["idle", w.tick];
+      }
+      default: return [p.state, p.stateT];
+    }
+  }
+
+  private foeTag(w: World, f: Foe): [string, number] {
+    switch (f.state) {
+      case "attack": return [f.attack, f.stateT];
+      case "pulled": return ["hurt", f.stateT];
+      case "dead": return ["death", f.stateT];
+      case "move": return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
+      default: return [f.state, f.stateT];
+    }
+  }
+
+  private drawFighter(ctx: CanvasRenderingContext2D, s: Sprite, tag: string, t: number, x: number, y: number, f: Fighter, sheet: "normal" | "flash" | "danger" = "normal") {
+    const frame = frameAt(s, tag, t, LOOP.has(tag));
+    if (f.kind === "player" && (f as Player).invuln > 0 && f.state === "move" && Math.floor((f as Player).invuln / 3) % 2 === 0) return drawSprite(ctx, s, frame, x, y, f.facing, sheet, 0.55);
+    drawSprite(ctx, s, frame, x, y, f.facing, f.flash > 0 ? "flash" : sheet);
+  }
+
+  draw(ctx: CanvasRenderingContext2D, w: World, prev: Map<number, { x: number; y: number }>, alpha: number): void {
+    const s = this.settings, mag = SHAKE.maxPx * s.shake * this.trauma * this.trauma;
+    const ox = Math.round(Math.sin(this.shakePhase * 1.9) * mag + this.kick.x * s.shake);
+    const oy = Math.round(Math.cos(this.shakePhase * 2.7) * mag + this.kick.y * s.shake);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.backdrop, ox - 4, oy - 4, W + 8, H + 8, 0, 0, W + 8, H + 8);
+    ctx.setTransform(1, 0, 0, 1, ox, oy);
+    ctx.drawImage(this.backdrop, 0, 0);
+    drawLive(ctx, w.tick);
+    this.vfx.draw(ctx, "back", 0, 0);
+
+    const lerp = (f: Fighter) => {
+      const p = prev.get(f.id) ?? f;
+      return { x: Math.round(p.x + (f.x - p.x) * alpha), y: Math.round(p.y + (f.y - p.y) * alpha) };
+    };
+    for (const f of w.foes) {
+      const at = lerp(f), [tag, t] = this.foeTag(w, f), tg = this.telegraphs.get(f.id);
+      const danger = f.state === "attack" && tg && tg.unparryable && (w.tick - tg.tick) < 14 && Math.floor((w.tick - tg.tick) / 3) % 2 === 0;
+      this.drawFighter(ctx, this.sprites.duelist, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
+      this.drawTelegraph(ctx, w, f, at);
+    }
+    const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
+    this.drawHook(ctx, p, pa);
+    this.drawFighter(ctx, this.sprites.player, ptag, pt, pa.x, pa.y, p);
+    for (const t of this.tracers) {
+      ctx.fillStyle = t.life > 2 ? C.gold3 : C.gold2;
+      ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
+    }
+    this.vfx.draw(ctx, "front", 0, 0);
+    for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
+    this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.drawHud(ctx, p);
+    if (this.deathFade > 0) {
+      ctx.globalAlpha = this.deathFade * 0.55;
+      ctx.fillStyle = C.sea0;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+      const [tag, t] = this.playerTag(w, p);
+      this.drawFighter(ctx, this.sprites.player, tag, t, pa.x, pa.y, p);
+    }
+    if (this.inkout > 0 && s.flash > 0) {
+      ctx.fillStyle = C.ink;
+      ctx.fillRect(0, 0, W, H);
+      for (const f of [...w.foes, p] as Fighter[]) {
+        const at = lerp(f), [tag, t] = f.kind === "player" ? this.playerTag(w, f as Player) : this.foeTag(w, f as Foe);
+        const spr = f.kind === "player" ? this.sprites.player : this.sprites.duelist;
+        drawSprite(ctx, spr, frameAt(spr, tag, t, LOOP.has(tag)), at.x + ox, at.y + oy, f.facing, "flash");
+      }
+    }
+    if (this.whiteout > 0 && s.flash > 0) {
+      ctx.globalAlpha = Math.min(1, 0.35 * s.flash * this.whiteout / 2);
+      ctx.fillStyle = C.gold3;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** In-world cues on the foe: the stagger mark when its guard is broken (the windup glint is an effect). */
+  private drawTelegraph(ctx: CanvasRenderingContext2D, w: World, f: Foe, at: { x: number; y: number }) {
+    if (f.state === "stagger") this.drawOpen(ctx, w, at);
+  }
+
+  /** A broken guard shows a pulsing gold mark on the chest: strike now. */
+  private drawOpen(ctx: CanvasRenderingContext2D, w: World, at: { x: number; y: number }) {
+    const r = 2 + (Math.floor(w.tick / 6) % 2), x = at.x, y = at.y - 26;
+    ctx.fillStyle = C.ink;
+    for (let i = -r - 1; i <= r + 1; i++) ctx.fillRect(x - (r + 1 - Math.abs(i)), y + i, (r + 1 - Math.abs(i)) * 2 + 1, 1);
+    ctx.fillStyle = C.gold2;
+    for (let i = -r; i <= r; i++) ctx.fillRect(x - (r - Math.abs(i)), y + i, (r - Math.abs(i)) * 2 + 1, 1);
+    ctx.fillStyle = C.gold3;
+    ctx.fillRect(x, y - 1, 1, 2);
+  }
+
+  private drawHook(ctx: CanvasRenderingContext2D, p: Player, at: { x: number; y: number }) {
+    const h = p.hook;
+    if (!h) return;
+    const hx = at.x + p.facing * 6, hy = at.y - 30;
+    ctx.strokeStyle = C.wood0;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx + 0.5, hy + 0.5);
+    ctx.lineTo(Math.round(h.x) + 0.5, Math.round(h.y) + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = C.steel2;
+    ctx.fillRect(Math.round(h.x) - 1, Math.round(h.y) - 1, 3, 3);
+    ctx.fillStyle = C.steel3;
+    ctx.fillRect(Math.round(h.x), Math.round(h.y) - 1, 1, 1);
+  }
+
+  /** Posture grows from the centre over the head; for foes a thin health line sits under it. */
+  private drawPostureBar(ctx: CanvasRenderingContext2D, f: Fighter, at: { x: number; y: number }, max: number, hp: number) {
+    if (f.state === "dead" || (f.posture < 1 && hp < 0)) return;
+    if (hp >= 0 && f.posture < 1 && hp >= 1) return;
+    const half = 12, y = at.y - f.h - 10, k = Math.min(1, f.posture / max), n = Math.round(half * k);
+    ctx.fillStyle = C.steel0;
+    ctx.fillRect(at.x - half, y, half * 2 + 1, 2);
+    ctx.fillStyle = k > 0.75 ? C.danger : C.gold2;
+    ctx.fillRect(at.x - n, y, n * 2 + 1, 2);
+    if (hp >= 0) {
+      ctx.fillStyle = C.red0;
+      ctx.fillRect(at.x - half, y + 3, half * 2 + 1, 1);
+      ctx.fillStyle = C.red2;
+      ctx.fillRect(at.x - half, y + 3, Math.round((half * 2 + 1) * hp), 1);
+    }
+  }
+
+  private drawHud(ctx: CanvasRenderingContext2D, p: Player) {
+    for (let i = 0; i < HEALTH.player; i++) {
+      const x = 10 + i * 10, y = 10, full = i < p.hp;
+      ctx.fillStyle = C.ink;
+      for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
+      ctx.fillStyle = full ? C.red2 : C.red0;
+      for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
+      if (full) { ctx.fillStyle = C.danger; ctx.fillRect(x - 1, y - 2, 1, 2); }
+    }
+    // the flintlock: bright when loaded, dull when it needs a reload
+    const x = 10 + HEALTH.player * 10 + 4, y = 7;
+    ctx.fillStyle = C.ink;
+    ctx.fillRect(x - 1, y - 1, 12, 5);
+    ctx.fillRect(x - 1, y + 2, 5, 5);
+    ctx.fillStyle = p.loaded ? C.steel3 : C.steel0;
+    ctx.fillRect(x, y, 10, 2);
+    ctx.fillStyle = p.loaded ? C.wood3 : C.wood0;
+    ctx.fillRect(x, y + 2, 3, 4);
+    if (p.loaded) { ctx.fillStyle = C.gold2; ctx.fillRect(x, y + 5, 3, 1); }
+  }
+}

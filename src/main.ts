@@ -1,6 +1,7 @@
 import { createWorld, step, type World } from "./sim/world.ts";
 import { Keyboard } from "./input/keyboard.ts";
-import { drawWorld } from "./render/draw.ts";
+import { Gamepad } from "./input/gamepad.ts";
+import { Presenter } from "./render/presenter.ts";
 import { fitCanvas } from "./render/screen.ts";
 
 const STEP_MS = 1000 / 60;
@@ -11,19 +12,28 @@ fitCanvas(canvas);
 addEventListener("resize", () => fitCanvas(canvas));
 
 const keyboard = new Keyboard(window);
+const pad = new Gamepad();
+const presenter = new Presenter();
 
 export interface Game {
   world: World;
-  prev: { x: number; y: number };
+  prev: Map<number, { x: number; y: number }>;
   paused: boolean; // dev hook stops real-time stepping so scripted steps are exact
   override: number | null; // scripted input mask (dev only)
+  presenter: Presenter;
 }
 
-const game: Game = { world: createWorld(1), prev: { x: 0, y: 0 }, paused: false, override: null };
+const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter };
 
 export function simStep(g: Game, held: number): void {
-  g.prev = { x: g.world.player.x, y: g.world.player.y };
+  g.prev.clear();
+  for (const f of [g.world.player, ...g.world.foes]) g.prev.set(f.id, { x: f.x, y: f.y });
   step(g.world, held);
+  g.presenter.consume(g.world);
+}
+
+export function render(g: Game, alpha: number): void {
+  g.presenter.draw(ctx, g.world, g.prev, alpha);
 }
 
 let acc = 0;
@@ -33,14 +43,13 @@ function frame(now: number): void {
   last = now;
   if (!game.paused) {
     while (acc >= STEP_MS) {
-      simStep(game, game.override ?? keyboard.held());
+      simStep(game, game.override ?? (keyboard.held() | pad.held()));
       acc -= STEP_MS;
     }
   } else acc = 0;
-  drawWorld(ctx, game.prev, game.world, game.paused ? 1 : acc / STEP_MS);
+  render(game, game.paused ? 1 : acc / STEP_MS);
   requestAnimationFrame(frame);
 }
-game.prev = { x: game.world.player.x, y: game.world.player.y };
 requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) {

@@ -24,13 +24,16 @@ const freeze = (f: Fighter, n: number) => { f.freeze = Math.min(HITSTOP.cap, Mat
 const contact = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - b.h * 0.62 });
 const facingTo = (f: Fighter, other: Fighter) => (other.x >= f.x ? 1 : -1) === f.facing;
 
+const clashAt = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - 33 }); // blades meet at hand height
+
 /** Foe swing against the player: perfect parry, block, or hurt. */
 export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): void {
   if (foe.swingHit || !isActive(foe, d) || !overlaps(foe, d, p)) return;
   if (p.state === "dead" || p.invuln > 0) return;
   foe.swingHit = true;
-  const at = contact(foe, p), dir = Math.sign(p.x - foe.x) || 1;
+  const dir = Math.sign(p.x - foe.x) || 1;
   const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
+  const at = d.parryable && guarding ? clashAt(foe, p) : contact(foe, p);
   if (d.parryable && guarding) {
     const sincePress = w.tick - p.lastParryPress;
     if (sincePress <= p.parryWindow) {
@@ -40,7 +43,7 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       setState(p, "deflect", 12);
       const broken = addPosture(foe, PARRY.perfectPostureToAttacker * (d.heavy ? 1.4 : 1), POSTURE.enemyMax);
       if (broken) stagger(w, foe);
-      else { setState(foe, "parried", 24); foe.vx = dir * 1.6; }
+      else { setState(foe, "parried", 24); foe.vx = dir * 2.4; }
       freeze(p, PARRY.perfectHitstop);
       freeze(foe, PARRY.perfectHitstop);
       w.events.push({ t: "parry", x: at.x, y: at.y, dir, target: "player" });
@@ -151,7 +154,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
   foe.vx = dir * 1.2;
   freeze(p, PLAYER_ATTACKS.finisher.hitstop);
   freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
-  w.slowmo = FINISH.slowmoFrames;
+  w.slowmoDelay = PLAYER_ATTACKS.finisher.hitstop; // freeze first, then the slow-motion fall
   w.events.push({ t: "finisher", x: at.x, y: at.y, dir });
   w.events.push({ t: "death", x: foe.x, y: foe.y, kind: "duelist" });
 }

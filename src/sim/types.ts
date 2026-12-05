@@ -67,6 +67,7 @@ export interface FoeBrain {
   guardLeft: number;
   riposte: boolean;
   thinkIn: number;
+  passive: boolean; // a practice dummy: never attacks or guards on its own
 }
 
 export interface Player extends Fighter, PlayerExtra {}
@@ -79,6 +80,7 @@ export type SimEvent =
   | { t: "land"; x: number; y: number; speed: number }
   | { t: "step"; x: number; y: number; kind: Kind }
   | { t: "swing"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean }
+  | { t: "strike"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean; kind: Kind }
   | { t: "telegraph"; id: number; attack: string; x: number; y: number; unparryable: boolean; facing: number }
   | { t: "hit"; x: number; y: number; dir: number; heavy: boolean; target: Kind; damage: number }
   | { t: "block"; x: number; y: number; dir: number; heavy: boolean; target: Kind }
@@ -111,6 +113,7 @@ export interface World {
   phase: Phase;
   phaseT: number;
   slowmo: number; // frames of slow motion left
+  slowmoDelay: number; // slow motion starts when this reaches 0 (after the finisher freeze)
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session

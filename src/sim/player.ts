@@ -172,11 +172,11 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   for (const bit of ACTION_PRIORITY) if (pressed & bit) { p.bufferAction = bit; p.bufferLeft = FEEL.actionBufferFrames; break; }
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (!(held & A.jump)) p.jumpHeld = false;
+  if (p.flash > 0) p.flash--;
   if (p.freeze > 0) { p.freeze--; return; } // hitstop: input is sampled above, nothing else advances
 
   p.stateT++;
   if (p.invuln > 0) p.invuln--;
-  if (p.flash > 0) p.flash--;
   if (p.jumpBuffer > 0) p.jumpBuffer--;
   if (p.onGround) p.coyote = FEEL.coyoteFrames; else if (p.coyote > 0) p.coyote--;
   if (p.comboGrace > 0 && --p.comboGrace === 0) p.combo = 0;
@@ -199,6 +199,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       const d = attackDef(p);
       if (p.stateT <= d.startup + d.active) p.vx = p.onGround ? p.facing * d.step : p.vx;
       else p.vx = approach(p.vx, 0, 0.35);
+      if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (ends) { setState(p, "move"); if (p.attack !== "finisher") p.comboGrace = COMBO_GRACE; }
       break;

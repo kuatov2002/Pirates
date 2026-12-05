@@ -1,0 +1,24 @@
+// Scripted review scenes for `npm run capture -- --scenario <id>`. Each step: [frame, op, ...args]
+//   ["press", actions[], frames]   hold actions for frames, starting at frame
+//   ["foe", attack]                 force the duellist to start an attack at frame
+//   ["set", path, value]            poke state (e.g. foe posture) at frame
+import { DUELIST_ATTACKS as DA } from "../src/data/attacks.ts";
+
+const slashHit = DA.slash.startup; // frames after forcing a slash until its blade is live
+export const CAPTURES = {
+  "parry-perfect": { scenario: "close-duel", frames: 70, steps: [[10, "foe", "slash"], [10 + slashHit - 6, "press", ["parry"], 4]] },
+  "parry-block": { scenario: "close-duel", frames: 70, steps: [[10, "foe", "slash"], [10 + slashHit - 20, "press", ["parry"], 40]] },
+  "parry-late": { scenario: "close-duel", frames: 70, steps: [[10, "foe", "slash"], [10 + slashHit + 2, "press", ["parry"], 4]] },
+  "parry-early": { scenario: "close-duel", frames: 70, steps: [[10, "foe", "slash"], [10 + slashHit - 30, "press", ["parry"], 3]] },
+  "parry-overhead": { scenario: "close-duel", frames: 90, steps: [[10, "foe", "overhead"], [10 + DA.overhead.startup - 5, "press", ["parry"], 4]] },
+  "thrust-telegraph": { scenario: "duel", frames: 110, steps: [[5, "set", "foes.0.x", 240], [5, "set", "player.x", 200], [10, "foe", "thrust"], [30, "press", ["jump"], 14]] },
+  "combo": { scenario: "close-duel", frames: 90, steps: [[1, "set", "foes.0.brain.passive", 1], [5, "press", ["light"], 1], [18, "press", ["light"], 1], [31, "press", ["light"], 1]] },
+  "heavy": { scenario: "close-duel", frames: 70, steps: [[1, "set", "foes.0.brain.passive", 1], [5, "press", ["heavy"], 1]] },
+  "finisher": { scenario: "close-duel", frames: 140, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.posture", 90], [5, "press", ["heavy"], 1], [50, "press", ["light"], 1]] },
+  "pistol": { scenario: "duel", frames: 160, steps: [[1, "set", "foes.0.brain.passive", 1], [5, "press", ["shoot"], 1], [50, "press", ["shoot"], 1]] },
+  "hook-rigging": { scenario: "duel", frames: 80, steps: [[1, "set", "foes.0.brain.passive", 1], [5, "press", ["hook", "up"], 3]] },
+  "hook-foe": { scenario: "duel", frames: 70, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 270], [5, "press", ["hook"], 1], [30, "press", ["light"], 1]] },
+  "death": { scenario: "close-duel", frames: 140, steps: [[1, "set", "player.hp", 1], [10, "foe", "overhead"], [120, "press", ["jump"], 2]] },
+  "run-jump": { scenario: "empty-deck", frames: 90, steps: [[5, "press", ["right"], 50], [20, "press", ["jump"], 12], [56, "press", ["left"], 25], [60, "press", ["jump"], 3]] },
+  "ai-duel": { scenario: "duel", frames: 600, steps: [] },
+};

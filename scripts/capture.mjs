@@ -1,0 +1,69 @@
+// Deterministic capture: runs a scripted scene through the dev build with window.__salt, one sim step per frame,
+// writes every frame as PNG (native 480x270) to captures/<id>/, a 3x mp4 and a contact sheet of every Nth frame.
+//   npm run capture -- --scenario parry-perfect [--every 2] [--scale 3] [--from F --to F]
+import { createServer } from "vite";
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { PNG } from "pngjs";
+import { CAPTURES } from "./capture-scripts.mjs";
+
+const args = process.argv.slice(2), flag = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
+const ids = (flag("scenario", "") || "").split(",").filter(Boolean);
+if (!ids.length || ids.some((i) => !CAPTURES[i])) { console.error(`--scenario one of: ${Object.keys(CAPTURES).join(", ")}`); process.exit(1); }
+const every = Number(flag("every", 2)), scale = Number(flag("scale", 3));
+
+const server = await createServer({ logLevel: "error", server: { port: 5198, strictPort: false } });
+await server.listen();
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+await page.goto(server.resolvedUrls.local[0]);
+await page.waitForFunction(() => window.__salt);
+
+for (const id of ids) {
+  const cap = CAPTURES[id], dir = `captures/${id}`;
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  await page.evaluate((sc) => window.__salt.loadScenario(sc), cap.scenario);
+  const states = [];
+  for (let f = 1; f <= cap.frames; f++) {
+    const shot = await page.evaluate(({ f, steps }) => {
+      const s = window.__salt;
+      for (const [at, op, a, b] of steps) {
+        if (op === "press" && at === f) s.press(a, b);
+        if (op === "foe" && at === f) s.forceFoe(a);
+        if (op === "set" && at === f) s.set(a, b);
+      }
+      const st = s.step(1);
+      const cv = document.getElementById("screen");
+      const p = st.player, foe = st.foes[0];
+      return { png: cv.toDataURL("image/png"), info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${st.events.map((e) => e.t).join(",")}` };
+    }, { f, steps: cap.steps });
+    writeFileSync(`${dir}/${String(f).padStart(4, "0")}.png`, Buffer.from(shot.png.split(",")[1], "base64"));
+    states.push(`${String(f).padStart(4, "0")} ${shot.info}`);
+  }
+  writeFileSync(`${dir}/frames.txt`, states.join("\n") + "\n");
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", `scale=iw*${scale}:ih*${scale}:flags=neighbor`, "-pix_fmt", "yuv420p", `${dir}/${id}.mp4`]);
+  // contact sheet: every Nth frame in a grid, native size
+  const from = Number(flag("from", 1)), to = Math.min(cap.frames, Number(flag("to", cap.frames))), picks = [];
+  for (let f = from; f <= to; f += every) picks.push(f);
+  const crop = flag("crop", "") ? flag("crop").split(",").map(Number) : [0, 0, 480, 270];
+  const z = flag("crop", "") ? Number(flag("zoom", 3)) : 1;
+  const cols = Number(flag("cols", 6)), cw = crop[2] * z, ch = crop[3] * z, rows = Math.ceil(picks.length / cols);
+  const sheet = new PNG({ width: cols * cw, height: rows * ch });
+  picks.forEach((f, i) => {
+    const img = PNG.sync.read(readFileSync(`${dir}/${String(f).padStart(4, "0")}.png`));
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const s = ((crop[1] + Math.floor(y / z)) * img.width + crop[0] + Math.floor(x / z)) * 4, d = ((Math.floor(i / cols) * ch + y) * sheet.width + (i % cols) * cw + x) * 4;
+      img.data.copy(sheet.data, d, s, s + 4);
+    }
+  });
+  writeFileSync(`${dir}/contact.png`, PNG.sync.write(sheet));
+  console.log(`${id}: ${cap.frames} frames -> ${dir}/ (mp4, contact.png every ${every}, frames.txt)`);
+}
+await browser.close();
+await server.close();
+if (errors.length) { console.error(errors.join("\n")); process.exit(1); }

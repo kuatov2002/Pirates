@@ -12,7 +12,7 @@ export function createDuelist(id: number, x: number, y: number): Foe {
     id, kind: "duelist", x, y, vx: 0, vy: 0, w: 14, h: 40, onGround: true, dropThrough: 0, facing: -1,
     hp: HEALTH.duelist, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false },
   };
 }
 
@@ -33,9 +33,9 @@ function choose(w: World, dist: number): DuelistAttackId {
 }
 
 export function stepDuelist(w: World, f: Foe): void {
+  if (f.flash > 0) f.flash--; // the white flash counts real frames, so it never outlasts a short freeze by much
   if (f.freeze > 0) { f.freeze--; return; }
   f.stateT++;
-  if (f.flash > 0) f.flash--;
   const b = f.brain, p = w.player;
   if (b.cooldown > 0) b.cooldown--;
   if (f.state !== "stagger" && f.state !== "dead") {
@@ -50,7 +50,7 @@ export function stepDuelist(w: World, f: Foe): void {
     case "move": {
       if (playerAlive) f.facing = dx >= 0 ? 1 : -1;
       if (b.riposte) { b.riposte = false; startAttack(w, f, "slash"); break; }
-      if (!playerAlive) { f.vx = approach(f.vx, 0, 0.3); break; }
+      if (!playerAlive || b.passive) { f.vx = approach(f.vx, 0, 0.3); break; }
       // react to the player's commitments
       if (p.state === "shoot" && p.stateT === 1 && dist > AI.dodgeMinDist && next(w.rng) < AI.dodgeShotChance) {
         setState(f, "dodge", 12); f.vx = -f.facing * 2.6; f.vy = -2.6; f.onGround = false;
@@ -74,6 +74,7 @@ export function stepDuelist(w: World, f: Foe): void {
       const d = attackDef(f);
       if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
       else f.vx = approach(f.vx, 0, 0.35);
+      if (f.stateT === d.startup) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "duelist" });
       foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;

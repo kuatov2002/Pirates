@@ -16,7 +16,7 @@ export function createWorld(seed: number): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(ARENA.playerStart, ARENA.floorY),
     foes: [createDuelist(2, ARENA.foeStart, ARENA.floorY)],
-    bullets: [], events: [], phase: "fight", phaseT: 0, slowmo: 0, slowAcc: 0, nextId: 3, duels: 0,
+    bullets: [], events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, slowAcc: 0, nextId: 3, duels: 0,
   };
 }
 
@@ -37,7 +37,7 @@ function separate(w: World): void {
   for (const f of w.foes) {
     if (f.state === "dead" || p.state === "dead" || p.state === "zip") continue;
     if (Math.abs(p.y - f.y) > 16) continue;
-    const min = (p.w + f.w) / 2 - 2, dx = f.x - p.x;
+    const min = (p.w + f.w) / 2 + 7, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
     p.x -= s * push;
@@ -59,6 +59,7 @@ export function step(w: World, held: number): void {
     w.phaseT = 0;
   }
 
+  if (w.slowmoDelay > 0 && --w.slowmoDelay === 0) w.slowmo = FINISH.slowmoFrames;
   // slow motion: actors advance on a fraction of steps; input is still sampled every step
   let advance = true;
   if (w.slowmo > 0) {
