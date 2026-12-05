@@ -4,6 +4,7 @@ import { POSTURE } from "../data/combat.ts";
 import { enemyType } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
+import { cutRope } from "./props.ts";
 import { next, range } from "./rng.ts";
 import type { Foe, World } from "./types.ts";
 
@@ -79,6 +80,9 @@ export function stepFoe(w: World, f: Foe): void {
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
       f.vx = approach(f.vx, want * AI.walkSpeed, FEEL.groundAccel * 0.6);
       footsteps(w, f);
+      // systems first: bring the cargo down on a hero standing under it
+      const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < 64) : undefined;
+      if (sling && b.cooldown === 0 && p.onGround) { startFoeAttack(w, f, AI.ropeCutter!); break; }
       if (sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
       break;
     }
@@ -98,7 +102,10 @@ export function stepFoe(w: World, f: Foe): void {
         const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
-      } else if (!d.ranged && !d.thrown) foeStrikesPlayer(w, f, d, p);
+      } else if (d.cutsRope && f.stateT === d.startup) {
+        const sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
+        if (sling) cutRope(w, sling);
+      } else if (!d.ranged && !d.thrown && !d.cutsRope) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;
     }

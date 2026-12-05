@@ -22,6 +22,7 @@ export const CAPTURES = {
   "run-jump": { scenario: "empty-deck", frames: 90, steps: [[5, "press", ["right"], 50], [20, "press", ["jump"], 12], [56, "press", ["left"], 25], [60, "press", ["jump"], 3]] },
   "musketeer-barrel": { scenario: "musketeer", frames: 110, steps: [[1, "set", "foes.0.brain.cooldown", 9999], [8, "foe", "shot"], [8, "set", "foes.0.brain.aimY", 213]] },
   "musketeer-jump": { scenario: "musketeer-open", frames: 90, steps: [[1, "set", "foes.0.brain.cooldown", 9999], [8, "foe", "shot"], [8 + 44 - 12, "press", ["jump"], 14]] },
+  "rope-cut": { scenario: "duel:deckhand", frames: 110, steps: [[1, "set", "player.x", 216], [1, "set", "foes.0.x", 256], [1, "set", "foes.0.brain.cooldown", 0]] },
   "deckhand-poke": { scenario: "deckhand", frames: 70, steps: [[10, "foe", "poke"], [10 + 22 - 6, "press", ["parry"], 4]] },
   "deckhand-sweep": { scenario: "deckhand", frames: 80, steps: [[10, "foe", "sweep"], [10 + 30 - 9, "press", ["jump"], 12]] },
   "deckhand-duel": { scenario: "deckhand-duel", frames: 600, steps: [[1, "bot", "skilled", 3]] },

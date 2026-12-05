@@ -6,7 +6,7 @@ import { DEATH, FINISH } from "../data/combat.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
-import { createBarrels, stepBarrels } from "./props.ts";
+import { createBarrels, stepBarrels, createCargo, stepCargo } from "./props.ts";
 import type { World } from "./types.ts";
 
 export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
@@ -19,7 +19,7 @@ export function createWorld(seed: number, foeType = "duelist"): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(ARENA.playerStart, ARENA.floorY),
     foes: [createFoe(foeType, 2, ARENA.foeStart, ARENA.floorY)],
-    bullets: [], barrels: createBarrels(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, slowAcc: 0, nextId: 3, duels: 0,
+    bullets: [], barrels: createBarrels(), cargo: createCargo(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, slowAcc: 0, nextId: 3, duels: 0,
   };
 }
 
@@ -29,6 +29,7 @@ function restart(w: World): void {
   w.foes = [createFoe(w.duelType, w.nextId++, ARENA.foeStart, ARENA.floorY)];
   w.bullets = [];
   w.barrels = createBarrels();
+  w.cargo = createCargo();
   w.phase = "fight";
   w.phaseT = 0;
   w.slowmo = 0;
@@ -86,6 +87,7 @@ export function step(w: World, held: number): void {
   for (const f of w.foes) stepFoe(w, f);
   stepBullets(w);
   stepBarrels(w);
+  stepCargo(w);
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames
   for (const f of frozen) if (f.freeze > 0) f.freeze--;
   separate(w);

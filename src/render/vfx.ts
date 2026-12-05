@@ -136,6 +136,10 @@ export class Vfx {
   splash(x: number, y: number): void {
     this.spawn(splashFx, { x, y, palette: ["#1c2440", "#2c5a7c", "#3a8aa2", "#6cc4c4", "#bcecdc", "#eef0f4", "#fff6c0"], light: 0.4 }, "front", 1.6);
   }
+  /** A crate bursting on the deck: wood grit thrown both ways. */
+  splinters(x: number, y: number): void {
+    this.spawn(blastFx as unknown as FxModule, { x, y, light: 0, woodOnly: 1 }, "front", 1);
+  }
   tell(x: number, y: number, danger: boolean): void {
     this.spawn(glint as unknown as FxModule, { x, y, danger, light: danger ? 1 : 0.6 });
   }

@@ -16,6 +16,8 @@ export const ARENA = {
     { x: 280, y: 130 },
   ] as readonly Anchor[],
   barrels: [110, 372] as readonly number[], // x of powder barrels on the main deck
+  // cargo slung under the yard: x of the sling and the height the crate hangs at
+  cargo: [{ x: 216, y: 168 }, { x: 266, y: 168 }] as readonly { x: number; y: number }[],
   playerStart: 150,
   foeStart: 330,
 } as const;

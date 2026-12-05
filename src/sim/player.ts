@@ -5,6 +5,8 @@ import { PLAYER_ATTACKS, attackLength, type PlayerAttackId } from "../data/attac
 import { PARRY, POSTURE, PISTOL, HOOK } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
+import { cutRope } from "./props.ts";
+import { CARGO } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
 
 const ACTION_PRIORITY = [A.parry, A.light, A.heavy, A.shoot, A.hook] as const;
@@ -153,6 +155,16 @@ function batGrenades(w: World, p: Player, d: { reach: readonly [number, number] 
   }
 }
 
+/** The hero's blade parts any sling it passes through. */
+function cutSlings(w: World, p: Player, d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
+  for (const c of w.cargo) {
+    if (c.state !== "hanging") continue;
+    const rel = (c.x - p.x) * p.facing, ropeTop = ARENA.platforms[2]!.y, ropeBottom = c.y - CARGO.h;
+    const y0 = p.y + d.height[0], y1 = p.y + d.height[1];
+    if (rel >= d.reach[0] - 4 && rel <= d.reach[1] && y0 < ropeBottom && y1 > ropeTop) cutRope(w, c);
+  }
+}
+
 /** A committed attack never carries the player off a raised deck: only walking off a ledge drops you. */
 function keepOnLedge(p: Player): void {
   const pl = ARENA.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
@@ -221,7 +233,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       for (const f of w.foes) playerStrikesFoe(w, p, d, f);
-      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) batGrenades(w, p, d);
+      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); }
       if (ends) { setState(p, "move"); if (p.attack !== "finisher") p.comboGrace = COMBO_GRACE; }
       break;
     }

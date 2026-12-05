@@ -24,12 +24,12 @@ describe("every enemy type", () => {
         const w = createWorld(s, T.id), b = createBot("skilled", s);
         for (let i = 0; i < 1800; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); }
       }
-      expect([...seen].sort()).toEqual(Object.keys(T.attacks).sort());
+      expect([...seen].sort()).toEqual(Object.keys(T.attacks).filter((k) => !T.attacks[k]!.cutsRope).sort());
     });
     it(`${T.id}: telegraphs meet CLAUDE.md minimums and every attack has AI weight`, () => {
       for (const [id, d] of Object.entries(T.attacks)) {
         expect(d.startup, id).toBeGreaterThanOrEqual(d.heavy || !d.parryable ? 30 : 18);
-        expect(T.ai.weights[id], id).toBeDefined();
+        if (!d.cutsRope) expect(T.ai.weights[id], id).toBeDefined();
       }
     });
   }
@@ -134,6 +134,40 @@ describe("grenadier", () => {
       for (const b of w.bullets) b.dud = false;
       log.push(...w.events);
     }
+    expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(true);
+  });
+});
+
+describe("rigging", () => {
+  it("a deckhand cuts the sling over the hero; the shadow warns, the crate crushes whoever stays", async () => {
+    const { ARENA } = await import("../src/data/arena.ts");
+    const { CARGO } = await import("../src/data/combat.ts");
+    const c = ARENA.cargo[0]!;
+    const run = (leave: boolean) => {
+      const w = createWorld(2, "deckhand"); w.player.x = c.x; w.foes[0]!.x = c.x + 40; w.foes[0]!.brain.cooldown = 0; w.foes[0]!.facing = -1;
+      const log: SimEvent[] = []; let cutAt = -1;
+      for (let i = 0; i < 120; i++) {
+        step(w, leave && cutAt >= 0 && i > cutAt + 4 ? A.left : 0);
+        log.push(...w.events);
+        if (cutAt < 0 && w.events.some((e) => e.t === "ropeCut")) cutAt = i;
+      }
+      return { log, cutAt };
+    };
+    const stay = run(false);
+    expect(stay.cutAt).toBeGreaterThan(0);
+    expect(stay.log.some((e) => e.t === "cargoLand")).toBe(true);
+    expect(stay.log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const flee = run(true);
+    expect(flee.log.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+    expect(CARGO.warn).toBeGreaterThanOrEqual(18); // the shadow is a telegraph like any other
+  });
+  it("the hero can cut a sling to drop the crate on a foe", async () => {
+    const { ARENA } = await import("../src/data/arena.ts");
+    const c = ARENA.cargo[0]!;
+    const w = createWorld(2, "duelist"); w.foes[0]!.x = c.x; w.foes[0]!.brain.passive = true; w.player.x = c.x - 20; w.player.facing = 1;
+    const log: SimEvent[] = [];
+    for (let i = 0; i < 100; i++) { step(w, (i < 20 ? A.jump : 0) | (i === 6 ? A.light : 0)); log.push(...w.events); }
+    expect(log.some((e) => e.t === "ropeCut")).toBe(true);
     expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(true);
   });
 });

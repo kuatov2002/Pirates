@@ -20,6 +20,7 @@ export interface EnemyAI {
   riposte: string | null;
   barrelChance?: number; // a ranged foe aims at a powder barrel next to the hero this often
   dudChance?: number; // wet powder: this share of his grenades fizzle out
+  ropeCutter?: string; // attack used to bring cargo down on a hero standing under it
 }
 
 export interface EnemyType {
@@ -41,7 +42,7 @@ export const DUELIST_AI: EnemyAI = {
 
 export const DECKHAND_AI: EnemyAI = {
   openingDelay: 40, cooldown: [40, 90], afterHurtCooldown: 30, idealDist: [36, 46], attackDist: 52, farDist: 30, walkSpeed: 0.9,
-  weights: { poke: { near: 0.4, far: 0.8 }, sweep: { near: 0.6, far: 0.2 } },
+  weights: { poke: { near: 0.4, far: 0.8 }, sweep: { near: 0.6, far: 0.2 } }, ropeCutter: "hookcut",
   guardReactDist: 40, guardChance: 0.15, guardFrames: 24, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
 };
 

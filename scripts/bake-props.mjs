@@ -48,4 +48,24 @@ writeFileSync("assets/props/kettle.sprite.json", JSON.stringify(sprite(9, 6, ["#
 const grenade = ["..14..", ".1221.", "123321", "122221", ".1221.", "..11.."];
 const spark = ["..56..", ".1221.", "123321", "122221", ".1221.", "..11.."];
 writeFileSync("assets/props/grenade.sprite.json", JSON.stringify(sprite(6, 6, ["#140f1c", "#3e3e50", "#6e7290", "#5e3a24", "#fff6c0", "#ff5a32"], [grenade, spark], { x: 3, y: 6 }, [{ name: "idle", from: 0, to: 1, direction: "forward" }])));
-console.log("props: barrel, kettle, grenade");
+// a cargo crate in a rope sling (1 ink, 2 wood0, 3 wood1, 4 wood2, 5 wood3, 6 wood4)
+const crate = [
+  "1111111111111111111111",
+  "1665555555555555555541",
+  "1654444444444444444431",
+  "1643333333333333333331",
+  "1654444444444444444431",
+  "1654444434444434444431",
+  "1654444434444434444431",
+  "1655555555555555555541",
+  "1654444434444434444431",
+  "1654444434444434444431",
+  "1654444434444434444431",
+  "1643333333333333333331",
+  "1654444444444444444431",
+  "1655555555555555555541",
+  "1222222222222222222221",
+  "1111111111111111111111",
+];
+writeFileSync("assets/props/crate.sprite.json", JSON.stringify(sprite(22, 16, ["#140f1c", "#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#e2bc7c"], [crate], { x: 11, y: 16 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }])));
+console.log("props: barrel, kettle, grenade, crate");

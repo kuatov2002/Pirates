@@ -20,6 +20,7 @@ export interface AttackDef {
   tell?: readonly [number, number]; // where an unparryable windup glows, px from the feet facing right (default: blade point)
   ranged?: { speed: number; muzzle: readonly [number, number] }; // fires a ball on the first active frame instead of a hitbox
   thrown?: { kind: "kettle" | "grenade"; flight: number; hand: readonly [number, number] }; // lobs a thing that lands where the hero stood
+  cutsRope?: boolean; // instead of a hitbox, parts the sling of the cargo hanging over the hero
 }
 
 const a = (d: AttackDef) => d;
@@ -41,6 +42,7 @@ export const DUELIST_ATTACKS = {
 // Deckhand with a boathook: a long poke kept at the hook's length, and a low sweep for the ankles that must be jumped.
 export const DECKHAND_ATTACKS = {
   poke: a({ trail: "thrust", id: "poke", startup: 22, active: 4, recovery: 22, reach: [10, 50], height: [-34, -18], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 5, trauma: 0.35, parryable: true, step: 0.4, heavy: false }),
+  hookcut: a({ cutsRope: true, id: "hookcut", startup: 22, active: 2, recovery: 26, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
   sweep: a({ trail: "low", tell: [-26, -8], id: "sweep", startup: 30, active: 5, recovery: 28, reach: [4, 44], height: [-11, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 6, trauma: 0.4, parryable: false, step: 0.3, heavy: true }),
 } as const;
 

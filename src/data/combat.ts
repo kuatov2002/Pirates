@@ -80,6 +80,15 @@ export const BARREL = {
   h: 18,
 } as const;
 
+export const CARGO = {
+  warn: 22, // frames the shadow grows on the deck before the crate drops
+  w: 22,
+  h: 16,
+  damagePlayer: 2,
+  damageFoe: 30,
+  postureFoe: 60,
+} as const;
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

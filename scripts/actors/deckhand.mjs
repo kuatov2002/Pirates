@@ -30,6 +30,8 @@ export const anims = {
   walk: [[8, { ...READY, ffx: 11, fbx: -6 }], [8, { ...READY, crouch: 6, ffx: 11, fbx: -3, fby: -6 }], [8, { ...READY, ffx: 9, fbx: -10 }], [8, { ...READY, crouch: 6, ffx: 5, ffy: -6, fbx: -10 }]],
   poke: [[DA.poke.startup, P_PULL], [DA.poke.active, P_LUNGE], [DA.poke.recovery - 6, { ...P_LUNGE, crouch: 8, fx: 19 }], [6, { ...READY, crouch: 6 }]],
   sweep: [[DA.sweep.startup, S_COIL], [DA.sweep.active, S_SWEEP], [DA.sweep.recovery - 8, { ...S_SWEEP, crouch: 10, fx: 15, sa: 0.45 }], [8, { ...READY, crouch: 7 }]],
+  // the hook goes up for the lashing over the hero: a tall, slow reach that reads from across the deck
+  hookcut: [[DA.hookcut.startup, { ...READY, crouch: 1, lean: -3, fx: 8, fy: -38, sa: -1.25, ffx: 8, fbx: -8, toeF: true }], [DA.hookcut.active + 6, { ...READY, crouch: 3, lean: -1, fx: 10, fy: -44, sa: -1.0, ffx: 8, fbx: -8 }], [DA.hookcut.recovery - 6, { ...READY, crouch: 5, fx: 10, fy: -30, sa: -0.7 }]],
   guard: [[10, { ...READY, crouch: 6, lean: -2, fx: 10, fy: -30, sa: -1.2 }]],
   guardhit: [[8, { ...READY, crouch: 7, lean: -5, fx: 8, fy: -29, sa: -1.35, fbx: -11 }]],
   parried: [[6, { ...READY, crouch: 3, lean: -7, fx: 0, fy: -36, sa: -2.0, ffx: 6, fbx: -12 }], [18, { ...READY, crouch: 6, lean: -4, fx: 4, fy: -30, sa: -1.6, fbx: -11 }]],

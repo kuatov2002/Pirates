@@ -1,7 +1,8 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO } from "../data/combat.ts";
+import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
 import { loadSprite, frameAt, drawSprite, type Sprite, type SpriteDoc } from "./sprites.ts";
@@ -74,7 +75,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
+          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
@@ -132,6 +133,8 @@ export class Presenter {
         case "splash": this.vfx.splash(e.x, e.y); this.snd("splash", e.x); break;
         case "throw": this.snd("throw", e.x); break;
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
+        case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
+        case "cargoLand": this.snd("cargoLand", e.x); this.vfx.dust(e.x - 12, e.y, -1, 10); this.vfx.dust(e.x + 12, e.y, 1, 10); this.vfx.splinters(e.x, e.y); this.shake(0.55); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -216,6 +219,7 @@ export class Presenter {
     ctx.drawImage(this.backdrop, 0, 0);
     drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
+    this.drawCargo(ctx, w);
     for (const b of w.barrels) if (b.alive) drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
 
     const lerp = (f: Fighter) => {
@@ -285,6 +289,30 @@ export class Presenter {
       ctx.fillRect(x - 1, y - 1, 3, 3);
       ctx.fillStyle = C.gold3;
       ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  /** Slings from the yard with their crates; a cut sling throws a growing shadow on the deck before the drop. */
+  private drawCargo(ctx: CanvasRenderingContext2D, w: World) {
+    const yard = ARENA.platforms[2]!.y + 5;
+    for (const c of w.cargo) {
+      if (c.state === "gone") continue;
+      if (c.state === "hanging") {
+        ctx.fillStyle = C.wood0;
+        ctx.fillRect(c.x - 5, yard, 1, c.y - CARGO.h - yard);
+        ctx.fillRect(c.x + 5, yard, 1, c.y - CARGO.h - yard);
+      }
+      if (c.state !== "hanging") {
+        const k = c.state === "cut" ? c.t / CARGO.warn : 1, half = Math.round(4 + 8 * k);
+        // the shadow sits on the planks and darkens as the drop nears: a telegraph in the world
+        ctx.fillStyle = C.ink;
+        ctx.globalAlpha = 0.3 + 0.5 * k;
+        ctx.fillRect(c.x - half, ARENA.floorY + 1, half * 2 + 1, 2);
+        ctx.fillRect(c.x - half + 2, ARENA.floorY, half * 2 - 3, 1);
+        ctx.fillRect(c.x - half + 3, ARENA.floorY + 3, half * 2 - 5, 1);
+        ctx.globalAlpha = 1;
+      }
+      drawSprite(ctx, this.sprites.crate!, 0, c.x, c.y, 1);
     }
   }
 

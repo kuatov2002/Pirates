@@ -33,6 +33,8 @@ export const SFX = {
   splash: [0.7, 0.1, 400, 0, 0.05, 0.3, 4, 1.2, -4, 0, 0, 0, 0, 14, 0, 0, 0, 0.4, 0.1],
   throw: [0.35, 0.1, 350, 0.01, 0.04, 0.12, 4, 0.6, 18, 0, 0, 0, 0, 5],
   fizzle: [0.5, 0.1, 900, 0, 0.3, 0.4, 4, 0.5, -10, 0, 0, 0, 0, 16, 0, 0, 0, 0.3, 0.2],
+  ropeCut: [0.6, 0.05, 220, 0, 0.02, 0.15, 2, 1.8, 20, 0, 0, 0, 0, 3, 0, 0, 0, 0.5, 0.03],
+  cargoLand: [1.6, 0.1, 70, 0, 0.08, 0.5, 4, 2.6, -2, 0, 0, 0, 0, 9, 0, 0.3, 0, 0.5, 0.1],
   restart: [0.5, 0, 300, 0.02, 0.1, 0.2, 0, 1, 8],
 } as const satisfies Record<string, readonly number[]>;
 
@@ -44,5 +46,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", restart: "restart",
 };

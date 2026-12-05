@@ -84,6 +84,7 @@ export interface Bullet {
   dud?: boolean; // wet powder: the fuse fizzles out
 }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
+export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number }
 
 export type SimEvent =
   | { t: "jump"; x: number; y: number }
@@ -109,6 +110,8 @@ export type SimEvent =
   | { t: "dodge"; x: number; y: number }
   | { t: "bodyFall"; x: number; y: number }
   | { t: "explosion"; x: number; y: number }
+  | { t: "ropeCut"; x: number; y: number }
+  | { t: "cargoLand"; x: number; y: number }
   | { t: "splash"; x: number; y: number }
   | { t: "throw"; x: number; y: number; kind: "kettle" | "grenade" }
   | { t: "fizzle"; x: number; y: number }
@@ -125,6 +128,7 @@ export interface World {
   foes: Foe[];
   bullets: Bullet[];
   barrels: Barrel[];
+  cargo: Cargo[];
   events: SimEvent[];
   phase: Phase;
   phaseT: number;
