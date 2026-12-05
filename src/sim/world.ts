@@ -15,7 +15,7 @@ import { dispatchHooks } from "./mods.ts";
 import { stepStorm } from "./storm.ts";
 import { MODS } from "../data/modifiers.ts";
 import { CHAIN } from "../data/chain.ts";
-import type { World, Foe } from "./types.ts";
+import type { World, Foe, Fighter } from "./types.ts";
 import { enemyType } from "../data/enemies.ts";
 
 export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
@@ -162,7 +162,9 @@ function drown(w: World): void {
 /** Push a body sideways, but never into a solid: bodies part in the open, a hull or a crate stops the shove. */
 /** Push a body aside, never into a solid and never off the edge it stands on; false when it would not go. */
 const HELPLESS = new Set(["stagger", "hurt", "parried", "pulled"]);
+const CRUSH_HOLD = 30; // frames after a stumble in which the man is not crushed again (one stumble, one scrape)
 const PUSH_MAX = 2; // px a frame bodies are pushed apart: they slide, they never snap
+const DEEP = 13, PUSH_DEEP = 4; // bodies closer than this are inside each other: parted faster (a blow's step outruns 2 px)
 
 function shove(w: World, f: World["player"] | World["foes"][number], dx: number, crushed = false): boolean {
   const x = f.x + dx, half = f.w / 2;
@@ -171,6 +173,15 @@ function shove(w: World, f: World["player"] | World["foes"][number], dx: number,
   if (f.onGround && !crushed && !HELPLESS.has(f.state) && groundBelow(w.level, x, f.y - 1) > f.y + 0.5) return false;
   f.x = x;
   return true;
+}
+
+/** A real drop beside a body: open air at his side clear of any wall, inside the hull's ends, with lower planks
+ * under it (a higher crate behind him is a wall, not an edge). */
+function dropBeside(w: World, f: Fighter, out: number): boolean {
+  const L = w.level, x = f.x + out * 12, half = f.w / 2;
+  if (x - half < L.left || x + half > L.right) return false;
+  if (L.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < f.y - 0.5 && s.y1 > f.y - f.h)) return false;
+  return groundBelow(L, x, f.y - 1) > f.y + 0.5;
 }
 
 /** Keep grounded bodies from walking through each other: hero against foes, and foes against each other. */
@@ -183,7 +194,7 @@ function separate(w: World): void {
     if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > (a.onGround && b.onGround && Math.abs(a.x - b.x) >= 12 ? 4 : 16)) continue;
     const min = Math.max((a.w + b.w) / 2 + 2, 26), dx = b.x - a.x; // foes keep a body's width apart: a crowd, never a blob
     if (Math.abs(dx) >= min) continue;
-    const push = Math.min(PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx); // a slide apart, not a snap
+    const push = Math.min(Math.abs(dx) < DEEP ? PUSH_DEEP : PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx); // a slide apart, not a snap
     // a hop lands where it was aimed: the one in the air is not pushed, the one on the planks gives way for both
     const ha = a.state === "hop", hb = b.state === "hop";
     if (ha && hb) continue;
@@ -197,7 +208,7 @@ function separate(w: World): void {
     if (Math.abs(p.y - f.y) > (p.onGround && f.onGround && Math.abs(f.x - p.x) >= 12 ? 4 : 16)) continue;
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
-    const push = Math.min(PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? f.facing * -1 : Math.sign(dx);
+    const push = Math.min(Math.abs(dx) < DEEP ? PUSH_DEEP : PUSH_MAX, (min - Math.abs(dx)) / 2), s = dx === 0 ? f.facing * -1 : Math.sign(dx);
     // the hero's own shoulder can put a foe over an edge (only the crowd's pushes are refused there: those made loops)
     shove(w, p, -s * push * (shove(w, f, s * push, true) ? 1 : 2));
     // close inside a body's width, neither keeps walking into the other: bodies block like a low wall (the lunge of a
@@ -213,14 +224,17 @@ function separate(w: World): void {
   for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
     const a = bodies[i]!, b = bodies[j]!;
     if (a.state === "dead" || b.state === "dead" || !a.onGround || !b.onGround || Math.abs(a.y - b.y) > 0.5 || Math.abs(a.x - b.x) >= 8) continue;
-    // (he stumbles off it: a kick over the edge, the reeling pose and the scrape of his boots, never a snap)
-    for (const [m, out] of [[a, Math.sign(a.x - b.x) || -1], [b, Math.sign(b.x - a.x) || 1]] as const)
-      if (m !== p && groundBelow(w.level, m.x + out * 12, m.y - 1) > m.y + 0.5 && m.state !== "attack" && m.state !== "hop") {
-        if (m.state !== "stagger") setState(m, "hurt", 14);
-        m.vx = out * 2.2;
-        w.events.push({ t: "scrape", x: m.x, y: m.y });
-        break;
-      }
+    // (he stumbles off it: a kick over the edge, the reeling pose and one scrape of his boots, never a snap; only
+    // toward a real drop his body can go over, not into a wall or a higher crate or the rail; and once a stumble is
+    // under way he is left to it)
+    for (const [m, out] of [[a, Math.sign(a.x - b.x) || -1], [b, Math.sign(b.x - a.x) || 1]] as const) {
+      if (m === p || m.state === "attack" || m.state === "hop" || w.tick - (m as Foe).brain.crushedT < CRUSH_HOLD) continue;
+      if (!dropBeside(w, m, out)) continue;
+      if (m.state !== "stagger") setState(m, "hurt", 14);
+      m.vx = out * 2.2; (m as Foe).brain.crushedT = w.tick;
+      w.events.push({ t: "scrape", x: m.x, y: m.y });
+      break;
+    }
   }
 }
 

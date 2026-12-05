@@ -1,6 +1,6 @@
 // Ship generator: a fixed skeleton per ship type, filled with hand-made modules and their variants, turned into a
 // Level. Spaces below the main deck get a hatch and a crate stair back up. Deterministic for a seed.
-import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, WATERLINE, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
+import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, WATERLINE, CRATE, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
 import type { Level, Solid, Platform, YardDef } from "../data/arena.ts";
 import { makeRng, next, int } from "./rng.ts";
 import { CHEST, GUN } from "../data/combat.ts";
@@ -11,7 +11,7 @@ const MARGIN = 40; // open water past each end of the hull
 const GUN_CLEAR = 120; // px a deck gun stands from the boarding spot (or it must face it)
 const PIT_MIN = 52; // px of open hold floor two bodies need to stand apart (two strides)
 const BREACH_CLEAR = 60; // px a breach entry keeps from any foe's post
-const STAIR = [{ dx: 0, w: 22, h: 42 }, { dx: 22, w: 22, h: 28 }, { dx: 44, w: 22, h: 14 }] as const;
+const STAIR = [{ dx: 0, w: 22, h: 3 * CRATE }, { dx: 22, w: 22, h: 2 * CRATE }, { dx: 44, w: 22, h: CRATE }] as const;
 
 export interface Section { kind: ModuleKind; x0: number; x1: number; variant: number; below: Below; belowVariant: number; tags: Tag[] }
 export interface ShipLayout {
@@ -158,7 +158,7 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     let x = h.x0;
     for (const s of [...on, { x0: h.x1, x1: h.x1 }]) {
       if (s.x0 - x > 0.5 && s.x0 - x < PIT_MIN) {
-        const crate = { x0: x, x1: s.x0, y0: h.floor - 14, y1: h.floor };
+        const crate = { x0: x, x1: s.x0, y0: h.floor - CRATE, y1: h.floor };
         solids.push(crate);
         // whatever stood on that floor (a post, a barrel, a way aboard) stands on the crate now
         for (const o of [...L.foeSlots, ...barrels, ...L.entries]) if (Math.abs(o.y - h.floor) < 0.5 && o.x >= crate.x0 - 2 && o.x <= crate.x1 + 2) o.y = crate.y0;
@@ -180,7 +180,11 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   // (a gun beside the boarding spot, pointing away, is only furniture)
   // first choice: one laid on the boarding spot from within its shot, so it bears on the boarders as they come
   const bears = (c: { x: number; facing: number }) => Math.sign(start.x - c.x) === c.facing && Math.abs(start.x - c.x) >= GUN.muzzleClear && Math.abs(start.x - c.x) <= GUN.shotReach - 10;
-  const gun = L.cannons.find(bears) ?? L.cannons.find((c) => Math.abs(c.x - start.x) >= GUN_CLEAR);
+  // (one within shot of it but run out the other way is laid round to bear on it: a warship's gun is no ornament)
+  const near = L.cannons.find((c) => !bears(c) && bears({ x: c.x, facing: -c.facing }));
+  // a warship with none of those carries a bow chaser on her waist, laid forward along the deck at the boarders
+  const chaser = typeId === "warship" ? [...Array(18).keys()].map((k) => start.x + 100 + k * 4).filter((x) => standable(x, DECK_Y) && !L.hatches.some((h) => x > h.x0 - 12 && x < h.x1 + 12)).map((x) => ({ x, y: DECK_Y, facing: -1 }))[0] : undefined;
+  const gun = L.cannons.find(bears) ?? (near ? { ...near, facing: -near.facing } : undefined) ?? chaser ?? L.cannons.find((c) => Math.abs(c.x - start.x) >= GUN_CLEAR);
 
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,

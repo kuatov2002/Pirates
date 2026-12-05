@@ -82,6 +82,8 @@ export interface FoeBrain {
   heavyBlocked: boolean; // the last blow he blocked was a heavy
   answerHeavy: boolean; // he has just rung a heavy off his guard: out of it at once, to answer in the hero's recovery
   tripped: boolean; // swept off his feet: down on the planks until the count ends
+  brokenT: number; // frames he has stood broken at no health
+  crushedT: number; // tick he last stumbled out of a crush
   holdX: number; // a post he keeps to while the hero is not on him (-1: none)
   breakNow: boolean; // pressed hard (a heavy, or two blows close together): his breakout comes next
   lastHitT: number; // tick of the last blow that landed on him

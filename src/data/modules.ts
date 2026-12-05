@@ -23,6 +23,7 @@ export interface BelowTemplate { kind: Exclude<Below, null>; tags: Tag[]; varian
 
 export const DECK_THICK = 8;
 export const HOLD_FLOOR = 82; // hold floor below the main deck
+export const CRATE = 14; // one cargo crate's height: every crate step in a hold, module or stair, is a whole number of these
 export const WATERLINE = 50; // the sea stands this far below the main deck: a laden hull floats with her holds half under
 export const RAISED = 22; // fo'c'sle and quarterdeck height above the main deck
 
@@ -82,25 +83,25 @@ export const BELOW: Record<Exclude<Below, null>, BelowTemplate> = {
   hold: {
     kind: "hold", tags: ["hold"],
     variants: [
-      (w) => ({ solids: [{ x0: w - 46, x1: w - 22, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: w - 70, x1: w - 46, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w / 3, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: 14, y: HOLD_FLOOR }] }),
-      (w) => ({ solids: [{ x0: 20, x1: 44, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: 44, x1: 68, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], barrels: [{ x: w - 30, y: HOLD_FLOOR }], foes: [{ x: w / 2 + 10, y: HOLD_FLOOR }] }),
-      (w) => ({ platforms: [{ x0: w / 2 - 20, x1: w / 2 + 20, y: HOLD_FLOOR - 26 }], solids: [{ x0: w / 2 - 44, x1: w / 2 - 20, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w - 30, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: w - 14, y: HOLD_FLOOR }] }),
+      (w) => ({ solids: [{ x0: w - 46, x1: w - 22, y0: HOLD_FLOOR - 2 * CRATE, y1: HOLD_FLOOR }, { x0: w - 70, x1: w - 46, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: w / 3, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: 14, y: HOLD_FLOOR }] }),
+      (w) => ({ solids: [{ x0: 20, x1: 44, y0: HOLD_FLOOR - 2 * CRATE, y1: HOLD_FLOOR }, { x0: 44, x1: 68, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], barrels: [{ x: w - 30, y: HOLD_FLOOR }], foes: [{ x: w / 2 + 10, y: HOLD_FLOOR }] }),
+      (w) => ({ platforms: [{ x0: w / 2 - 20, x1: w / 2 + 20, y: HOLD_FLOOR - 2 * CRATE }], solids: [{ x0: w / 2 - 44, x1: w / 2 - 20, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: w - 30, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: w - 14, y: HOLD_FLOOR }] }),
     ],
   },
   magazine: {
     kind: "magazine", tags: ["powder", "hold"],
     variants: [
-      (w) => ({ barrels: [{ x: w / 2 - 14, y: HOLD_FLOOR }, { x: w / 2, y: HOLD_FLOOR }, { x: w / 2 + 14, y: HOLD_FLOOR }], solids: [{ x0: 14, x1: 38, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: 38, x1: 62, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w - 24, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: 44, y: HOLD_FLOOR }] }),
-      (w) => ({ barrels: [{ x: 20, y: HOLD_FLOOR }, { x: 34, y: HOLD_FLOOR }, { x: w - 20, y: HOLD_FLOOR }], solids: [{ x0: w / 2 - 12, x1: w / 2 + 12, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: w / 2 + 12, x1: w / 2 + 36, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w / 2 - 30, y: HOLD_FLOOR }] }),
-      (w) => ({ barrels: [{ x: w - 40, y: HOLD_FLOOR }, { x: w - 26, y: HOLD_FLOOR }], platforms: [{ x0: 20, x1: 60, y: HOLD_FLOOR - 26 }], solids: [{ x0: 60, x1: 84, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: 40, y: HOLD_FLOOR - 26 }], entries: [{ kind: "breach", x: w - 12, y: HOLD_FLOOR }] }),
+      (w) => ({ barrels: [{ x: w / 2 - 14, y: HOLD_FLOOR }, { x: w / 2, y: HOLD_FLOOR }, { x: w / 2 + 14, y: HOLD_FLOOR }], solids: [{ x0: 14, x1: 38, y0: HOLD_FLOOR - 2 * CRATE, y1: HOLD_FLOOR }, { x0: 38, x1: 62, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: w - 24, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: 44, y: HOLD_FLOOR }] }),
+      (w) => ({ barrels: [{ x: 20, y: HOLD_FLOOR }, { x: 34, y: HOLD_FLOOR }, { x: w - 20, y: HOLD_FLOOR }], solids: [{ x0: w / 2 - 12, x1: w / 2 + 12, y0: HOLD_FLOOR - 2 * CRATE, y1: HOLD_FLOOR }, { x0: w / 2 + 12, x1: w / 2 + 36, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: w / 2 - 30, y: HOLD_FLOOR }] }),
+      (w) => ({ barrels: [{ x: w - 40, y: HOLD_FLOOR }, { x: w - 26, y: HOLD_FLOOR }], platforms: [{ x0: 20, x1: 60, y: HOLD_FLOOR - 2 * CRATE }], solids: [{ x0: 60, x1: 84, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: 40, y: HOLD_FLOOR - 2 * CRATE }], entries: [{ kind: "breach", x: w - 12, y: HOLD_FLOOR }] }),
     ],
   },
   galley: {
     kind: "galley", tags: ["hold"],
     variants: [
-      (w) => ({ solids: [{ x0: 16, x1: 40, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: 40, x1: 64, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w - 30, y: HOLD_FLOOR }] }),
-      (w) => ({ solids: [{ x0: w - 40, x1: w - 16, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: w - 64, x1: w - 40, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: 30, y: HOLD_FLOOR }], barrels: [{ x: w / 2, y: HOLD_FLOOR }] }),
-      (w) => ({ platforms: [{ x0: 20, x1: 60, y: HOLD_FLOOR - 26 }], solids: [{ x0: 60, x1: 84, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w - 26, y: HOLD_FLOOR }] }),
+      (w) => ({ solids: [{ x0: 16, x1: 40, y0: HOLD_FLOOR - 2 * CRATE, y1: HOLD_FLOOR }, { x0: 40, x1: 64, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: w - 30, y: HOLD_FLOOR }] }),
+      (w) => ({ solids: [{ x0: w - 40, x1: w - 16, y0: HOLD_FLOOR - 2 * CRATE, y1: HOLD_FLOOR }, { x0: w - 64, x1: w - 40, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: 30, y: HOLD_FLOOR }], barrels: [{ x: w / 2, y: HOLD_FLOOR }] }),
+      (w) => ({ platforms: [{ x0: 20, x1: 60, y: HOLD_FLOOR - 2 * CRATE }], solids: [{ x0: 60, x1: 84, y0: HOLD_FLOOR - CRATE, y1: HOLD_FLOOR }], foes: [{ x: w - 26, y: HOLD_FLOOR }] }),
     ],
   },
 };

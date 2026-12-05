@@ -203,7 +203,27 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
         }
       }
     }
-    expect(inside / frames).toBeLessThan(0.03); // (critic bar 0.2%; the rest is single crate steps: see D065)
-    expect(jitters).toBeLessThanOrEqual(1);
+    expect(inside / frames).toBeLessThan(0.03); // a regression guard on 30 boardings (2.1% here); over 100 boardings it is 0.5% (D068)
+    expect(jitters).toBeLessThanOrEqual(2); // (iron marines on crate stairs, faster parting of bodies inside each other: D068)
   }, 180000);
+
+  // G3 pass 6: a crush never locks a man in a hurt pose, and its scrape is one sound, not a buzz
+  it("no foe is held in a fresh hurt for half a second, and crush scrapes never buzz", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts"), { createBot, botInput } = await import("../src/sim/bot.ts");
+    let held = 0, worstWindow = 0;
+    for (const bot of [true, false]) for (const type of TYPES) for (let seed = 9000; seed < 9006; seed++) {
+      const { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), b = createBot("skilled", seed), p = w.player;
+      const fresh = new Map<number, number>(), scr: number[] = [];
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        step(w, bot ? botInput(b, w) : 0); if (!bot) p.hp = 4;
+        for (const f of w.foes) { const n = f.state === "hurt" && f.stateT <= 1 ? (fresh.get(f.id) ?? 0) + 1 : 0; fresh.set(f.id, n); if (n >= 30) held++; }
+        for (const e of w.events) if (e.t === "scrape" && w.foes.some((f) => Math.abs(f.x - e.x) < 1)) scr.push(t);
+        while (scr.length && t - scr[0]! >= 60) scr.shift();
+        worstWindow = Math.max(worstWindow, scr.length);
+      }
+    }
+    expect(held).toBe(0);
+    expect(worstWindow).toBeLessThanOrEqual(6);
+  }, 240000);
 });

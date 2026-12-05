@@ -1,6 +1,6 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD } from "../data/combat.ts";
+import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer, readSignature } from "./combat.ts";
@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -26,6 +26,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
+const BROKEN_FALLS = 300; // frames a man broken at no health stands open before he goes down on his own
 const HOLD_LEAVE = 90; // px: a man at his post leaves it only for a hero this close on his own deck
 const HEAVY_READ = 5; // frames into the hero's heavy windup before a foe in its reach raises his guard against it
 const RANGED_STALE = 150; // frames without a shot or a throw after which a shooter in sight takes the route anyway
@@ -269,15 +270,18 @@ export function stepFoe(w: World, f: Foe): void {
       const pinDeck = pin && g ? g.S.filter((s) => Math.abs(s.y - (pin.pinY + 14)) < 1).map((s) => ({ s, d: Math.max(0, s.x0 - pin.pinX, pin.pinX - s.x1) })).filter((c) => c.d < (AI.ropeCutRange ?? 64) - 10).sort((a, b) => a.d - b.d)[0]?.s : undefined;
       // one planted on a takeoff another foe is walking to goes on along his own route, out of the way
       const onTakeoff = w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.y - f.y) < 1 && Math.abs(o.brain.goingTo - f.x) < QUEUE_GAP);
+      // (a gunner holds his gun's place even so while the hero is in its reach, but not against men who have waited
+      // their turn at it all the while: he gives it up until they are past)
+      const queueStuck = onTakeoff && w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.y - f.y) < 1 && Math.abs(o.brain.goingTo - f.x) < QUEUE_GAP && o.brain.queueT >= QUEUE_PATIENCE);
       // (but a gun's place on the takeoff the others queue for is given up: he heads the queue up the route himself)
-      if (manned && (!onTakeoff || inReach) && (!gunDeck || !here || gunDeck.id === here.id)) { /* at the gun's own deck: the gun's place is his */ }
+      if (manned && (!onTakeoff || (inReach && !queueStuck)) && (!gunDeck || !here || gunDeck.id === here.id)) { /* at the gun's own deck: the gun's place is his */ }
       else if (pin && f.onGround && !manned && (!pinDeck || !here || pinDeck.id === here.id)) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
       // getting about the ship: on another surface than the hero (and with no clear shot at him), the first move of
       // the shortest route: walk to where it starts, then hop up, drop down or take the ratlines
       // a shooter or a lobber with the hero in sight still takes the route when he cannot fire from where he stands
       // (out of range, or nothing thrown or fired for a while): standing at the first edge is no plan
       else if (g && (manned || !inSight || pin || onTakeoff || dist > AI.attackDist || w.tick - b.lastRanged > RANGED_STALE)) {
-        const there = manned && (!onTakeoff || inReach) ? gunDeck : pin ? pinDeck : surfaceOf(L, g, p.x, p.y, p.onGround);
+        const there = manned && (!onTakeoff || (inReach && !queueStuck)) ? gunDeck : pin ? pinDeck : surfaceOf(L, g, p.x, p.y, p.onGround);
         // ratlines are not taken while the hero waits at their head, while another is on them, or when shaken off
         const blocked = (e: NavEdge) => e.kind === "climb" && (waiting || w.tick < b.noClimbUntil || Math.abs((L.shrouds ?? [])[e.shroud!]!.x1 - p.x) <= CLIMB_HEAD_CLEAR || w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === e.shroud));
         // the hero at the head of the only ratlines is no refuge: with no other way up, he climbs to meet him there
@@ -341,7 +345,8 @@ export function stepFoe(w: World, f: Foe): void {
         const id = choose(w, f, b.pressIn ? 0 : dist), d = T.attacks[id]!; // pressing in, he swings
         // a lob is never thrown into a melee the hero is already fighting: two threats at once read as one blur
         // (between blows it may: the scheduler keeps its landing clear of the blade's impact)
-        const crowded = d.thrown && w.foes.some((o) => o !== f && o.state === "attack" && !isRangedAttack(enemyType(o.type).attacks[o.attack]!) && Math.abs(o.x - p.x) < 34);
+        // (nor a grenade at a hero inside its own blast: it would take the thrower with it)
+        const crowded = d.thrown && (w.foes.some((o) => o !== f && o.state === "attack" && !isRangedAttack(enemyType(o.type).attacks[o.attack]!) && Math.abs(o.x - p.x) < 34) || (d.thrown.kind === "grenade" && dist < BARREL.radius + 8));
         // waiting his turn at the blade, a foe may throw in from range now and then, not every time the shot token frees
         const pestering = meleeBusy && isRangedAttack(d) && w.tick - b.lastRanged < TOKENS.waiterRangedGap;
         const outOfBlade = b.pressIn && (dist > AI.farDist || Math.sign(f.x - p.x) !== p.facing); // pressing in: in range and in front
@@ -519,7 +524,9 @@ export function stepFoe(w: World, f: Foe): void {
     case "stagger":
       f.vx = approach(f.vx, 0, 0.3);
       if (ends) {
-        if (f.hp <= 0) { f.stateT = 0; break; } // no health left: stays open until finished
+        // no health left: stays open to be finished; left long enough, he goes down on his own (a man his own crew's
+        // grenade broke, say): a fall and a thud, and the lane is clear
+        if (f.hp <= 0) { b.brokenT += f.stateLen; if (b.brokenT >= BROKEN_FALLS) { setState(f, "dead"); w.events.push({ t: "death", x: f.x, y: f.y, kind: "foe" }, { t: "bodyFall", x: f.x, y: f.y }); } else f.stateT = 0; break; }
         f.posture = POSTURE.enemyMax * 0.55;
         setState(f, "move");
       }
