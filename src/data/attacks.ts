@@ -64,6 +64,13 @@ export const COOK_ATTACKS = {
   kettle: a({ thrown: { kind: "kettle", flight: 34, hand: [6, -36] }, tell: [-8, -36], id: "kettle", startup: 30, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true }),
 } as const;
 
+// Grenadier: lobs a fused grenade to the hero's feet (no parry: get clear, or bat it back with the blade before it
+// blows) and fights with a short hanger up close. Wet powder sometimes kills the fuse.
+export const GRENADIER_ATTACKS = {
+  hanger: a({ trail: "light", id: "hanger", startup: 19, active: 3, recovery: 18, reach: [4, 28], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
+  grenade: a({ thrown: { kind: "grenade", flight: 36, hand: [-4, -38] }, tell: [-10, -40], id: "grenade", startup: 32, active: 1, recovery: 28, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: true }),
+} as const;
+
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;
 export type DuelistAttackId = keyof typeof DUELIST_ATTACKS;
 

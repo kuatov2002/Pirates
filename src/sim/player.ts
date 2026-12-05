@@ -141,6 +141,18 @@ function stepHook(w: World, p: Player): void {
   if (h.travelled >= HOOK.range) h.retract = true;
 }
 
+/** A live blade that meets a grenade lying on the deck bats it away: it flies off in an arc and blows where it lands
+ * (or on the first foe it meets). */
+function batGrenades(w: World, p: Player, d: { reach: readonly [number, number] }): void {
+  for (const b of w.bullets) {
+    if (b.kind !== "grenade" || b.owner === p.id) continue;
+    const rel = (b.x - p.x) * p.facing;
+    if (rel < -10 || rel > d.reach[1] + 4 || Math.abs(b.y - p.y) > 20) continue; // a grenade at your own feet can be swept away too
+    b.owner = p.id; b.vx = p.facing * 4.2; b.vy = -4.5; b.g = 0.32; b.fuse = Math.max(b.fuse ?? 0, 30); b.life = 999;
+    w.events.push({ t: "throw", x: b.x, y: b.y, kind: "grenade" });
+  }
+}
+
 /** A committed attack never carries the player off a raised deck: only walking off a ledge drops you. */
 function keepOnLedge(p: Player): void {
   const pl = ARENA.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
@@ -209,6 +221,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) batGrenades(w, p, d);
       if (ends) { setState(p, "move"); if (p.attack !== "finisher") p.comboGrace = COMBO_GRACE; }
       break;
     }

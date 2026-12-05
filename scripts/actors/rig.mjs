@@ -241,6 +241,11 @@ function drawBody(S) {
     ellipsoid(at("head", [-0.2, 2.0, 0]), F_("head").R, [3.6, 2.6, 3.4], PART.head, mat("hat"));
     ellipsoid(at("head", [-0.2, 1.0, 0]), F_("head").R, [5.6, 0.7, 4.0], PART.head, mat("hat"));
     ellipsoid(at("head", [-0.2, 3.9, 0]), F_("head").R, [3.2, 1.1, 0.7], PART.head, mat("hat"));
+  } else if (P.hat === "mitre") {
+    // a grenadier's mitre cap: tall, narrowing, a brass front plate
+    ellipsoid(at("head", [-0.3, 2.4, 0]), F_("head").R, [3.2, 2.2, 3.0], PART.head, mat("hat"));
+    ellipsoid(at("head", [-0.5, 5.6, 0]), F_("head").R, [2.3, 3.6, 2.3], PART.head, mat("hat"));
+    ellipsoid(at("head", [1.3, 4.4, 0]), F_("head").R, [0.8, 3.2, 2.1], PART.head, mat("gold"));
   } else if (P.hat === "cap") {
     // a knitted sailor's cap: a soft dome pulled low, a rolled brim
     ellipsoid(at("head", [-0.4, 1.6, 0]), F_("head").R, [3.3, 2.4, 3.1], PART.head, mat("hat"));
@@ -323,6 +328,11 @@ export const WEAPONS = {
   cleaver: { draw(T) {
     haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
     for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
+  } },
+  // an iron grenade held by the body
+  grenade: { across: true, draw(T) {
+    for (let i = -2.2; i <= 2.2; i += 0.4) for (let k = 0.6; k <= 4.6; k += 0.4) if (i * i + (k - 2.6) * (k - 2.6) <= 4.6) T(i, k, k < 1.8 ? STEEL.d : STEEL.dark);
+    T(0, 0, STEEL.woodD); T(0.4, -0.6, STEEL.gold);
   } },
   // a copper kettle carried by its bail
   kettle: { across: true, draw(T) {

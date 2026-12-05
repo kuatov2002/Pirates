@@ -96,7 +96,7 @@ export function stepFoe(w: World, f: Foe): void {
         // a lob that lands where the hero stands now: flight time is fixed, so the arc is solved for that
         const T = d.thrown.flight, g = 0.32, sx = f.x + f.facing * d.thrown.hand[0], sy = f.y + d.thrown.hand[1];
         const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
-        w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined });
+        w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
       } else if (!d.ranged && !d.thrown) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");

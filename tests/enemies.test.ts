@@ -99,3 +99,41 @@ describe("cook", () => {
     expect(log2.some((e) => e.t === "splash")).toBe(true);
   });
 });
+
+describe("grenadier", () => {
+  const throwAt = (gap: number, dud = false) => {
+    const w = setup("grenadier", gap);
+    w.barrels = [];
+    force(w, "grenade");
+    w.bullets.forEach((b) => { b.dud = dud; });
+    return w;
+  };
+  it("a grenade lands at the hero's feet and blows after its fuse; walking clear avoids it", () => {
+    const stay = throwAt(90), log: SimEvent[] = [];
+    for (let i = 0; i < 150; i++) { step(stay, 0); for (const b of stay.bullets) b.dud = false; log.push(...stay.events); }
+    expect(log.some((e) => e.t === "explosion")).toBe(true);
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const leave = throwAt(90), log2: SimEvent[] = [];
+    for (let i = 0; i < 150; i++) { step(leave, i > 40 ? A.left : 0); for (const b of leave.bullets) b.dud = false; log2.push(...leave.events); }
+    expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+  });
+  it("wet powder: a dud fizzles without a blast", () => {
+    const w = throwAt(90), log: SimEvent[] = [];
+    for (let i = 0; i < 150; i++) { step(w, 0); for (const b of w.bullets) b.dud = true; log.push(...w.events); }
+    expect(log.some((e) => e.t === "fizzle")).toBe(true);
+    expect(log.some((e) => e.t === "explosion")).toBe(false);
+  });
+  it("a blade batting the grenade sends it back to blow on the grenadier", () => {
+    const w = throwAt(90), log: SimEvent[] = [];
+    let batted = false;
+    for (let i = 0; i < 200; i++) {
+      const g = w.bullets.find((b) => b.kind === "grenade");
+      const onDeck = g && g.vy === 0 && g.owner !== w.player.id;
+      step(w, onDeck && !batted ? A.light : 0);
+      if (onDeck) batted = true;
+      for (const b of w.bullets) b.dud = false;
+      log.push(...w.events);
+    }
+    expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(true);
+  });
+});

@@ -207,7 +207,10 @@ export function stepBullets(w: World): void {
         b.life = 0;
         break;
       }
-      if (mine) {
+      if (mine && b.kind === "grenade") {
+        const hitFoe = w.foes.find((foe) => foe.state !== "dead" && Math.abs(b.x - foe.x) <= foe.w / 2 + 2 && b.y >= foe.y - foe.h && b.y <= foe.y);
+        if (hitFoe) { explodeAt(w, b.x, b.y); b.life = 0; break; }
+      } else if (mine) {
         for (const foe of w.foes) {
           if (foe.state === "dead" || foe.state === "dodge") continue;
           if (Math.abs(b.x - foe.x) <= foe.w / 2 && b.y >= foe.y - foe.h && b.y <= foe.y) {
@@ -217,8 +220,7 @@ export function stepBullets(w: World): void {
             break;
           }
         }
-      } else if (p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
-        if (b.kind === "grenade") { explodeAt(w, b.x, b.y); b.life = 0; break; }
+      } else if (b.kind !== "grenade" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
         hurtPlayer(w, p, 1, (dir || 1) * PISTOL.knockback, { x: b.x, y: b.y }, true);
         w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
         b.life = 0;
