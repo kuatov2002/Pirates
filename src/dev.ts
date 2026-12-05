@@ -4,8 +4,8 @@ import { SCENARIOS, type Scenario } from "./data/scenarios.ts";
 import { attackLength } from "./data/attacks.ts";
 import { enemyType } from "./data/enemies.ts";
 import { startFoeAttack } from "./sim/foe.ts";
-import { generateShip } from "./sim/shipgen.ts";
-import { SHIP_TYPES, type ShipType } from "./data/modules.ts";
+import { generateShip, shipCrew } from "./sim/shipgen.ts";
+import type { ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
 import { startRun } from "./ui/runflow.ts";
@@ -108,7 +108,7 @@ export function installDevHook(game: Game): void {
       if (id.startsWith("ship:") || id.startsWith("board:")) {
         const [, type, seedStr] = id.split(":");
         const seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as ShipType["id"]);
-        const pool = SHIP_TYPES[type as ShipType["id"]].foes, types = (level.spawns ?? []).map((_, i) => pool[i % pool.length]).join(",");
+        const types = shipCrew(seed, type as ShipType["id"], level.spawns?.length ?? 2).join(",");
         game.world = createWorld(seed, types, level);
         if (id.startsWith("board:")) beginBoarding(game.world);
         game.prev.clear(); queue.length = 0; bot = null; game.paused = true;

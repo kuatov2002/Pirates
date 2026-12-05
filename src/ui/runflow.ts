@@ -3,8 +3,7 @@
 // Pure control over the run and the world; drawing is in src/render/chart.ts.
 import { A } from "../sim/actions.ts";
 import { createWorld, beginBoarding, type World } from "../sim/world.ts";
-import { generateShip } from "../sim/shipgen.ts";
-import { SHIP_TYPES } from "../data/modules.ts";
+import { generateShip, shipCrew } from "../sim/shipgen.ts";
 import { RUN } from "../data/seas.ts";
 import { CHAIN } from "../data/chain.ts";
 import { createRun, choices, sail, leaveNode, type Run, type SeaNode } from "../sim/run.ts";
@@ -32,8 +31,7 @@ export function startRun(seed: number): RunFlow {
 function boardingWorld(fl: RunFlow, node: SeaNode): World {
   const type = node.kind === "flagship" ? (fl.run.sea === 2 ? "warship" : fl.run.sea === 1 ? "cog" : "merchant") : node.ship ?? "merchant";
   const { level } = generateShip(node.seed % 100000, type);
-  const pool = SHIP_TYPES[type].foes, n = level.spawns?.length ?? 2;
-  const crew = Array.from({ length: n }, (_, i) => pool[i % pool.length]!).join(",") + (node.kind === "flagship" ? "*" : "");
+  const crew = shipCrew(node.seed, type, level.spawns?.length ?? 2).join(",") + (node.kind === "flagship" ? "*" : "");
   const w = createWorld(node.seed, crew, level);
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;

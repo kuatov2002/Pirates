@@ -312,7 +312,12 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (pressed & A.up && p.onGround) workGun(w, p);
       if ((held & A.up && grabShroud(w, p, false)) || (pressed & A.down && p.onGround && grabShroud(w, p, true))) { suspended = true; break; }
       moveControl(w, p, held, pressed);
-      footsteps(w, p);
+      // carried down a sloping deck with no step of his own: boots scraping, not footsteps
+      if (!(held & (A.left | A.right)) && Math.abs(deckDrift(w)) > 0.05 && p.onGround) {
+        const before = Math.floor(p.walkPhase / 16);
+        p.walkPhase += Math.abs(p.vx);
+        if (Math.floor(p.walkPhase / 16) > before) w.events.push({ t: "scrape", x: p.x, y: p.y });
+      } else footsteps(w, p);
       break;
     case "climb":
       suspended = true;

@@ -7,6 +7,7 @@ import { makeRng, next, int } from "./rng.ts";
 export const DECK_Y = 200; // main deck in world px
 const MARGIN = 40; // open water past each end of the hull
 // crates stacked into a stair: tallest against the hull wall, stepping down towards the open hold floor
+const BREACH_CLEAR = 60; // px a breach entry keeps from any foe's post
 const STAIR = [{ dx: 0, w: 22, h: 42 }, { dx: 22, w: 22, h: 28 }, { dx: 44, w: 22, h: 14 }] as const;
 
 export interface Section { kind: ModuleKind; x0: number; x1: number; variant: number; below: Below; belowVariant: number; tags: Tag[] }
@@ -112,7 +113,8 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   // the hero boards over the bow: the first spot near the bow where he can stand, on the highest deck there
   let start = { x: MARGIN + 30, y: DECK_Y };
   find: for (let sx = MARGIN + 12; sx < MARGIN + 120; sx += 4) for (const sy of [...new Set(solids.map((s) => s.y0))].filter((y) => y <= DECK_Y).sort((a, b) => a - b)) if (standable(sx, sy)) { start = { x: sx, y: sy }; break find; }
-  L.entries = L.entries.map((e) => ({ ...e, ...snapped(e) }));
+  // a breach lands the hero in a hold: never right beside a foe's post (he would be cut down as he climbs in)
+  L.entries = L.entries.map((e) => ({ ...e, ...snapped(e) })).filter((e) => e.kind !== "breach" || L.foeSlots.every((s) => Math.hypot(s.x - e.x, s.y - e.y) >= BREACH_CLEAR));
 
   // every yard aloft hangs on a halyard from the masthead to a pin on the bulwark, the lowest yard's pin aft of the
   // mast, the next forward, and so on, each clear of the span it would fall on
@@ -173,4 +175,16 @@ function cutDeck(solids: Solid[], gap: { x0: number; x1: number }): void {
     if (s.x0 < gap.x0) solids.push({ ...s, x1: gap.x0 });
     if (s.x1 > gap.x1) solids.push({ ...s, x0: gap.x1 });
   }
+}
+
+/** A ship's crew for its posts: drawn from her type's pool by the seed, so two ships of a type differ in who is aboard
+ * as well as in their decks. No more than two of one kind. */
+export function shipCrew(seed: number, type: ShipType["id"], posts: number): string[] {
+  const pool = SHIP_TYPES[type].foes, r = makeRng(seed ^ 0x2c1b3c6d), out: string[] = [];
+  for (let i = 0; i < posts; i++) {
+    let pick = pool[int(r, 0, pool.length - 1)]!;
+    for (let k = 0; k < 6 && out.filter((x) => x === pick).length >= 2; k++) pick = pool[int(r, 0, pool.length - 1)]!;
+    out.push(pick);
+  }
+  return out;
 }

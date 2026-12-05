@@ -9,7 +9,7 @@ import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
-import { createFloods, stepFloods, breathe, stepHeel } from "./water.ts";
+import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
 import { dispatchHooks } from "./mods.ts";
 import { MODS } from "../data/modifiers.ts";
 import { CHAIN } from "../data/chain.ts";
@@ -47,7 +47,7 @@ function createWorldShell(seed: number, foeType: string, base: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
-    bullets: [], barrels: createBarrels(level), gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: true,
+    bullets: [], barrels: createBarrels(level), gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
   };
 }
 
@@ -134,6 +134,8 @@ function stepBoarding(w: World, pressed: number): void {
   if (e.kind === "bow") { p.vx = 1.6; p.vy = -3.4; p.onGround = false; } // over the bow rail in one vault
   if (e.kind === "yard") { p.y = e.y - BOARD.swingDrop; p.vx = 0.6; p.onGround = false; } // let go of the boarding line just above the yard
   w.arrival = { kind: e.kind, x: e.x, y: e.y, tick: w.tick };
+  w.calm = BOARD.grace; // a moment to find his feet: nobody starts a blow (or a cut) on a man just come aboard
+  if (e.kind === "breach") breachAt(w, e.x, e.y - 6, false); // the hole he came in by lets the sea in
   w.events.push({ t: "board", kind: e.kind, x: e.x, y: e.y });
   w.board = null;
   w.phase = "fight";

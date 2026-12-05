@@ -8,7 +8,7 @@ import { hurtPlayer, hurtFoe } from "./combat.ts";
 import type { World, Barrel, Cargo, Yard } from "./types.ts";
 
 export function createBarrels(level: Level): Barrel[] {
-  return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0, vx: 0, vy: 0 }));
+  return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0, vx: 0, vy: 0, roll: 0 }));
 }
 
 export function ignite(b: Barrel, frames: number): void {
@@ -35,6 +35,11 @@ function slideBarrels(w: World): void {
     b.vx = approach(b.vx, s * HEEL.barrelDrift, HEEL.barrelAccel);
     const nx = b.x + b.vx;
     const wall = L.solids.some((q) => nx + 6 > q.x0 && nx - 6 < q.x1 && q.y0 < b.y - 1 && q.y1 > b.y - 16);
+    // its staves rumble on the planks as it rolls, and it lands against what stops it with a thud
+    const before = Math.floor(b.roll / 14);
+    b.roll += Math.abs(b.vx);
+    if (Math.floor(b.roll / 14) > before && Math.abs(b.vx) > 0.3) w.events.push({ t: "barrelRoll", x: b.x, y: b.y, speed: Math.abs(b.vx) });
+    if (wall && Math.abs(b.vx) > 0.4) w.events.push({ t: "barrelThud", x: b.x, y: b.y });
     if (wall) b.vx = 0;
     else if (nx < L.left + 6 || nx > L.right - 6) {
       const low = (nx < L.left + 6 ? L.rails?.left : L.rails?.right) ?? "low";
@@ -43,8 +48,8 @@ function slideBarrels(w: World): void {
       b.vx = 0;
     } else b.x = nx;
     const g = groundBelow(L, b.x, b.y - 2);
-    if (g > b.y + 0.5) { b.vy = Math.min(b.vy + 0.5, 6); b.y = Math.min(g, b.y + b.vy); } else { b.y = g; b.vy = 0; }
-    for (const f of [w.player, ...w.foes]) if (f.state !== "dead" && Math.abs(f.x - b.x) < 10 && Math.abs(f.y - b.y) < 6 && Math.abs(b.vx) > 0.5) { f.vx += b.vx * 0.6; b.vx *= 0.4; }
+    if (g > b.y + 0.5) { b.vy = Math.min(b.vy + 0.5, 6); b.y = Math.min(g, b.y + b.vy); if (b.y >= g) w.events.push({ t: "barrelThud", x: b.x, y: b.y }); } else { b.y = g; b.vy = 0; }
+    for (const f of [w.player, ...w.foes]) if (f.state !== "dead" && Math.abs(f.x - b.x) < 10 && Math.abs(f.y - b.y) < 6 && Math.abs(b.vx) > 0.5) { f.vx += b.vx * 0.6; b.vx *= 0.4; w.events.push({ t: "barrelThud", x: b.x, y: b.y }); }
   }
 }
 

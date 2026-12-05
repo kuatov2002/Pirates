@@ -65,7 +65,7 @@ describe("g3.magazine-blast and g3.heel", () => {
     w.heel.angle = w.heel.target = -HEEL.max; // left end down
     // a barrel on the open deck rolls left until a wall or the rail stops it
     const x = openDeck(w.level, w.level.left + 200, -1);
-    w.barrels.push({ id: 999, x, y: DECK_Y, alive: true, fuse: 0, vx: 0, vy: 0 });
+    w.barrels.push({ id: 999, x, y: DECK_Y, alive: true, fuse: 0, vx: 0, vy: 0, roll: 0 });
     const b = w.barrels[w.barrels.length - 1]!;
     for (let i = 0; i < 120; i++) step(w, 0);
     expect(b.x).toBeLessThan(x - 40);
@@ -74,7 +74,7 @@ describe("g3.magazine-blast and g3.heel", () => {
     v.heel.angle = v.heel.target = -HEEL.max;
     void L;
     for (const f of v.foes) { f.brain.passive = true; f.x = 400; }
-    v.barrels.push({ id: 998, x: 40, y: 222, alive: true, fuse: 0, vx: 0, vy: 0 });
+    v.barrels.push({ id: 998, x: 40, y: 222, alive: true, fuse: 0, vx: 0, vy: 0, roll: 0 });
     const c = v.barrels[v.barrels.length - 1]!;
     for (let i = 0; i < 120 && c.alive; i++) step(v, 0);
     expect(c.alive).toBe(false);

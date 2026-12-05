@@ -90,9 +90,9 @@ export const BELOW: Record<Exclude<Below, null>, BelowTemplate> = {
   magazine: {
     kind: "magazine", tags: ["powder", "hold"],
     variants: [
-      (w) => ({ barrels: [{ x: w / 2 - 14, y: HOLD_FLOOR }, { x: w / 2, y: HOLD_FLOOR }, { x: w / 2 + 14, y: HOLD_FLOOR }], solids: [{ x0: 14, x1: 38, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: 38, x1: 62, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w - 24, y: HOLD_FLOOR }] }),
+      (w) => ({ barrels: [{ x: w / 2 - 14, y: HOLD_FLOOR }, { x: w / 2, y: HOLD_FLOOR }, { x: w / 2 + 14, y: HOLD_FLOOR }], solids: [{ x0: 14, x1: 38, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: 38, x1: 62, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w - 24, y: HOLD_FLOOR }], entries: [{ kind: "breach", x: 44, y: HOLD_FLOOR }] }),
       (w) => ({ barrels: [{ x: 20, y: HOLD_FLOOR }, { x: 34, y: HOLD_FLOOR }, { x: w - 20, y: HOLD_FLOOR }], solids: [{ x0: w / 2 - 12, x1: w / 2 + 12, y0: HOLD_FLOOR - 26, y1: HOLD_FLOOR }, { x0: w / 2 + 12, x1: w / 2 + 36, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: w / 2 - 30, y: HOLD_FLOOR }] }),
-      (w) => ({ barrels: [{ x: w - 40, y: HOLD_FLOOR }, { x: w - 26, y: HOLD_FLOOR }], platforms: [{ x0: 20, x1: 60, y: HOLD_FLOOR - 26 }], solids: [{ x0: 60, x1: 84, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: 40, y: HOLD_FLOOR - 26 }] }),
+      (w) => ({ barrels: [{ x: w - 40, y: HOLD_FLOOR }, { x: w - 26, y: HOLD_FLOOR }], platforms: [{ x0: 20, x1: 60, y: HOLD_FLOOR - 26 }], solids: [{ x0: 60, x1: 84, y0: HOLD_FLOOR - 13, y1: HOLD_FLOOR }], foes: [{ x: 40, y: HOLD_FLOOR - 26 }], entries: [{ kind: "breach", x: w - 12, y: HOLD_FLOOR }] }),
     ],
   },
   galley: {
@@ -120,7 +120,7 @@ export interface ShipType {
 export const SHIP_TYPES: Record<ShipType["id"], ShipType> = {
   merchant: { id: "merchant", name_ru: "Торговец", skeleton: ["bow", ["waist", "mast"], "quarterdeck"], repeat: [2, 3], below: { waist: ["hold", "hold", null], mast: ["hold", null] }, barrelsExtra: 0, brokenDeck: false, foes: ["deckhand", "musketeer", "cook", "merchant-guard"] },
   warship: { id: "warship", name_ru: "Военный корабль", skeleton: ["bow", ["mast", "waist"], "quarterdeck", "stern"], repeat: [3, 4], below: { waist: ["magazine", "hold"], mast: ["hold", "galley"] }, barrelsExtra: 0, brokenDeck: false, foes: ["marine-officer", "grenadier", "iron-marine", "chainshot-gunner"] },
-  fireship: { id: "fireship", name_ru: "Брандер", skeleton: ["bow", ["waist"], "stern"], repeat: [2, 2], below: { waist: ["magazine", null] }, barrelsExtra: 4, brokenDeck: false, foes: ["deckhand", "grenadier", "musketeer"] },
+  fireship: { id: "fireship", name_ru: "Брандер", skeleton: ["bow", ["waist", "mast"], "stern"], repeat: [1, 2], below: { waist: ["magazine", null], mast: ["magazine", null] }, barrelsExtra: 4, brokenDeck: false, foes: ["deckhand", "grenadier", "musketeer"] },
   cog: { id: "cog", name_ru: "Монастырский ког", skeleton: ["castle", ["waist", "mast"], "castle"], repeat: [1, 2], below: { waist: ["hold", "galley"], mast: ["hold"] }, barrelsExtra: 0, brokenDeck: false, foes: ["monk-bell", "novice-flail", "storm-witch"] },
   ghost: { id: "ghost", name_ru: "Корабль-призрак", skeleton: ["bow", ["mast", "waist"], "stern"], repeat: [2, 3], below: { waist: ["hold"], mast: ["hold", null] }, barrelsExtra: 0, brokenDeck: true, foes: ["fog-shade", "storm-witch", "deckhand"] },
 };

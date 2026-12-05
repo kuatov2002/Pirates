@@ -113,7 +113,7 @@ export interface Bullet {
 }
 export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
-export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number }
+export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number; roll: number } // roll: px rolled (turns its staves)
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
 export type SimEvent =
@@ -156,6 +156,9 @@ export type SimEvent =
   | { t: "breach"; x: number; y: number; strong: boolean }
   | { t: "uiMove"; index: number }
   | { t: "trip"; x: number; y: number }
+  | { t: "scrape"; x: number; y: number }
+  | { t: "barrelRoll"; x: number; y: number; speed: number }
+  | { t: "barrelThud"; x: number; y: number }
   | { t: "talisman"; id: string; x: number; y: number }
   | { t: "read"; x: number; y: number; trophy: string }
   | { t: "trophy"; x: number; y: number; trophy: string }

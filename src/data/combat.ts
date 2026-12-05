@@ -127,6 +127,7 @@ export const BOARD = {
   settle: 12, // frames the choice is shown before a press can confirm it
   swingDrop: 24, // px above the yard the hero lets go of the boarding line
   ropeFrames: 18, // the line he swung in on stays in view this long
+  grace: 60, // frames after boarding before any foe starts a blow
 } as const;
 
 export const HEEL = {

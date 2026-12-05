@@ -15,7 +15,7 @@ import { shakeOffset } from "./shake.ts";
 import { paintShip, SAIL, paintSea, paintWaterline } from "./shippaint.ts";
 import type { Level } from "../data/arena.ts";
 import { groundBelow } from "../sim/body.ts";
-import { waterAt } from "../sim/water.ts";
+import { waterAt, deckDrift } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { TROPHY_ICONS } from "./icons.ts";
@@ -30,11 +30,11 @@ export interface Settings { shake: number; flash: number }
 
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
-// 9x9 pixel icons for the ways aboard: # outline, o metal or wood (gold when chosen), x the dark of a hole
+// 9x9 pixel icons for the ways aboard: # outline, o metal (gold when chosen), w planks, h the dark of a hole
 const ENTRY_ICONS: Record<"yard" | "bow" | "breach", readonly string[]> = {
   yard: ["....#....", "...#o#...", "....#....", "....#....", "#...#...#", "#o..#..o#", ".#o.#.o#.", "..#ooo#..", "...###..."],
-  bow: [".........", "......##.", ".....#oo#", "....#oo#.", "...#oo#..", "..#oo#...", ".#oo#....", "#oo#.....", "###......"],
-  breach: ["..#.#.#..", ".#xxxxx#.", "#xxxxxxx#", ".xxxxxxx.", "#xxxxxxx#", ".xxxxxxx#", "#xxxxxxx.", ".#xxxxx#.", "..#.#.#.."],
+  bow: [".......o.", "......o..", ".....o...", "#...##...", "##.#ww#..", "#wwwwww#.", "#wwwwwww#", ".#wwwww#.", "..#####.."], // a prow and its bowsprit
+  breach: ["wwwwwwwww", "ww#w#wwww", "w#hh#h#ww", "#hhhhhh#w", "w#hhhhh#w", "ww#hhh#ww", "w#w#h#www", "wwww#wwww", "wwwwwwwww"], // planks stove in (h: the dark of the hole)
 };
 
 const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip", "fall", "jump", "climb"]);
@@ -165,6 +165,9 @@ export class Presenter {
         case "talisman": this.snd("talisman", e.x); this.vfx.tell(e.x, e.y, false); break;
         case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
         case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
+        case "scrape": this.snd("scrape", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 2); break;
+        case "barrelRoll": this.snd("barrelRoll", e.x, Math.min(1, 0.4 + e.speed / 2)); break;
+        case "barrelThud": this.snd("barrelThud", e.x); this.vfx.dust(e.x, e.y, 0, 4); break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
@@ -256,6 +259,8 @@ export class Presenter {
         const landed = this.landedAt.get(p.id) ?? -99;
         if (!p.onGround) return [p.vy < 0 ? "jump" : "fall", w.tick];
         if (w.tick - landed < 8) return ["land", w.tick - landed];
+        // carried down a heeling deck: braced against the slide, not walking
+        if (w.heel.angle !== 0 && Math.abs(p.vx) > 0.15 && Math.abs(p.vx - deckDrift(w)) < 0.2) return ["block", w.tick];
         return Math.abs(p.vx) > 0.4 ? ["run", w.tick] : ["idle", w.tick];
       }
       default: return [p.state, p.stateT];
@@ -327,7 +332,12 @@ export class Presenter {
     this.drawCargo(ctx, w);
     const gun = w.gun;
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
-    for (const b of w.barrels) if (b.alive) drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
+    for (const b of w.barrels) {
+      if (!b.alive) continue;
+      // a rolling barrel lies on its side, its staves and hoops turning with the distance it has rolled
+      if (Math.abs(b.vx) > 0.2) { this.drawRollingBarrel(ctx, b, w.tick); continue; }
+      drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
+    }
 
     const lerp = (f: Fighter) => {
       const p = prev.get(f.id) ?? f;
@@ -458,11 +468,13 @@ export class Presenter {
       const on = i === b.index, bob = on ? Math.round(Math.sin(w.tick / 8) * 2) : 0;
       if (on) {
         const s = this.sprites.player!, fr = frameAt(s, "idle", w.tick, true);
-        ctx.globalAlpha = 0.45; drawSprite(ctx, s, fr, e.x, e.y, 1, "rim"); ctx.globalAlpha = 1;
+        // his ghost where he will land: a dark outline round a pale body, readable on sky, sea and planks alike
+        for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, e.x + ox, e.y + oy, 1, "ink", 0.8);
+        drawSprite(ctx, s, fr, e.x, e.y, 1, "rim", 0.6);
       }
       ctx.globalAlpha = on ? 1 : 0.45;
       const icon = ENTRY_ICONS[e.kind], x0 = Math.round(e.x - 4), y0 = Math.round(e.y - 58 + bob);
-      icon.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === ".") continue; ctx.fillStyle = c === "#" ? C.ink : c === "o" ? (on ? C.gold3 : C.gold1) : C.sea1; ctx.fillRect(x0 + x, y0 + y, 1, 1); } });
+      icon.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === ".") continue; ctx.fillStyle = c === "#" ? C.ink : c === "o" ? (on ? C.gold3 : C.gold1) : c === "w" ? (on ? C.wood3 : C.wood1) : C.sea1; ctx.fillRect(x0 + x, y0 + y, 1, 1); } });
       if (on) { ctx.fillStyle = C.gold2; for (const [dx, dy] of [[-8, -2], [6, -2], [-8, 10], [6, 10]] as const) { ctx.fillRect(x0 + 4 + dx, y0 + dy, 3, 1); ctx.fillRect(x0 + 4 + dx + (dx < 0 ? 0 : 2), y0 + dy + (dy < 0 ? 0 : -2), 1, 3); } }
       ctx.globalAlpha = 1;
     });
@@ -487,6 +499,21 @@ export class Presenter {
       for (let i = 4; i < 150; i += k > 0.75 ? 2 : 4) ctx.fillRect(Math.round(mx + f.facing * i), Math.round(my + i * f.brain.aimSlope), 1, 1);
       ctx.globalAlpha = 1;
     }
+  }
+
+  private drawRollingBarrel(ctx: CanvasRenderingContext2D, b: { x: number; y: number; roll: number; fuse: number }, tick: number) {
+    const cx = Math.round(b.x), cy = Math.round(b.y) - 7, r = 7, a = b.roll / r;
+    for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
+      const d = xx * xx + yy * yy;
+      if (d > r * r) continue;
+      ctx.fillStyle = d > (r - 1) * (r - 1) ? C.ink : C.wood2;
+      ctx.fillRect(cx + xx, cy + yy, 1, 1);
+    }
+    // staves: two diameters turning; a hoop ring; a red powder mark that comes round
+    ctx.fillStyle = C.wood1;
+    for (const k of [0, Math.PI / 2]) for (let t = -r + 2; t <= r - 2; t++) ctx.fillRect(cx + Math.round(Math.cos(a + k) * t), cy + Math.round(Math.sin(a + k) * t), 1, 1);
+    ctx.fillStyle = C.red2; ctx.fillRect(cx + Math.round(Math.cos(a) * 4), cy + Math.round(Math.sin(a) * 4), 2, 2);
+    if (b.fuse > 0 && (tick >> 1) % 2) { ctx.fillStyle = C.gold3; ctx.fillRect(cx - 1, cy - r - 2, 2, 2); }
   }
 
   /** Flooded compartments: a sheet of sea over whoever is in it, a lit, rippling surface, the sea pouring in at the
