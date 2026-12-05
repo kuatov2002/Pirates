@@ -45,7 +45,8 @@ export interface PlayerExtra {
   parryWindow: number;
   bufferAction: number; // action bit waiting to fire, 0 if none
   bufferLeft: number;
-  bufferDir: number; // up/down held when the buffered action was pressed
+  bufferDir: number;
+  lastDir: number; lastDirT: number; // the last up/down held, and frames since it was let go // up/down held when the buffered action was pressed
   coyote: number;
   jumpBuffer: number;
   jumpHeld: boolean;
@@ -78,10 +79,12 @@ export interface Hook {
 export interface FoeBrain {
   cooldown: number; // frames before it may start another attack
   blocksInRow: number;
-  heavyBlocked: boolean;
-  answerHeavy: boolean;
-  tripped: boolean;
-  waveFrom: number; // tick his signature waves left him (-1: none running) // swept off his feet: down on the planks until the count ends // he has just rung a heavy off his guard: out of it at once, to answer in the hero's recovery // the last blow he blocked was a heavy
+  heavyBlocked: boolean; // the last blow he blocked was a heavy
+  answerHeavy: boolean; // he has just rung a heavy off his guard: out of it at once, to answer in the hero's recovery
+  tripped: boolean; // swept off his feet: down on the planks until the count ends
+  breakNow: boolean; // pressed hard (a heavy, or two blows close together): his breakout comes next
+  lastHitT: number; // tick of the last blow that landed on him
+  waveFrom: number; // tick his signature waves left him (-1: none running)
   guardLeft: number;
   riposte: boolean;
   thinkIn: number;

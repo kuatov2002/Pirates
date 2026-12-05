@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -26,6 +26,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
+const HEAVY_READ = 5; // frames into the hero's heavy windup before a foe in its reach raises his guard against it
 const RANGED_STALE = 150; // frames without a shot or a throw after which a shooter in sight takes the route anyway
 const QUEUE_PATIENCE = 45; // frames a foe waits his turn at a takeoff before going anyway
 const QUEUE_GAP = 26; // a foe this close ahead, nearer the same takeoff, goes first
@@ -163,8 +164,10 @@ export function stepFoe(w: World, f: Foe): void {
   if (b.waveFrom >= 0 && !wd) b.waveFrom = -1; // he has moved on to another blow: that toll is past reading
   if (wd) {
     const age = w.tick - b.waveFrom;
-    if (Math.abs(p.x - f.x) <= wd.speed * (age + 2) + 8 && !p.onGround) b.sigNear = true;
-    if (age >= wd.life) { b.waveFrom = -1; if (b.sigNear && p.hp === b.sigHp && p.state !== "dead" && f.state !== "dead") readSignature(w, f); }
+    const front = wd.speed * (age + 2), at = Math.abs(p.x - f.x);
+    if (at <= front + 8 && !p.onGround) b.sigNear = true;
+    // read the moment the front has run past him whole (a wave does not come back), or when it dies out
+    if ((b.sigNear && front > at + 12) || age >= wd.life) { b.waveFrom = -1; if (b.sigNear && p.hp === b.sigHp && p.state !== "dead" && f.state !== "dead") readSignature(w, f); }
   }
   if (f.state !== "stagger" && f.state !== "dead") {
     const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / T.hp));
@@ -191,6 +194,13 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "dodge", 12); f.vx = -f.facing * 2.6; f.vy = -2.6; f.onGround = false;
         w.events.push({ t: "dodge", x: f.x, y: f.y });
         break;
+      }
+      // the hero's heavy winding up at him in reach: a blade man sees it coming (after a moment) and raises his guard
+      // rather than be caught flat (guard, then punish); a heavy started inside his own tell still trades. Not a
+      // shield man: against his shield the heavy is the answer, and it must stay one
+      const ph = p.state === "attack" ? attackDef(p) : null;
+      if (ph && ph.heavy && !b.passive && !b.shield && f.onGround && p.stateT >= HEAVY_READ && p.stateT < ph.startup && Math.sign(f.x - p.x) === p.facing && dist <= ph.reach[1] + f.w / 2 + 6 && Object.values(T.attacks).some((q) => !isRangedAttack(q))) {
+        f.facing = dx >= 0 ? 1 : -1; setState(f, "guard", AI.guardFrames); break;
       }
       if (p.state === "attack" && p.stateT <= 2 && dist < AI.guardReactDist && next(w.rng) < AI.guardChance) {
         setState(f, "guard", AI.guardFrames);
@@ -327,19 +337,22 @@ export function stepFoe(w: World, f: Foe): void {
         // waiting his turn at the blade, a foe may throw in from range now and then, not every time the shot token frees
         const pestering = meleeBusy && isRangedAttack(d) && w.tick - b.lastRanged < TOKENS.waiterRangedGap;
         const outOfBlade = b.pressIn && (dist > AI.farDist || Math.sign(f.x - p.x) !== p.facing); // pressing in: in range and in front
-        // the hero's heavy already winding up at him: an unarmoured blow would only be cut out of his hands, so he
-        // raises his guard and answers when it has rung off (guard, then punish)
-        const pd = p.state === "attack" ? attackDef(p) : null;
-        const heavyComing = !!pd && pd.heavy && p.stateT < pd.startup && Math.sign(f.x - p.x) === p.facing && dist <= pd.reach[1] + f.w / 2 + 6;
-        const armoured = d.heavy && !isRangedAttack(d);
-        if (heavyComing && !armoured && !isRangedAttack(d)) { f.facing = dx >= 0 ? 1 : -1; setState(f, "guard", AI.guardFrames); break; }
+        // nor does he start an unarmoured blow into the hero's heavy already winding up at him: it would only be cut out
+        // of his hands (not a shield man: the heavy is the answer to his shield and must stay one)
+        const comingHeavy = !!ph && ph.heavy && !b.shield && p.stateT < ph.startup && Math.sign(f.x - p.x) === p.facing && dist <= ph.reach[1] + f.w / 2 + 6;
+        if (comingHeavy && !isRangedAttack(d) && !(d.heavy && d.startup / 2 < ph.startup - p.stateT)) { f.facing = dx >= 0 ? 1 : -1; setState(f, "guard", AI.guardFrames); break; }
         if (!crowded && !pestering && !outOfBlade && tokenFree(w, f, id)) startFoeAttack(w, f, id);
       }
       break;
     }
     case "attack": {
       const d = attackDef(f);
-      if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into, true); break; } // the real blow comes now
+      if (d.feint && f.stateT === d.feint.at) {
+        // the real blow comes now; unless the hero's heavy is already on its way, when the feint becomes a guard
+        const ph = p.state === "attack" ? attackDef(p) : null, into = T.attacks[d.feint.into]!;
+        if (ph && ph.heavy && !b.shield && p.stateT < ph.startup && Math.sign(f.x - p.x) === p.facing && Math.abs(dx) <= ph.reach[1] + f.w / 2 + 6 && !(into.heavy && into.startup / 2 < ph.startup - p.stateT)) { setState(f, "guard", AI.guardFrames); break; }
+        startFoeAttack(w, f, d.feint.into, true); break;
+      }
       if (d.teleport && f.stateT === d.startup) {
         // out of the fog behind the hero, already facing him
         // on the hero's own footing: behind him if a body fits there (no wall, planks underfoot), else the nearest
@@ -387,7 +400,8 @@ export function stepFoe(w: World, f: Foe): void {
           const braced = (p.state === "parry" || p.state === "block" || p.state === "blockhit") && p.onGround;
           // braced behind the guard he only slides; otherwise thrown back, not wounded, helpless for a moment (at the rail: over it)
           if (braced) { p.vx = f.facing * 1.6; setState(p, "blockhit", 10); w.events.push({ t: "brace", x: p.x, y: p.y, dir: f.facing }); }
-          else { setState(p, "hurt", 18); p.vx = f.facing * d.gust.push; p.vy = -1.5; p.onGround = false; }
+          // (the squall, point-blank, puts him on his back for a while: missing it costs a beat, not just ground)
+          else { setState(p, "hurt", d.gust.down ?? 18); p.vx = f.facing * d.gust.push; p.vy = -1.5; p.onGround = false; }
         }
       } else if (d.bolt && f.stateT === d.startup) {
         const mx = f.x + f.facing * d.bolt.muzzle[0];
@@ -413,6 +427,9 @@ export function stepFoe(w: World, f: Foe): void {
         else if (t >= d.startup - SIG_LATE && t < d.startup + d.active && rel >= d.reach[0] - p.w / 2 && rel <= d.reach[1] + p.w / 2 && (d.answer !== "jump" || (!p.onGround && t >= d.startup))) b.sigNear = true;
         if (!d.waves && t === d.startup + d.active + 2 && b.sigNear && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead") readSignature(w, f);
       }
+      // her breakout done, she follows it up at once, on her own beat (the witch: a hex at the man she has just put on
+      // his back, while he gets up)
+      if (ends && f.attack === AI.breakOut && AI.riposte) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, AI.riposte, true); break; }
       if (ends) setState(f, "move");
       break;
     }
@@ -434,7 +451,8 @@ export function stepFoe(w: World, f: Foe): void {
       // the punish is over: the guard comes up early enough to be seen before the next blow lands
       // (not off his back: a swept man stays down for the count)
       // (one with a breakout, the witch, answers being pressed with it instead: a squall through the blows)
-      if (!b.tripped && b.taken >= AI.punishHits && f.stateT >= 4 && !b.passive) {
+      if (!b.tripped && (b.taken >= AI.punishHits || (AI.breakOut && b.breakNow)) && f.stateT >= 4 && !b.passive) {
+        b.breakNow = false;
         f.facing = dx >= 0 ? 1 : -1;
         if (AI.breakOut) { b.taken = 0; startFoeAttack(w, f, AI.breakOut, true); } else setState(f, "guard", AI.guardFrames);
         break;

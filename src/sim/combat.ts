@@ -167,9 +167,9 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     freeze(foe, PARRY.blockHitstop);
     if (broken) { stagger(w, foe); w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "foe" }); }
     else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "foe" }); }
-    // a heavy on his guard leaves the hero slow to recover: he comes out of guard at once and answers in that gap
-    // (one who reads mashing answers with his riposte)
-    if (d.heavy && !broken) { foe.brain.cooldown = 0; foe.brain.answerHeavy = true; if (enemyType(foe.type).ai.readsMash) foe.brain.riposte = true; }
+    // a heavy rung off his guard: the first is fair play (the way through a shield), he holds his guard; a second
+    // straight after is a mash, and that he answers at once, in the hero's recovery
+    if (d.heavy && !broken && againHeavy) { foe.brain.answerHeavy = true; foe.brain.cooldown = 0; if (enemyType(foe.type).ai.readsMash) foe.brain.riposte = true; }
     return;
   }
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
@@ -181,6 +181,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (d.trip && foe.state === "hurt" && !foe.brain.tripped) { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.brain.tripped = true; foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
 }
 
+const BREAKOUT_WINDOW = 60; // frames: two blows inside this press a foe with a breakout into it
+
 export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, push: number, at: { x: number; y: number }, heavy: boolean, stop: number): void {
   foe.hp = Math.max(0, foe.hp - damage);
   foe.flash = HURT.flashFrames;
@@ -188,6 +190,9 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   freeze(foe, stop);
   foe.brain.blocksInRow = 0; foe.brain.heavyBlocked = false;
   foe.brain.taken++;
+  // a heavy, or a second blow within a second: one with a breakout (the witch) answers with it as he recovers
+  if (heavy || w.tick - foe.brain.lastHitT < BREAKOUT_WINDOW) foe.brain.breakNow = true;
+  foe.brain.lastHitT = w.tick;
   w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe", damage });
   const broken = addPosture(foe, posture, POSTURE.enemyMax);
   if (foe.state === "stagger") return; // already open: hits land but the window does not close
@@ -198,7 +203,8 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   // real threat, and a heavy thrown into one trades badly
   if (foe.state === "attack") {
     const d = enemyType(foe.type).attacks[foe.attack];
-    if (d?.armour && foe.stateT < d.startup) return; // a breakout: nothing stops its windup
+    // a breakout: nothing stops its windup, and the blow rings off it like steel (seen and heard, not just felt)
+    if (d?.armour && foe.stateT < d.startup) { w.events.push({ t: "block", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe" }); return; }
     if (d && d.heavy && foe.stateT > d.startup / 2 && foe.stateT < d.startup) return; // armour covers the late windup only
   }
   setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);

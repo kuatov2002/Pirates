@@ -22,7 +22,7 @@ export function createPlayer(x: number, y: number): Player {
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
-    bufferAction: 0, bufferLeft: 0, bufferDir: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
+    bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
     shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
@@ -305,7 +305,9 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
 
 export function stepPlayer(w: World, p: Player, held: number, pressed: number): void {
   // a buffered press keeps the up or down held with it: a trophy chord tapped during recovery is still the chord
-  for (const bit of ACTION_PRIORITY) if (pressed & bit) { p.bufferAction = bit; p.bufferLeft = FEEL.actionBufferFrames; p.bufferDir = held & (A.up | A.down); break; }
+  // (or let go within the last few frames: a chord rarely lands on one frame, whichever key comes first)
+  if (held & (A.up | A.down)) { p.lastDir = held & (A.up | A.down); p.lastDirT = 0; } else p.lastDirT++;
+  for (const bit of ACTION_PRIORITY) if (pressed & bit) { p.bufferAction = bit; p.bufferLeft = FEEL.actionBufferFrames; p.bufferDir = (held & (A.up | A.down)) || (p.lastDirT <= FEEL.chordLate ? p.lastDir : 0); break; }
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (!(held & A.jump)) p.jumpHeld = false;
   p.upFor = held & A.up ? p.upFor + 1 : 0;

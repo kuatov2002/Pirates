@@ -33,4 +33,13 @@ describe("a heavy mash is answered", () => {
       if (m.some((r) => r.won)) expect.soft(ttk(m), `${foe} every ${every}: time to kill`).toBeGreaterThanOrEqual(ttk(b));
     }
   }, 120000);
+  // shooters and casters: closing in is a fair answer to them, but it is never free (G4 pass 4, M7)
+  for (const [foe, slower] of [["storm-witch", true], ["musketeer", false], ["grenadier", false]] as const) it(`a rush on the ${foe} costs the hero${slower ? " and is no faster than fencing" : ""}`, () => {
+    const seeds = [...Array(20).keys()].map((k) => 900 + k), b = seeds.map((s) => skilled(foe, s));
+    for (const every of [4, 12, "random"] as const) {
+      const m = seeds.map((s) => mash(foe, s, every));
+      expect.soft(m.reduce((a, r) => a + r.lost, 0) / m.length, `${foe} every ${every}: hp lost`).toBeGreaterThanOrEqual(0.8);
+      if (slower && m.some((r) => r.won)) expect.soft(ttk(m), `${foe} every ${every}: time to kill`).toBeGreaterThanOrEqual(ttk(b));
+    }
+  }, 120000);
 });

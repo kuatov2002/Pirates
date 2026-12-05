@@ -126,6 +126,14 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     expect(f.brain.read).toBe(true);
   });
 
+  it("up held a moment and let go on the very frame heavy is pressed is still the chord", () => {
+    const { w } = eliteDuel("duelist", 80);
+    w.build.trophies = ["cleave"];
+    step(w, A.up); step(w, A.up); step(w, A.up); step(w, A.heavy);
+    for (let i = 0; i < 4 && w.player.state !== "attack"; i++) step(w, 0);
+    expect(w.player.attack).toBe(TROPHIES.cleave.attack);
+  });
+
   it("an unread elite, finished, gives nothing", () => {
     const { w } = eliteDuel("duelist", 22);
     breakAndFinish(w);

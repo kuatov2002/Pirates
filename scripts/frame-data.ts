@@ -39,9 +39,11 @@ for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks))
   setState(f, "attack", attackLength(T.attacks[id]!));
   // the frame the duellist commits shows the windup pose too: it is frame 1
   let s = 1, a = 0, r = 0, seenActive = false;
+  const d00 = T.attacks[id]!, chainInto = d00.feint?.into ?? d00.teleport?.into;
   for (let i = 0; i < 160 && f.state === "attack"; i++) {
     step(w, 0);
-    if (f.state !== "attack") break;
+    // (it ends where it turns into another blow, unless that is its own feint or vanish: a breakout's follow-up is a new attack)
+    if (f.state !== "attack" || (f.attack !== id && f.attack !== chainInto)) break;
     if (isActive(f, attackDef(f))) { a++; seenActive = true; } else if (seenActive) r++; else s++;
   }
   // a feint never lands as itself: it is measured against the attack it turns into

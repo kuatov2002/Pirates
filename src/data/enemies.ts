@@ -122,7 +122,7 @@ export const SHADE_AI: EnemyAI = {
 export const WITCH_AI: EnemyAI = {
   openingDelay: 50, cooldown: [50, 100], afterHurtCooldown: 30, idealDist: [70, 130], attackDist: 160, farDist: 50, walkSpeed: 0.85,
   weights: { gust: { near: 0.6, far: 0.1 }, hex: { near: 0.4, far: 0.9 }, squall: { near: 0, far: 0 } }, ropeCutter: "hexcut", ropeCutRange: 220, pushToRail: true,
-  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.5, punishHits: 2, readsMash: false, riposte: null, breakOut: "squall",
+  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.5, punishHits: 2, readsMash: false, riposte: "hex", breakOut: "squall",
 };
 
 export const MARINE_AI: EnemyAI = {

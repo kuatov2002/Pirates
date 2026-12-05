@@ -21,33 +21,36 @@ export const ORDERS: Record<"A" | "B", Slot[]> = {
 export const FOES = ["duelist", "merchant-guard"];
 
 export type Policy = "plain" | "reads";
-export interface OrderStats { win: number; ttk: number; trips: number; breaks: number; sweepTrips: number; sweepBreaks: number; opensFrom: number; firstHit: number; backSwings: number; techs: Record<string, number> }
+export interface OrderStats { sweepTripFights: number; sweepBreakFights: number; win: number; ttk: number; trips: number; breaks: number; sweepTrips: number; sweepBreaks: number; opensFrom: number; firstHit: number; backSwings: number; techs: Record<string, number> }
 
 /** `reads`: the skilled bot fences at the reach of its next blow; `plain`: the skilled bot as it fights any chain. */
 export function measureOrder(chain: readonly Slot[], foe: string, runs: number, policy: Policy = "reads"): OrderStats {
-  let wins = 0, trips = 0, breaks = 0, sweepTrips = 0, sweepBreaks = 0, opens = 0, fromSum = 0, frames = 0, backSwings = 0, firstHits = 0, firstSum = 0;
+  let sweepTripFights = 0, sweepBreakFights = 0, wins = 0, trips = 0, breaks = 0, sweepTrips = 0, sweepBreaks = 0, opens = 0, fromSum = 0, frames = 0, backSwings = 0, firstHits = 0, firstSum = 0;
   const techs: Record<string, number> = {}, first = nextInChain(chain, 0);
   for (let s = 0; s < runs; s++) {
     const w = createWorld(700 + s, foe), b = createBot("skilled", 700 + s, policy === "reads" ? { readsChain: true } : undefined);
     w.build.chain = [...chain];
-    let f = 0;
+    let f = 0; const t0 = sweepTrips, b0 = sweepBreaks;
     for (; f < 60 * 60 && w.phase === "fight"; f++) {
+      const side = Math.sign(w.foes[0]!.x - w.player.x); // where the foe stood when the blow was chosen (a lunge's step can carry past a body)
       step(w, botInput(b, w));
       const p = w.player, o = w.foes[0]!, blow = p.state === "attack" ? p.attack : "";
       for (const e of w.events) {
         // what each blow did: a trip, or a raised guard cracked (not the deathblow's stagger)
         if (e.t === "trip") { trips++; if (blow === "sweep") sweepTrips++; }
         if (e.t === "guardbreak" && e.target === "foe") { breaks++; if (blow === "sweep") sweepBreaks++; }
-        if (e.t === "swing" && e.id === p.id && Math.sign(o.x - p.x) !== p.facing) backSwings++;
+        if (e.t === "swing" && e.id === p.id && side !== 0 && side !== p.facing) backSwings++;
         // where the hero opens from: the distance between the fighters as the first blow of a string starts
         if (e.t === "swing" && e.id === p.id && !e.heavy && e.attack === first.tech && p.chainIx === first.next) { opens++; fromSum += Math.abs(o.x - p.x); }
         if (e.t === "hit" && e.target === "foe" && blow === first.tech) { firstHits++; firstSum += Math.abs(o.x - p.x); }
         if (e.t === "hit" && e.target === "foe") { const k = blow || (p.state === "finisher" ? "finisher" : "shot"); techs[k] = (techs[k] ?? 0) + 1; }
       }
     }
+    if (sweepTrips > t0) sweepTripFights++;
+    if (sweepBreaks > b0) sweepBreakFights++;
     if (w.phase === "won") { wins++; frames += f; }
   }
-  return { win: wins / runs, ttk: frames / Math.max(1, wins) / 60, trips: trips / runs, breaks: breaks / runs, sweepTrips: sweepTrips / runs, sweepBreaks: sweepBreaks / runs, opensFrom: fromSum / Math.max(1, opens), firstHit: firstSum / Math.max(1, firstHits), backSwings, techs };
+  return { sweepTripFights, sweepBreakFights, win: wins / runs, ttk: frames / Math.max(1, wins) / 60, trips: trips / runs, breaks: breaks / runs, sweepTrips: sweepTrips / runs, sweepBreaks: sweepBreaks / runs, opensFrom: fromSum / Math.max(1, opens), firstHit: firstSum / Math.max(1, firstHits), backSwings, techs };
 }
 
 /** Is `b` the loop `a` read from another slot? */
@@ -69,7 +72,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const s = r[k], top = Object.entries(s.techs).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => `${t} ${n}`).join(", ");
       lines.push(`| ${policy} | ${foe} | ${k}: ${ORDERS[k].join(" ")} | ${Math.round(s.win * 100)}% | ${s.ttk.toFixed(1)}s | ${s.sweepTrips.toFixed(2)} | ${s.sweepBreaks.toFixed(2)} | ${s.trips.toFixed(2)} | ${s.breaks.toFixed(2)} | ${s.opensFrom.toFixed(1)} px | ${s.firstHit.toFixed(1)} px | ${s.backSwings} | ${top} |`);
     }
-    verdicts.push(`- ${policy} bot, ${foe}: the sweep trips ${r.A.sweepTrips.toFixed(2)} vs ${r.B.sweepTrips.toFixed(2)}, cracks a guard ${r.A.sweepBreaks.toFixed(2)} vs ${r.B.sweepBreaks.toFixed(2)}: ${gateHolds(r.A, r.B) ? "holds" : "fails"}`);
+    verdicts.push(`- ${policy} bot, ${foe}: the sweep trips ${r.A.sweepTrips.toFixed(2)} vs ${r.B.sweepTrips.toFixed(2)} a fight (in ${r.A.sweepTripFights} of ${runs} fights with A), cracks a guard ${r.A.sweepBreaks.toFixed(2)} vs ${r.B.sweepBreaks.toFixed(2)} (in ${r.B.sweepBreakFights} of ${runs} fights with B): ${gateHolds(r.A, r.B) ? "holds" : "fails"}`);
   }
   const md = `# G4 order gate (${runs} skilled-bot fights per row)
 
@@ -78,6 +81,8 @@ The same five pieces in two orders that are not rotations of one loop${isRotatio
 | bot | foe | chain | win | time to kill | sweep trips | sweep cracks guard | all trips | all guard breaks | opens from | first blow lands at | swings facing away | blows that landed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${lines.join("\n")}
+
+Recordings (hand-picked bot seeds, the plain bot): order-a, the duelist, bot seed 2, the sweep takes his feet at f198; order-b, the merchant guard, bot seed 39, the sweep cracks his guard at f206. How often each shows in a fight is in the lines below.
 
 Bar (each bot, each foe): no swing facing away; the sweep trips at least twice as often in A as in B, and cracks a raised guard at least twice as often in B as in A. In A the sweep follows the long lunge and catches a man still reeling, so it takes his feet; in B it comes last, after the leaded pommel has driven him behind his guard, so it breaks the guard instead.
 ${verdicts.join("\n")}

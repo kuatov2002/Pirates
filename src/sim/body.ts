@@ -7,6 +7,7 @@ export const approach = (v: number, target: number, step: number) =>
   v < target ? Math.min(v + step, target) : Math.max(v - step, target);
 
 export function setState(f: Fighter, state: Fighter["state"], len = 0): void {
+  if (state !== "hurt" && "brain" in f) (f as Fighter & { brain: { tripped: boolean } }).brain.tripped = false; // up off the planks
   f.state = state;
   f.stateT = 0;
   f.stateLen = len;
