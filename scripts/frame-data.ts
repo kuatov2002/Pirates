@@ -35,12 +35,14 @@ for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks))
   setState(f, "attack", attackLength(T.attacks[id]!));
   // the frame the duellist commits shows the windup pose too: it is frame 1
   let s = 1, a = 0, r = 0, seenActive = false;
-  for (let i = 0; i < 120 && f.state === "attack"; i++) {
+  for (let i = 0; i < 160 && f.state === "attack"; i++) {
     step(w, 0);
     if (f.state !== "attack") break;
     if (isActive(f, attackDef(f))) { a++; seenActive = true; } else if (seenActive) r++; else s++;
   }
-  row(T.id, id, T.attacks[id]!, { s, a, r });
+  // a feint never lands as itself: it is measured against the attack it turns into
+  const d0 = T.attacks[id]!, into = d0.feint ? T.attacks[d0.feint.into]! : null;
+  row(T.id, d0.feint ? `${id} (into ${d0.feint.into} at ${d0.feint.at})` : id, into ? { ...into, startup: d0.feint!.at + into.startup, parryable: into.parryable } : d0, { s, a, r });
 }
 // parry windows: the latest and earliest press (frames before impact) that still deflect a slash
 const deflects = (before: number, spam: number) => {
