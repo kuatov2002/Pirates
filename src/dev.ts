@@ -57,6 +57,18 @@ export function installDevHook(game: Game): void {
       for (let f = 0; f < frames; f++) { v.update(1 / 60); v.draw(c, "back", 0, 0); v.draw(c, "front", 0, 0); }
       return (performance.now() - t0) / frames;
     },
+    /** Real-time run with a held input; returns the player x drawn on every animation frame. */
+    realtimeTrace: (actions: ActionName[], ms: number) => new Promise<{ x: number[]; ticks: number }>((done) => {
+      game.override = actions.reduce((m, a) => m | A[a], 0);
+      game.paused = false;
+      const xs: number[] = [], t0 = performance.now(), tick0 = game.world.tick;
+      const grab = () => {
+        xs.push(game.presenter.lastDrawnX);
+        if (performance.now() - t0 < ms) requestAnimationFrame(grab);
+        else { game.override = null; game.paused = true; done({ x: xs, ticks: game.world.tick - tick0 }); }
+      };
+      requestAnimationFrame(grab);
+    }),
     loadScenario: (id: string) => {
       const sc = SCENARIOS[id];
       if (!sc) throw new Error(`unknown scenario ${id}`);

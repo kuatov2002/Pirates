@@ -30,7 +30,7 @@
       "capture: no jitter in a 2 s run at 144 Hz page (frame diff)",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g0.devhook",

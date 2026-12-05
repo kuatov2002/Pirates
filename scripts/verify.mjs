@@ -9,6 +9,7 @@ const steps = [
   ["no-stub grep", "node", ["scripts/check-stubs.mjs"]],
   ["prod build", "npx", ["vite", "build", "--logLevel", "error"]],
   ["smoke (Playwright)", "node", ["scripts/smoke.mjs"]],
+  ["real-time loop", "node", ["scripts/loop-check.mjs"]],
 ];
 if (existsSync("scripts/check-ships.mjs")) steps.splice(3, 0, ["shipgen pathability", "node", ["scripts/check-ships.mjs"]]);
 let failed = 0;

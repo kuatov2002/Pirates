@@ -37,6 +37,7 @@ export class Presenter {
   private cam: Camera = { x: 0, y: 0 };
   worldSize = { w: W, h: H }; // the G1 deck is one screen; ships set this wider
   settings: Settings = { shake: 1, flash: 1 };
+  lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
   constructor() {
     this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc) };
@@ -205,6 +206,7 @@ export class Presenter {
       this.drawTelegraph(ctx, w, f, at);
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
+    this.lastDrawnX = pa.x;
     this.drawHook(ctx, p, pa);
     this.drawFighter(ctx, this.sprites.player, ptag, pt, pa.x, pa.y, p);
     for (const t of this.tracers) {
