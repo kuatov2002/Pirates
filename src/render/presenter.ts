@@ -41,6 +41,7 @@ export class Presenter {
   private tracers: { x0: number; x1: number; y: number; life: number }[] = [];
   private deathFade = 0;
   private shakePhase = 0;
+  private cannonKick = 0; // the deck gun rolls back on its carriage after a shot
   private cam: Camera = { x: 0, y: 0 };
   worldSize = { w: W, h: H }; // the G1 deck is one screen; ships set this wider
   settings: Settings = { shake: 1, flash: 1 };
@@ -75,7 +76,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport && !d?.gust && !d?.bolt) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
+          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport && !d?.gust && !d?.bolt && !d?.cannon) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
@@ -142,6 +143,7 @@ export class Presenter {
         case "gust": this.snd("gust", e.x); this.vfx.gust(e.x, e.y, e.dir); this.shake(0.3, e.dir); break;
         case "reflect": this.snd("reflect", e.x); break;
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
+        case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, ARENA.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -153,6 +155,7 @@ export class Presenter {
     stepCamera(this.cam, w.player, this.worldSize, { w: W, h: H });
     if (this.whiteout > 0) this.whiteout--;
     if (this.inkout > 0) this.inkout--;
+    if (this.cannonKick > 0) this.cannonKick--;
     // during hitstop the sparks keep moving at half speed: the bodies hold the pose, the clash still breathes
     const frozen = w.player.freeze > 0;
     this.vfx.update(frozen ? 0.5 / 60 : 1 / 60);
@@ -227,6 +230,7 @@ export class Presenter {
     drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
     this.drawCargo(ctx, w);
+    drawSprite(ctx, this.sprites.cannon!, 0, ARENA.cannon.x - ARENA.cannon.facing * Math.round(this.cannonKick / 2), ARENA.floorY, ARENA.cannon.facing);
     for (const b of w.barrels) if (b.alive) drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
 
     const lerp = (f: Fighter) => {
@@ -249,7 +253,8 @@ export class Presenter {
     this.drawFighter(ctx, this.sprites.player!, ptag, pt, pa.x, pa.y, p);
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
     for (const b of w.bullets) {
-      if (b.kind === "bolt") {
+      if (b.kind === "roundshot" || b.kind === "chainshot") drawSprite(ctx, this.sprites[b.kind]!, (w.tick >> 2) % 2, b.x, b.y, b.vx < 0 ? -1 : 1);
+      else if (b.kind === "bolt") {
         // a hex bolt: a green-white mote with a short trail
         const x = Math.round(b.x), y = Math.round(b.y), back = b.vx > 0 ? -1 : 1;
         ctx.fillStyle = C.green1; ctx.fillRect(x + back * 6, y, 5 * -back, 1);

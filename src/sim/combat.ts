@@ -1,6 +1,6 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL } from "../data/combat.ts";
-import { ignite, explodeAt } from "./props.ts";
+import { ignite, explodeAt, cutRope } from "./props.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
 import { enemyType } from "../data/enemies.ts";
@@ -191,6 +191,7 @@ export function stepBullets(w: World): void {
     }
     for (let s = 0; s < steps && b.life > 0; s++) {
       b.x += dx;
+      if (b.climbTo !== undefined && b.y > b.climbTo) b.y = Math.max(b.climbTo, b.y - 0.75);
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;
         b.y += (b.vy ?? 0) / steps;
@@ -213,6 +214,7 @@ export function stepBullets(w: World): void {
         }
         continue;
       }
+      if (b.kind === "chainshot") for (const c of w.cargo) if (c.state === "hanging" && Math.abs(c.x - b.x) < 6) cutRope(w, c);
       const barrel = w.barrels.find((r) => r.alive && Math.abs(b.x - r.x) <= BARREL.w / 2 && b.y >= r.y - BARREL.h && b.y <= r.y);
       if (barrel) {
         ignite(barrel, 1);
@@ -253,7 +255,8 @@ export function stepBullets(w: World): void {
         b.life = 0;
         break;
       } else if (b.kind !== "grenade" && b.kind !== "bolt" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
-        hurtPlayer(w, p, 1, (dir || 1) * PISTOL.knockback, { x: b.x, y: b.y }, true);
+        const big = b.kind === "roundshot" || b.kind === "chainshot";
+        hurtPlayer(w, p, big ? 2 : 1, (dir || 1) * (big ? 4.4 : PISTOL.knockback), { x: b.x, y: b.y }, true);
         w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
         b.life = 0;
       }

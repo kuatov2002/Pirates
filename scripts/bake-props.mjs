@@ -68,4 +68,28 @@ const crate = [
   "1111111111111111111111",
 ];
 writeFileSync("assets/props/crate.sprite.json", JSON.stringify(sprite(22, 16, ["#140f1c", "#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#e2bc7c"], [crate], { x: 11, y: 16 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }])));
-console.log("props: barrel, kettle, grenade, crate");
+// a deck gun on its truck carriage, muzzle to the right (flipped at runtime); 1 ink 2 steel0 3 steel1 4 steel2 5 wood0 6 wood1 7 wood2 8 gold1
+const cannon = [
+  "..................................",
+  ".........1111111111111111111111...",
+  ".......113333333333333333333331...",
+  "......1224444444444444444444441...",
+  "......12222222222222222222222221..",
+  ".......11222222222222222222111....",
+  "....11117777777777711111..........",
+  "...1677777777777777761............",
+  "...1666666666666666661............",
+  "...1551.155555551.1551............",
+  "..1222211.......1122221...........",
+  "..1233321.......1233321...........",
+  "..1222221.......1222221...........",
+  "...11111.........11111............",
+];
+writeFileSync("assets/props/cannon.sprite.json", JSON.stringify(sprite(34, 14, ["#140f1c", "#3e3e50", "#6e7290", "#aab2c4", "#3a2218", "#5e3a24", "#8c5c34"], [cannon], { x: 12, y: 14 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }])));
+// shot: a round iron ball, and two balls on a chain
+writeFileSync("assets/props/roundshot.sprite.json", JSON.stringify(sprite(6, 6, ["#140f1c", "#3e3e50", "#6e7290"], [[".1111.", "122331", "122221", "122221", "122221", ".1111."]], { x: 3, y: 3 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }])));
+writeFileSync("assets/props/chainshot.sprite.json", JSON.stringify(sprite(14, 10, ["#140f1c", "#3e3e50", "#6e7290", "#aab2c4"], [
+  ["111...........", "1231..........", "12221.........", ".111.4.4......", "......4.4.....", "........4.4...", ".........4.111", ".........12321", "..........1221", "...........11."],
+  ["...........111", "..........1321", ".........12221", "......4.4.111.", "....4.4.......", "..4.4.........", "111...........", "12321.........", "1221..........", ".11..........."],
+], { x: 7, y: 5 }, [{ name: "idle", from: 0, to: 1, direction: "forward" }])));
+console.log("props: barrel, kettle, grenade, crate, cannon, roundshot, chainshot");

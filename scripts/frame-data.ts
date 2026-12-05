@@ -32,6 +32,7 @@ for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks))
   const w = createWorld(1, T.id), f = w.foes[0]!;
   w.player.x = 30;
   w.player.invuln = 1e9; // a hit would freeze the foe and stretch the measured active window
+  w.barrels = []; w.cargo = []; // nothing on deck to blow up or fall on the foe being measured
   f.attack = id;
   setState(f, "attack", attackLength(T.attacks[id]!));
   // the frame the duellist commits shows the windup pose too: it is frame 1

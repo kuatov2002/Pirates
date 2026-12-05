@@ -333,6 +333,11 @@ export const WEAPONS = {
     haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
     for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
   } },
+  // a gun rammer: a long haft with a sheepskin sponge head
+  rammer: { two: -10, draw(T) {
+    haft(T, -12, 26, STEEL.wood, STEEL.woodD, 0.6);
+    for (let i = 26; i <= 31; i += 0.4) for (let k = -1.6; k <= 1.6; k += 0.4) T(i, k, k < -0.6 ? STEEL.a : STEEL.b);
+  } },
   // a round iron shield on the forearm, rim and boss lit from the left
   shield: { across: true, draw(T) {
     for (let i = -8; i <= 8; i += 0.4) for (let k = -8; k <= 8; k += 0.4) { const d = i * i + k * k; if (d > 64) continue; T(i * 0.6, k, d > 49 ? STEEL.d : d < 5 ? STEEL.hi : k < -3 ? STEEL.b : STEEL.dark); }

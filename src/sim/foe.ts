@@ -79,7 +79,12 @@ export function stepFoe(w: World, f: Foe): void {
       const attackers = w.foes.filter((o) => o !== f && o.state === "attack").length;
       const waiting = attackers >= TOKENS.attackers;
       let want = 0;
-      if (waiting && dist < AI.idealDist[1] + TOKENS.waitDist) want = -Math.sign(dx) * 0.7;
+      // gun crew: stand behind the gun; the gun shoots only from there
+      const gunX = ARENA.cannon.x - ARENA.cannon.facing * 16, atGun = Math.abs(f.x - gunX) < 6;
+      if (AI.gunCrew) {
+        want = atGun ? 0 : Math.sign(gunX - f.x);
+        if (atGun) f.facing = ARENA.cannon.facing as 1 | -1;
+      } else if (waiting && dist < AI.idealDist[1] + TOKENS.waitDist) want = -Math.sign(dx) * 0.7;
       else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
       else if (dist > AI.idealDist[1]) want = Math.sign(dx);
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
@@ -88,7 +93,10 @@ export function stepFoe(w: World, f: Foe): void {
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
       if (sling && b.cooldown === 0 && p.onGround && !waiting) { startFoeAttack(w, f, AI.ropeCutter!); break; }
-      if (!waiting && sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
+      if (AI.gunCrew) {
+        if (!waiting && b.cooldown === 0 && dist < AI.farDist && sameLevel) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
+        else if (!waiting && b.cooldown === 0 && atGun && Math.sign(dx) === ARENA.cannon.facing) startFoeAttack(w, f, choose(w, f, 999));
+      } else if (!waiting && sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
       break;
     }
     case "attack": {
@@ -118,6 +126,10 @@ export function stepFoe(w: World, f: Foe): void {
         const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
+      } else if (d.cannon && f.stateT === d.startup) {
+        const mx = ARENA.cannon.x + ARENA.cannon.facing * 22, my = ARENA.floorY - 10, aimY = ARENA.floorY + d.cannon.y;
+        w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: ARENA.cannon.facing * d.cannon.speed, life: 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
+        w.events.push({ t: "cannon", x: mx, y: my, dir: ARENA.cannon.facing });
       } else if (d.gust && f.stateT === d.startup) {
         w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });
         if (Math.sign(p.x - f.x) === f.facing && Math.abs(p.x - f.x) <= d.gust.reach && p.state !== "dead" && p.invuln === 0) {
@@ -134,7 +146,7 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (d.cutsRope && f.stateT === d.startup) {
         const sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
         if (sling) cutRope(w, sling);
-      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt) foeStrikesPlayer(w, f, d, p);
+      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt && !d.cannon) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;
     }

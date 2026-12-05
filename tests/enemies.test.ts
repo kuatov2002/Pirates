@@ -328,3 +328,34 @@ describe("iron marine", () => {
     expect(f.posture).toBeGreaterThan(p0 + 20);
   });
 });
+
+describe("chainshot gunner", () => {
+  const atGun = () => {
+    const w = setup("chainshot-gunner", 0);
+    w.foes[0]!.x = 436; w.player.x = 200; w.barrels = [];
+    return w;
+  };
+  it("roundshot is low: jumping it works, standing is a hit", () => {
+    const stand = atGun(), log: SimEvent[] = [];
+    force(stand, "roundshot");
+    for (let i = 0; i < 120; i++) { step(stand, 0); log.push(...stand.events); }
+    expect(log.some((e) => e.t === "cannon")).toBe(true);
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const hop = atGun(), log2: SimEvent[] = [];
+    force(hop, "roundshot");
+    for (let i = 0; i < 120; i++) {
+      const ball = hop.bullets.find((b) => b.kind === "roundshot");
+      step(hop, ball && Math.abs(ball.x - hop.player.x) < 70 && Math.abs(ball.x - hop.player.x) > 30 ? A.jump : 0);
+      log2.push(...hop.events);
+    }
+    expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+  });
+  it("chainshot flies high: it misses a standing hero and parts the slings in its path", () => {
+    const w = atGun(), log: SimEvent[] = [];
+    w.player.x = 100;
+    force(w, "chainshot");
+    for (let i = 0; i < 120; i++) { step(w, 0); log.push(...w.events); }
+    expect(log.filter((e) => e.t === "ropeCut").length).toBe(2);
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+  });
+});

@@ -27,6 +27,7 @@ export interface AttackDef {
   teleport?: { behind: number; into: string }; // fades out over the windup, then reappears behind the hero and attacks
   gust?: { push: number; reach: number }; // a wind that throws the hero back without a wound (near the rail: over it)
   bolt?: { speed: number; muzzle: readonly [number, number] }; // a slow hex bolt: blockable, and a perfect parry sends it back
+  cannon?: { kind: "roundshot" | "chainshot"; y: number; speed: number }; // fires the deck gun he stands at: low ball or high chain
 }
 
 const a = (d: AttackDef) => d;
@@ -122,6 +123,14 @@ export const WITCH_ATTACKS = {
 export const MARINE_ATTACKS = {
   bash: a({ trail: "light", id: "bash", startup: 22, active: 4, recovery: 22, reach: [4, 26], height: [-40, -6], damage: 1, posture: 0, blockPosture: 34, knockback: 3.4, hitstop: 6, trauma: 0.45, parryable: true, step: 1.2, heavy: false }),
   axe: a({ trail: "heavy", id: "axe", startup: 32, active: 4, recovery: 26, reach: [2, 34], height: [-54, 0], damage: 2, posture: 0, blockPosture: 44, knockback: 3.6, hitstop: 7, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
+} as const;
+
+// Chainshot gunner: works the deck gun. A low roundshot along the planks (jump it) and a high chainshot that hits a
+// jumping hero and parts every sling in its path (stay down, and watch the crates). A rammer for anyone at the gun.
+export const GUNNER_ATTACKS = {
+  roundshot: a({ cannon: { kind: "roundshot", y: -9, speed: 6.5 }, tell: [-8, -24], id: "roundshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
+  chainshot: a({ cannon: { kind: "chainshot", y: -66, speed: 6.5 }, tell: [-8, -30], id: "chainshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
+  rammer: a({ trail: "heavy", id: "rammer", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-40, -6], damage: 1, posture: 0, blockPosture: 26, knockback: 3, hitstop: 6, trauma: 0.4, parryable: true, step: 0.6, heavy: false }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;
