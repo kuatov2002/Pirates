@@ -1,7 +1,7 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT } from "../data/combat.ts";
 import { DUELIST_ATTACKS } from "../data/attacks.ts";
 import { loadSprite, frameAt, drawSprite, type Sprite, type SpriteDoc } from "./sprites.ts";
 import { paintBackdrop, drawLive, C } from "./scene.ts";
@@ -162,6 +162,7 @@ export class Presenter {
     switch (f.state) {
       case "attack": return [f.attack, f.stateT];
       case "pulled": return ["hurt", f.stateT];
+      case "hurt": return [f.stateLen >= HURT.heavyHitstun ? "hurtheavy" : "hurt", f.stateT];
       case "dead": return ["death", f.stateT];
       case "move": return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
       default: return [f.state, f.stateT];

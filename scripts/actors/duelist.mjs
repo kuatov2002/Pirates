@@ -48,6 +48,8 @@ export const anims = {
   guardhit: [[8, { ...EN_GARDE, crouch: 6, lean: -4, fx: 10, fy: -32, sa: -1.5, fbx: -10 }]],
   parried: [[6, { ...EN_GARDE, crouch: 2, lean: -7, fx: -2, fy: -38, sa: -2.4, bx: -9, by: -30, ffx: 6, fbx: -11 }], [18, { ...EN_GARDE, crouch: 5, lean: -4, fx: 4, fy: -30, sa: -1.9, bx: -8, by: -28, fbx: -11 }]],
   hurt: [[5, { ...EN_GARDE, crouch: 4, lean: -6, fx: 6, fy: -20, sa: 1.1, bx: -7, by: -35, ffx: 7, fbx: -10, hx: -2 }], [9, { ...EN_GARDE, crouch: 5, lean: -3, fx: 10, fy: -22, sa: 0.5, ffx: 8, fbx: -9 }]],
+  // a heavy blow folds him: bent over, sword arm flung wide, weight on the back foot
+  hurtheavy: [[6, { ...EN_GARDE, crouch: 7, lean: 7, fx: -3, fy: -16, sa: 2.3, bx: -9, by: -22, ffx: 5, fbx: -12, hy: 2 }], [16, { ...EN_GARDE, crouch: 6, lean: 2, fx: 5, fy: -18, sa: 1.4, bx: -6, by: -26, ffx: 7, fbx: -11 }]],
   stagger: [[POSTURE.staggerFrames / 4, { ...EN_GARDE, crouch: 9, lean: -5, fx: 3, fy: -13, sa: 1.4, bx: -4, by: -19, ffx: 9, fbx: -10, hx: -2 }], [POSTURE.staggerFrames / 4, { ...EN_GARDE, crouch: 10, lean: -6, fx: 2, fy: -12, sa: 1.5, bx: -5, by: -18, ffx: 9, fbx: -10, hx: -3 }]],
   death: [[8, { ...EN_GARDE, crouch: 4, lean: -8, fx: -2, fy: -27, sa: 2.6, bx: -9, by: -35, ffx: 6, fbx: -11, hx: -3 }], [12, { ...EN_GARDE, crouch: 10, lean: -2, fx: 4, fy: -12, sa: 1.8, bx: -4, by: -15, ffx: 8, fbx: -9 }], [40, { ...EN_GARDE, crouch: 15, lean: 10, fx: 11, fy: -2, sa: 0.2, bx: 6, by: -4, ffx: 9, fbx: -8, hy: 3 }]],
   dodge: [[6, { ...EN_GARDE, y: -2, crouch: 0, lean: -5, ffx: 5, ffy: -9, fbx: -6, fby: -5 }], [6, { ...EN_GARDE, crouch: 7, lean: -2 }]],
