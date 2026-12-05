@@ -118,8 +118,11 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   // not his blood) and he will not try the ratlines again for a while
   if (foe.state === "climb" && (d.heavy || p.attack === "heavy")) {
     p.swingHit = true;
-    addPosture(foe, VAULT.tornPosture, POSTURE.enemyMax);
-    setState(foe, "hurt", HURT.heavyHitstun); foe.vx = (Math.sign(foe.x - p.x) || 1) * 1.6; foe.vy = -1; foe.onGround = false;
+    const broken = addPosture(foe, VAULT.tornPosture, POSTURE.enemyMax);
+    foe.brain.torn = true;
+    // torn loose and broken (the second tear): he hits the deck staggered, open to a finisher at the foot
+    if (broken) stagger(w, foe); else setState(foe, "hurt", HURT.heavyHitstun);
+    foe.vx = (Math.sign(foe.x - p.x) || 1) * 1.6; foe.vy = -1; foe.onGround = false;
     foe.brain.noClimbUntil = w.tick + VAULT.regrip;
     freeze(p, d.hitstop); freeze(foe, d.hitstop);
     w.events.push({ t: "hit", x: foe.x, y: foe.y - 24, dir: Math.sign(foe.x - p.x) || 1, heavy: true, target: "foe", damage: 0 });
@@ -258,7 +261,7 @@ export function stepBullets(w: World): void {
       }
       const dir = Math.sign(b.vx);
       // a wave rolls only along the planks it was struck on: where they end, it ends
-      if (b.kind === "wave" && Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4)) > 1) { b.life = 0; break; }
+      if (b.kind === "wave" && (b.x < w.level.left || b.x > w.level.right || Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4)) > 1)) { b.life = 0; break; }
       if (b.kind === "wave" && mine) {
         // the hero's own toll: it rings under the feet of every foe on the deck it passes
         const foe = w.foes.find((o) => o.state !== "dead" && o.onGround && Math.abs(b.x - o.x) <= o.w / 2 + 2 && Math.abs(o.y - b.y - 4) < 6 && !b.hitIds?.includes(o.id));

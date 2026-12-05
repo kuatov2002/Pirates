@@ -94,6 +94,8 @@ export interface FoeBrain {
   vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it
   noClimbUntil: number; // torn off the ratlines: he will not climb again before this tick
   hopX: number; hopY: number; hopUp: boolean; // where a hop is going, and whether it must rise past a lip first
+  gripWait: number; // frames hanging at the head of the ratlines, waiting for his vault strike's turn
+  torn: boolean; // torn off the ratlines: no posture back until he stands on the yard
 }
 
 export interface Player extends Fighter, PlayerExtra {}

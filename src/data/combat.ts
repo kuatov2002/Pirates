@@ -116,6 +116,7 @@ export const VAULT = {
   regrip: 240, // frames a foe torn off the ratlines waits before he climbs again
   tornPosture: 55, // what tearing him loose costs him (balance, not blood): torn off twice, he is broken at the foot
   grip: 3, // frames of the hand-on-the-yard pose before a vault strike's windup
+  holdMax: 90, // the longest he hangs at the head waiting for his turn to strike
 } as const;
 
 export const MUSKET = {

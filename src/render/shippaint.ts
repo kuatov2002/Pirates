@@ -145,8 +145,17 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   band(ctx, C.sea3, x0, x1, 150, 20, cx, tan);
   band(ctx, C.sea4, x0, x1, 150, 1, cx, tan);
   band(ctx, C.sea2, x0, x1, 170, level.h - 170 + pad, cx, tan);
-  // far sails on the horizon
-  for (let x = 120; x < level.w; x += 260) if (x + 30 > x0 && x < x1) { const dy = Math.round(-(x - cx) * tan); rect(ctx, C.sea1, x, 146 + dy, 30, 4); rect(ctx, C.sea2, x + 8, 128 + dy, 12, 16); }
+  // far ships on the horizon: hull, masts and two sails in two values, a few per ship's seed, drifting at a fifth of
+  // the camera's pace so they read as far off
+  const seed = level.ship?.seed ?? 1, par = x0 * 0.8;
+  for (let k = 0; k < 3; k++) {
+    const sx = Math.round(par + ((seed * 97 + k * 211) % 520) - 20), big = (seed + k) % 3 === 0 ? 1 : 0;
+    if (sx + 24 < x0 || sx - 24 > x1) continue;
+    const sy = 150 + Math.round(-(sx - cx) * tan) - 2;
+    rect(ctx, C.sea1, sx - 18 - big * 4, sy - 4, 36 + big * 8, 5); rect(ctx, C.sea1, sx - 14, sy - 6, 6, 2);
+    rect(ctx, C.sea1, sx - 1, sy - 30 - big * 6, 1, 26 + big * 6); rect(ctx, C.sea1, sx + 9, sy - 22, 1, 18);
+    rect(ctx, C.sea2, sx - 9, sy - 27 - big * 6, 16, 10 + big * 4); rect(ctx, C.sea2, sx + 3, sy - 19, 12, 8);
+  }
 }
 
 /** The sea at the waterline: behind the ship it is the open water (paintSea); here, past the hull's ends, the sea

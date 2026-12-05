@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false },
     elite: false,
   };
 }
@@ -131,7 +131,7 @@ export function stepFoe(w: World, f: Foe): void {
   if (b.cooldown > 0) b.cooldown--;
   if (f.state !== "stagger" && f.state !== "dead") {
     const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / T.hp));
-    if (w.tick >= b.noClimbUntil) regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax); // shaken off the ratlines, he does not get his breath back
+    if (!b.torn) regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax); // torn off the ratlines, he gets no breath back until he stands on the yard
   }
   const ends = f.stateLen > 0 && f.stateT >= f.stateLen;
   if (f.state === "move" || f.state === "attack") b.taken = 0;
@@ -227,7 +227,7 @@ export function stepFoe(w: World, f: Foe): void {
           } else if (e.kind === "drop") {
             if (e.walkOff) want = e.walkOff; // over the edge
             else { setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false; break; } // through the boards
-          } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
+          } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; b.gripWait = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
         }
       }
       f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
@@ -352,14 +352,23 @@ export function stepFoe(w: World, f: Foe): void {
       f.x = s.x0 + (s.x1 - s.x0) * b.climbT; f.y = s.y0 + (s.y1 - s.y0) * b.climbT;
       if (b.climbT >= 1) {
         const top = w.level.platforms.find((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2);
-        if (top) { f.x = Math.max(top.x0 + 3, Math.min(top.x1 - 3, s.x1 + f.facing * 4)); f.y = s.y1; f.onGround = true; f.dropThrough = 0; }
-        setState(f, "move"); f.onGround = !!top;
+        const landX = top ? Math.max(top.x0 + 3, Math.min(top.x1 - 3, s.x1 + f.facing * 4)) : f.x;
         // over the top with the blade already moving: a hero waiting at the head meets a vault strike, not a free kill
-        const near = Math.abs(p.x - f.x) < 44 && Math.abs(p.y - f.y) < 4;
+        const near = Math.abs(p.x - landX) < 44 && Math.abs(p.y - s.y1) < 4;
         // the vault strike: only a blow that can be parried, a plain one if he has it, swung with a hand still on the yard
         const blows = Object.keys(T.attacks).filter((k) => { const q = T.attacks[k]!; return q.parryable && !isRangedAttack(q) && !q.feint && !q.teleport; });
         const id = blows.find((k) => !T.attacks[k]!.heavy) ?? blows[0];
-        if (top && near && id) { f.facing = p.x >= f.x ? 1 : -1; startFoeAttack(w, f, id, false, true); }
+        // the vault takes its turn like any blow: while another foe's blow is booked near when his would land, he
+        // hangs at the head of the ratlines (still on them: a light blow rings off, a heavy tears him loose)
+        let strike = !!(top && near && id);
+        if (strike) {
+          b.vault = true; const free = tokenFree(w, f, id!); b.vault = false;
+          if (!free && b.gripWait < VAULT.holdMax) { b.gripWait++; return; }
+          strike = free; // still not his turn after the hold: he comes over without the strike and waits on the yard
+        }
+        if (top) { f.x = landX; f.y = s.y1; f.onGround = true; f.dropThrough = 0; b.torn = false; } // on the yard: he has his breath back
+        setState(f, "move"); f.onGround = !!top;
+        if (strike) { f.facing = p.x >= f.x ? 1 : -1; startFoeAttack(w, f, id!, false, true); }
       }
       return; // held on the ratlines: no gravity
     }

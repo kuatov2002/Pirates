@@ -280,4 +280,49 @@ describe("critic G2 pass 8 fixes", () => {
       expect(hitByVault, `${type} seed ${600 + s} (${vaults} vaults)`).toBe(false);
     }
   });
+  it("a vault strike takes its turn: in the trios none lands within the scheduler's gap of another foe's blow", async () => {
+    const { TOKENS } = await import("../src/data/enemies.ts");
+    let vaults = 0, clashes = 0;
+    for (const crew of ["deckhand,musketeer", "cook,merchant-guard,deckhand", "monk-bell,fog-shade,novice-flail", "marine-officer,grenadier,iron-marine"]) for (let s = 1; s <= 20; s++) {
+      const w = createWorld(700 + s, crew), p = w.player;
+      step(w, 0);
+      for (let i = 0; i < 1500 && w.phase === "fight"; i++) {
+        if (p.state === "move") { p.x = 240; p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; }
+        step(w, 0); if (p.hp <= 1) p.hp = 4;
+        for (const f of w.foes) if (f.state === "attack" && f.brain.vault && f.stateT === 1) {
+          vaults++;
+          const at = w.tick + 7;
+          if (w.impacts.some((m) => m.foe !== f.id && Math.abs(m.tick - at) < TOKENS.impactGap)) clashes++;
+        }
+      }
+    }
+    expect(vaults).toBeGreaterThan(20);
+    expect(clashes).toBe(0);
+  });
+  it("torn off the ratlines twice, a climber hits the deck broken and can be finished at the foot", () => {
+    for (const type of ["duelist", "merchant-guard", "novice-flail", "marine-officer", "monk-bell", "iron-marine", "fog-shade"]) for (let s = 1; s <= 6; s++) {
+      const w = createWorld(800 + s, type), p = w.player, f = w.foes[0]!, heads = (w.level.shrouds ?? []).map((q) => q.x1);
+      step(w, 0);
+      let tears = 0, staggered = false, was = f.state;
+      for (let i = 0; i < 2400 && !staggered && w.phase === "fight"; i++) {
+        const at = f.state === "climb" ? heads[f.brain.shroud]! : heads[0]!;
+        if (p.state === "move") { p.x = at + (at < 240 ? 4 : -4); p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = at < 240 ? -1 : 1; }
+        const reach = f.state === "climb" && Math.abs(f.x - p.x) < 30 && Math.abs(f.y - p.y) < 30;
+        step(w, reach && i % 4 === 0 ? A.heavy : 0); if (p.hp <= 1) p.hp = 4;
+        if (was === "climb" && f.state !== "climb" && f.state !== "move") tears++;
+        if (tears >= 2 && f.state === "stagger") staggered = true;
+        was = f.state;
+      }
+      if (tears >= 2) expect(staggered, `${type} seed ${800 + s}`).toBe(true);
+    }
+  });
+  it("a toll wave ends at the rail: it never runs out over the sea", () => {
+    for (let s = 1; s <= 10; s++) {
+      const w = createWorld(900 + s, "monk-bell"), f = w.foes[0]!;
+      step(w, 0);
+      f.x = 40 + s * 3; f.brain.cooldown = 1e9; w.player.x = 300;
+      startFoeAttack(w, f, "toll");
+      for (let i = 0; i < 120; i++) { step(w, 0); for (const b of w.bullets.filter((q) => q.kind === "wave")) { expect(b.x).toBeGreaterThanOrEqual(w.level.left); expect(b.x).toBeLessThanOrEqual(w.level.right); } }
+    }
+  });
 });
