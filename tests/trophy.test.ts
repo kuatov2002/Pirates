@@ -5,6 +5,7 @@ import { startFoeAttack } from "../src/sim/foe.ts";
 import { ENEMIES } from "../src/data/enemies.ts";
 import { POSTURE } from "../src/data/combat.ts";
 import { TROPHIES } from "../src/data/trophies.ts";
+import { PLAYER_ATTACKS, attackLength } from "../src/data/attacks.ts";
 
 function eliteDuel(type: string, gap = 28) {
   const w = createWorld(7, `${type}*`), f = w.foes[0]!;
@@ -103,6 +104,26 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     step(w, A.heavy); step(w, A.heavy | A.up);
     expect(w.player.attack).toBe(TROPHIES.cleave.attack);
     expect(w.build.charged[0]).toBe(false);
+  });
+
+  it("a chord tapped during recovery fires the trophy when the hero is free, though up is let go by then", () => {
+    const { w } = eliteDuel("duelist", 80);
+    w.build.trophies = ["cleave"];
+    step(w, A.heavy); // a plain heavy, then the chord tapped for one frame in its recovery
+    for (let i = 0; i < 80 && w.player.stateT < attackLength(PLAYER_ATTACKS.heavy) - 4; i++) step(w, 0);
+    step(w, A.heavy | A.up);
+    for (let i = 0; i < 12 && w.player.attack === "heavy"; i++) step(w, 0);
+    expect(w.player.attack).toBe(TROPHIES.cleave.attack);
+    expect(w.build.charged[0]).toBe(false);
+  });
+
+  it("the toll is read by jumping its wave where it reaches the hero, even far out at the end of its run", () => {
+    const { w, f } = eliteDuel("monk-bell", 130);
+    const d = ENEMIES["monk-bell"]!.attacks.toll!, arrive = d.startup + Math.floor((130 - 8) / d.waves!.speed);
+    startFoeAttack(w, f, "toll");
+    for (let i = 1; i <= d.startup + d.waves!.life + 4; i++) step(w, i >= arrive - 8 && i < arrive - 6 ? A.jump : 0);
+    expect(w.player.hp).toBe(4);
+    expect(f.brain.read).toBe(true);
   });
 
   it("an unread elite, finished, gives nothing", () => {

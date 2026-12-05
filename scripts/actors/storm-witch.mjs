@@ -26,6 +26,8 @@ const C_UP = { ...READY, crouch: 0, lean: -3, fx: 6, fy: -44, sa: -1.5, bx: 10, 
 export const anims = {
   idle: [[20, READY], [20, { ...READY, crouch: 3, fy: -21, by: -23 }], [20, { ...READY, crouch: 4, fy: -21, by: -22 }], [20, { ...READY, crouch: 3 }]],
   walk: [[9, { ...READY, ffx: 8, fbx: -5 }], [9, { ...READY, crouch: 3, ffx: 8, fbx: -3, fby: -5 }], [9, { ...READY, ffx: 6, fbx: -8 }], [9, { ...READY, crouch: 3, ffx: 3, ffy: -5, fbx: -8 }]],
+  // the squall: the same push, gathered in half the time (her answer to being pressed)
+  squall: [[WA.squall.startup, G_GATHER], [WA.squall.active + 8, G_PUSH], [WA.squall.recovery - 8, { ...G_PUSH, lean: 3, fy: -26, by: -24 }]],
   gust: [[WA.gust.startup, G_GATHER], [WA.gust.active + 8, G_PUSH], [WA.gust.recovery - 8, { ...G_PUSH, lean: 3, fy: -26, by: -24 }]],
   hex: [[WA.hex.startup, { ...H_AIM, crouch: 5, lean: -2, fx: 8 }], [WA.hex.active + 6, H_AIM], [WA.hex.recovery - 6, { ...READY, crouch: 4 }]],
   hexcut: [[WA.hexcut.startup, C_UP], [WA.hexcut.active + 8, { ...C_UP, fy: -46, sa: -1.3 }], [WA.hexcut.recovery - 8, READY]],

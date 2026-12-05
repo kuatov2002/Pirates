@@ -57,9 +57,9 @@ export const CAPTURES = {
   "talisman-recoil": { scenario: "close-duel", frames: 110, steps: [[1, "give", "recoil"], [1, "set", "foes.0.brain.passive", 1], [5, "press", ["shoot"], 1], [60, "set", "foes.0.x", 222], [62, "press", ["light"], 1]] },
   "talisman-palms": { scenario: "duel", frames: 60, steps: [[1, "give", "scorched-palms"], [1, "set", "player.loaded", 0], [1, "set", "player.x", 185], [1, "set", "foes.0.brain.passive", 1], [10, "set", "barrels.0.fuse", 2]] },
   "talisman-salt": { scenario: "duel:deckhand", frames: 100, steps: [[1, "give", "sea-salt"], [1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [1, "set", "player.posture", 60], [3, "press", ["heavy"], 1]] },
-  // G4 order gate: the same pieces in two orders, a skilled bot that fences at its next blow (scripts/order-gate.ts measures them)
-  "order-a": { scenario: "duel", frames: 540, steps: [[1, "set", "build.chain", ["long", "lunge", "sweep", "lead", "pommel"]], [1, "bot", "skilled", 1, true]] },
-  "order-b": { scenario: "duel", frames: 320, steps: [[1, "set", "build.chain", ["lead", "pommel", "lunge", "long", "sweep"]], [1, "bot", "skilled", 1, true]] },
+  // G4 order gate: the same pieces in two orders, the skilled bot (scripts/order-gate.ts measures them): the sweep does a different job in each
+  "order-a": { scenario: "duel", frames: 320, steps: [[1, "set", "build.chain", ["long", "lunge", "sweep", "lead", "pommel"]], [1, "bot", "skilled", 2]] }, // the sweep, after the long lunge, takes his feet (f198)
+  "order-b": { scenario: "duel:merchant-guard", frames: 260, steps: [[1, "set", "build.chain", ["lead", "pommel", "lunge", "long", "sweep"]], [1, "bot", "skilled", 39]] }, // the sweep, last after the leaded pommel, cracks his guard (f206)
   // a voyage begins: the chart, a leg chosen and sailed, aboard the first ship, a skilled bot fights her crew
   // g5.save: a leg sailed, the boarding under way, then the session "ends" and the kept voyage is taken up again:
   // back aboard the same ship at the choice of a way aboard, the leg already paid

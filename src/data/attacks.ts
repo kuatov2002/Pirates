@@ -24,7 +24,8 @@ export interface AttackDef {
   rehit?: number; // a long active window that can hit again every this many frames (a whirl)
   feint?: { at: number; into: string }; // at this windup frame the attack turns into another one (a feint)
   waves?: { speed: number; life: number }; // sends a ground wave both ways along the deck (jump it)
-  teleport?: { behind: number; into: string }; // fades out over the windup, then reappears behind the hero and attacks
+  teleport?: { behind: number; into: string };
+  armour?: boolean; // no blow interrupts its windup (a breakout: the answer to being pressed is a read, not a race) // fades out over the windup, then reappears behind the hero and attacks
   gust?: { push: number; reach: number }; // a wind that throws the hero back without a wound (near the rail: over it)
   bolt?: { speed: number; muzzle: readonly [number, number] }; // a slow hex bolt: blockable, and a perfect parry sends it back
   cannon?: { kind: "roundshot" | "chainshot"; y: number; speed: number }; // fires the deck gun he stands at: low ball or high chain
@@ -128,6 +129,8 @@ export const SHADE_ATTACKS = {
 // Storm witch: a gust that throws the hero back (no parry, no wound: but at the rail it means the sea), a slow hex
 // bolt (block it, or perfect-parry it back at her), and a hex that parts a sling over the hero from afar.
 export const WITCH_ATTACKS = {
+  // the squall: the same wind thrown point-blank when she is pressed, quick and through blows (armour: the whole windup)
+  squall: a({ wind: true, armour: true, answer: "brace", gust: { push: 6.5, reach: 60 }, tell: [12, -30], id: "squall", startup: 30, active: 2, recovery: 26, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
   gust: a({ wind: true, answer: "brace", gust: { push: 6.5, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
   hex: a({ bolt: { speed: 3.4, muzzle: [16, -28] }, id: "hex", startup: 24, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 24, knockback: 2.2, hitstop: 6, trauma: 0.35, parryable: true, step: 0, heavy: false }),
   hexcut: a({ answer: "move", cutsRope: true, id: "hexcut", startup: 30, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: false }),

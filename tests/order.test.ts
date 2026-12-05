@@ -8,8 +8,8 @@ describe("blade chain order gate", () => {
     expect([...ORDERS.A].sort()).toEqual([...ORDERS.B].sort());
     expect(isRotation(["a", "b", "c"] as never, ["c", "a", "b"] as never)).toBe(true);
   });
-  for (const foe of FOES) it(`against the ${foe}: opens from further off and trips more in one order`, () => {
-    const a = measureOrder(ORDERS.A, foe, 40), b = measureOrder(ORDERS.B, foe, 40);
+  for (const policy of ["plain", "reads"] as const) for (const foe of FOES) it(`${policy} bot against the ${foe}: the sweep trips in A and cracks the guard in B`, () => {
+    const a = measureOrder(ORDERS.A, foe, 40, policy), b = measureOrder(ORDERS.B, foe, 40, policy);
     expect(a.win).toBeGreaterThan(0.7); expect(b.win).toBeGreaterThan(0.7); // both orders are playable
     expect(gateHolds(a, b)).toBe(true);
   }, 60000);

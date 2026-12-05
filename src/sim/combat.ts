@@ -138,7 +138,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
   if (p.state === "finisher") return finish(w, p, foe, at, dir);
   // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
-  const recovers = (foe.state === "hurt" || foe.state === "pulled") && foe.brain.taken >= enemyType(foe.type).ai.punishHits && !foe.brain.passive;
+  const recovers = (foe.state === "hurt" || foe.state === "pulled") && !foe.brain.tripped && foe.brain.taken >= enemyType(foe.type).ai.punishHits && !foe.brain.passive;
   if (recovers) { setState(foe, "guard", enemyType(foe.type).ai.guardFrames); foe.facing = p.x >= foe.x ? 1 : -1; }
   // an iron shield faces the hero: light blows ring off it (heavy ones still crush posture through it)
   const shielded = foe.brain.shield && facingTo(foe, p) && foe.state !== "stagger";
@@ -167,7 +167,9 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     freeze(foe, PARRY.blockHitstop);
     if (broken) { stagger(w, foe); w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "foe" }); }
     else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "foe" }); }
-    if (d.heavy && !broken) foe.brain.cooldown = 0; // a heavy on his guard leaves the hero slow to recover: he answers at once
+    // a heavy on his guard leaves the hero slow to recover: he comes out of guard at once and answers in that gap
+    // (one who reads mashing answers with his riposte)
+    if (d.heavy && !broken) { foe.brain.cooldown = 0; foe.brain.answerHeavy = true; if (enemyType(foe.type).ai.readsMash) foe.brain.riposte = true; }
     return;
   }
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
@@ -176,7 +178,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
   // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
-  if (d.trip && foe.state === "hurt") { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
+  if (d.trip && foe.state === "hurt" && !foe.brain.tripped) { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.brain.tripped = true; foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
 }
 
 export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, push: number, at: { x: number; y: number }, heavy: boolean, stop: number): void {
@@ -189,12 +191,14 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe", damage });
   const broken = addPosture(foe, posture, POSTURE.enemyMax);
   if (foe.state === "stagger") return; // already open: hits land but the window does not close
+  if (foe.state === "hurt" && foe.brain.tripped) { if (broken) stagger(w, foe); return; } // down on the planks: blows land on him, he stays down for the count
   if (broken || foe.hp <= 0) return stagger(w, foe);
   if (foe.state === "attack" && foe.brain.vault && !heavy) return; // nothing light stops a vault strike
   // nothing interrupts a heavy windup past its midpoint, not even the hero's heavy: hyper armour makes heavies a
   // real threat, and a heavy thrown into one trades badly
   if (foe.state === "attack") {
     const d = enemyType(foe.type).attacks[foe.attack];
+    if (d?.armour && foe.stateT < d.startup) return; // a breakout: nothing stops its windup
     if (d && d.heavy && foe.stateT > d.startup / 2 && foe.stateT < d.startup) return; // armour covers the late windup only
   }
   setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);

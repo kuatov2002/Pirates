@@ -11,6 +11,8 @@ const ACTORS = { player: await import("./actors/player.mjs"), duelist: await imp
 const MS = 1000 / 60;
 const hex = (c) => "#" + [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("");
 
+import { HURT } from "../src/data/combat.ts";
+
 // every foe can hop onto a low deck or drop off one: derived from his own guard, so the weapon stays where it reads
 function withHop(name, anims) {
   if (name === "player" || anims.hop || !anims.guard) return anims;
@@ -20,7 +22,9 @@ function withHop(name, anims) {
   const climb = anims.climb ?? [[8, up], [8, { ...up, fy: -32, by: -42, ffx: 3, ffy: 0, fbx: 1, fby: -9 }]];
   // and spring back out of a shot's line: every foe that may dodge has the pose (derived like the hop)
   const dodge = anims.dodge ?? [[6, { ...g, y: -2, crouch: 0, lean: -5, ffx: (g.ffx ?? 6) - 1, ffy: -9, fbx: (g.fbx ?? -6) - 2, fby: -5 }], [6, { ...g, crouch: 7, lean: -2 }]];
-  return { ...anims, climb, dodge, hop: [[4, { ...g, crouch: (g.crouch ?? 0) + 6, lean: (g.lean ?? 0) + 3 }], [10, { ...g, y: -2, crouch: 1, ffx: (g.ffx ?? 6) - 1, ffy: -9, fbx: (g.fbx ?? -6) + 1, fby: -6 }], [8, { ...g, crouch: 3, ffy: -4, fby: -3 }]] };
+  // and go down to a sweep: his own fall from the death, held on the planks for the trip, then up on a knee
+  const d = anims.death, fallen = anims.fallen ?? (d ? [[4, d[1]?.[1] ?? d[0][1]], [HURT.heavyHitstun + HURT.tripExtra - 14, d[d.length - 1][1]], [10, { ...g, crouch: (g.crouch ?? 0) + 9, lean: (g.lean ?? 0) + 4 }]] : undefined);
+  return { ...anims, climb, dodge, ...(fallen ? { fallen } : {}), hop: [[4, { ...g, crouch: (g.crouch ?? 0) + 6, lean: (g.lean ?? 0) + 3 }], [10, { ...g, y: -2, crouch: 1, ffx: (g.ffx ?? 6) - 1, ffy: -9, fbx: (g.fbx ?? -6) + 1, fby: -6 }], [8, { ...g, crouch: 3, ffy: -4, fby: -3 }]] };
 }
 
 function bake(name, { costume, anims: base }) {

@@ -53,15 +53,17 @@ export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slo
       while (j < i + n && !(chain[j % n] && !isChainMod(chain[j % n]!))) j++;
       if (j < i + n) {
         // a dotted line (never the cursor's solid gold) from the modifier to the blow it shapes, ending in an arrowhead
-        // under that blow; one that wraps runs out past the end of the row, over the rail and back in from its start
+        // under that blow; one that wraps leaves past the end of the row and comes back in from its start: two stubs
+        // with open ends, never a frame round the row
         const xa = Math.round(x + SLOT / 2), xb = Math.round(x0 + (j % n) * (SLOT + GAP) + SLOT / 2), yb = y0 + SLOT + 9;
         const dots = (ax: number, ay: number, bx: number, by: number) => { for (let k = 0; k <= Math.abs(bx - ax) + Math.abs(by - ay); k += 2) ctx.fillRect(ax + Math.sign(bx - ax) * k, ay + Math.sign(by - ay) * k, 1, 1); };
         ctx.fillStyle = C.gold1;
         dots(xa, y0 + SLOT + 1, xa, yb);
         if (j < n) dots(xa, yb, xb, yb);
         else {
-          const end = x0 + total + 6, start = x0 - 6, top = y0 - 10;
-          dots(xa, yb, end, yb); dots(end, yb, end, top); dots(end, top, start, top); dots(start, top, start, yb); dots(start, yb, xb, yb);
+          const end = x0 + total + 8, start = x0 - 8;
+          dots(xa, yb, end, yb); ctx.fillRect(end, yb - 1, 1, 3); // out past the last slot, an open end
+          ctx.fillRect(start, yb - 1, 1, 3); dots(start, yb, xb, yb); // and in again from before the first
         }
         ctx.fillRect(xb, y0 + SLOT + 1, 1, yb - y0 - SLOT); // the shaft into the blow, then its head
         ctx.fillRect(xb - 1, y0 + SLOT + 2, 3, 1); ctx.fillRect(xb - 2, y0 + SLOT + 3, 5, 1);

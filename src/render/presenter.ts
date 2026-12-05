@@ -299,7 +299,7 @@ export class Presenter {
         const d = foeAttackOf(f, f.attack);
         return f.stateT === 0 && d ? [f.attack === "overhead" ? "clashhigh" : "clash", 0] : ["parried", f.stateT];
       }
-      case "hurt": return [f.stateLen >= HURT.heavyHitstun ? "hurtheavy" : "hurt", f.stateT];
+      case "hurt": return f.brain.tripped ? ["fallen", f.stateT] : [f.stateLen >= HURT.heavyHitstun ? "hurtheavy" : "hurt", f.stateT];
       case "dead": return ["death", f.stateT];
       case "move": return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
       default: return [f.state, f.stateT];

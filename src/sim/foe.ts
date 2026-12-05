@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -147,6 +147,14 @@ export function stepFoe(w: World, f: Foe): void {
   f.stateT++;
   const b = f.brain, p = w.player;
   if (b.cooldown > 0) b.cooldown--;
+  // an elite's signature waves, followed to the end of their run: jumped as one reached him, he is read when they die out
+  const wd = b.waveFrom >= 0 ? T.attacks[f.attack]?.waves : undefined;
+  if (b.waveFrom >= 0 && !wd) b.waveFrom = -1; // he has moved on to another blow: that toll is past reading
+  if (wd) {
+    const age = w.tick - b.waveFrom;
+    if (Math.abs(p.x - f.x) <= wd.speed * (age + 2) + 8 && !p.onGround) b.sigNear = true;
+    if (age >= wd.life) { b.waveFrom = -1; if (b.sigNear && p.hp === b.sigHp && p.state !== "dead" && f.state !== "dead") readSignature(w, f); }
+  }
   if (f.state !== "stagger" && f.state !== "dead") {
     const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / T.hp));
     // torn off the ratlines he stays winded while he is still after the hero up there; once the fight is on his own
@@ -290,7 +298,7 @@ export function stepFoe(w: World, f: Foe): void {
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
       if ((sling || yardTarget(w, f)) && b.cooldown === 0 && p.onGround && tokenFree(w, f, AI.ropeCutter!)) { startFoeAttack(w, f, AI.ropeCutter!); break; }
       // a hero standing with his back to the rail is an invitation to the wind
-      const gustId = Object.keys(T.attacks).find((k) => T.attacks[k]!.gust);
+      const gustId = Object.keys(T.attacks).find((k) => T.attacks[k]!.gust && k !== AI.breakOut); // (the squall is only her answer to being pressed)
       const rail = f.facing > 0 ? w.level.right : w.level.left;
       if (gustId && b.cooldown === 0 && Math.abs(rail - p.x) < 130 && dist <= T.attacks[gustId]!.gust!.reach && Math.sign(dx) === f.facing && tokenFree(w, f, gustId)) { startFoeAttack(w, f, gustId); break; }
       if (AI.gunCrew) {
@@ -305,6 +313,12 @@ export function stepFoe(w: World, f: Foe): void {
         // waiting his turn at the blade, a foe may throw in from range now and then, not every time the shot token frees
         const pestering = meleeBusy && isRangedAttack(d) && w.tick - b.lastRanged < TOKENS.waiterRangedGap;
         const outOfBlade = b.pressIn && (dist > AI.farDist || Math.sign(f.x - p.x) !== p.facing); // pressing in: in range and in front
+        // the hero's heavy already winding up at him: an unarmoured blow would only be cut out of his hands, so he
+        // raises his guard and answers when it has rung off (guard, then punish)
+        const pd = p.state === "attack" ? attackDef(p) : null;
+        const heavyComing = !!pd && pd.heavy && p.stateT < pd.startup && Math.sign(f.x - p.x) === p.facing && dist <= pd.reach[1] + f.w / 2 + 6;
+        const armoured = d.heavy && !isRangedAttack(d);
+        if (heavyComing && !armoured && !isRangedAttack(d)) { f.facing = dx >= 0 ? 1 : -1; setState(f, "guard", AI.guardFrames); break; }
         if (!crowded && !pestering && !outOfBlade && tokenFree(w, f, id)) startFoeAttack(w, f, id);
       }
       break;
@@ -378,11 +392,11 @@ export function stepFoe(w: World, f: Foe): void {
       // answered it as it asks (over a blade or a wave that is jumped, braced against a gust, out of a whirl)
       if (!d.parryable && f.elite) {
         const rel = (p.x - f.x) * f.facing, t = f.stateT;
-        if (d.waves) { if (t >= d.startup && Math.abs(dx) <= d.waves.speed * Math.min(t - d.startup + 2, d.waves.life) + 8 && !p.onGround) b.sigNear = true; }
+        // (waves run on after his attack ends: followed below, outside this state, until they die out)
+        if (d.waves) { if (t === d.startup) b.waveFrom = w.tick; }
         else if (d.gust) { if (t >= d.startup && t < d.startup + d.active + 2 && rel >= 0 && rel <= d.gust.reach && (p.state === "block" || p.state === "parry")) b.sigNear = true; }
         else if (t >= d.startup - SIG_LATE && t < d.startup + d.active && rel >= d.reach[0] - p.w / 2 && rel <= d.reach[1] + p.w / 2 && (d.answer !== "jump" || (!p.onGround && t >= d.startup))) b.sigNear = true;
-        const readAt = d.waves ? attackLength(d) - 1 : d.startup + d.active + 2; // a wave is read once it has run past him
-        if (t === readAt && b.sigNear && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead") readSignature(w, f);
+        if (!d.waves && t === d.startup + d.active + 2 && b.sigNear && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead") readSignature(w, f);
       }
       if (ends) setState(f, "move");
       break;
@@ -395,15 +409,23 @@ export function stepFoe(w: World, f: Foe): void {
     case "guardhit":
       f.vx = approach(f.vx, 0, 0.3);
       if (ends) {
-        if (f.blocked || b.riposte) setState(f, "move"); // a rebound from the hero's guard returns to footwork
+        // a rebound from the hero's guard returns to footwork; so does a heavy rung off his own guard: the hero is slow
+        // to recover from it, and that is the moment to answer
+        if (f.blocked || b.riposte || b.answerHeavy) { b.answerHeavy = false; setState(f, "move"); }
         else setState(f, "guard", AI.guardFrames);
       }
       break;
     case "hurt":
       // the punish is over: the guard comes up early enough to be seen before the next blow lands
-      if (b.taken >= AI.punishHits && f.stateT >= 4 && !b.passive) { setState(f, "guard", AI.guardFrames); f.facing = dx >= 0 ? 1 : -1; break; }
+      // (not off his back: a swept man stays down for the count)
+      // (one with a breakout, the witch, answers being pressed with it instead: a squall through the blows)
+      if (!b.tripped && b.taken >= AI.punishHits && f.stateT >= 4 && !b.passive) {
+        f.facing = dx >= 0 ? 1 : -1;
+        if (AI.breakOut) { b.taken = 0; startFoeAttack(w, f, AI.breakOut, true); } else setState(f, "guard", AI.guardFrames);
+        break;
+      }
       f.vx = approach(f.vx, 0, 0.3);
-      if (ends) { setState(f, "move"); if (b.cooldown < AI.afterHurtCooldown) b.cooldown = AI.afterHurtCooldown; }
+      if (ends) { b.tripped = false; setState(f, "move"); if (b.cooldown < AI.afterHurtCooldown) b.cooldown = AI.afterHurtCooldown; }
       break;
     case "climb": {
       // up the ratlines at a little under the hero's pace, a creak every few hand-holds, over onto the yard at the top

@@ -22,7 +22,7 @@ export function createPlayer(x: number, y: number): Player {
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
-    bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
+    bufferAction: 0, bufferLeft: 0, bufferDir: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
     shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
@@ -304,7 +304,8 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
 }
 
 export function stepPlayer(w: World, p: Player, held: number, pressed: number): void {
-  for (const bit of ACTION_PRIORITY) if (pressed & bit) { p.bufferAction = bit; p.bufferLeft = FEEL.actionBufferFrames; break; }
+  // a buffered press keeps the up or down held with it: a trophy chord tapped during recovery is still the chord
+  for (const bit of ACTION_PRIORITY) if (pressed & bit) { p.bufferAction = bit; p.bufferLeft = FEEL.actionBufferFrames; p.bufferDir = held & (A.up | A.down); break; }
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (!(held & A.jump)) p.jumpHeld = false;
   p.upFor = held & A.up ? p.upFor + 1 : 0;
@@ -321,7 +322,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   if (!guarding) regenPosture(p, POSTURE.regenDelay, POSTURE.playerRegen, POSTURE.playerMax);
   else p.postureIdle = Math.min(p.postureIdle, POSTURE.regenDelay); // posture holds while guarding
 
-  if (p.state !== "dead" && p.bufferAction && accepts(p, p.bufferAction)) fire(w, p, p.bufferAction, held);
+  if (p.state !== "dead" && p.bufferAction && accepts(p, p.bufferAction)) fire(w, p, p.bufferAction, held | (p.bufferAction === A.heavy ? p.bufferDir : 0));
   if (p.bufferLeft > 0 && --p.bufferLeft === 0) p.bufferAction = 0;
 
   const ends = p.stateLen > 0 && p.stateT >= p.stateLen;
