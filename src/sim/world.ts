@@ -4,7 +4,7 @@ import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
 import { DEATH, FINISH, OVERBOARD, THROWN } from "../data/combat.ts";
 import { hurtPlayer } from "./combat.ts";
-import { setState } from "./body.ts";
+import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
@@ -18,6 +18,8 @@ const WIN_PAUSE = 100; // frames between a finished duellist and the next one st
 /** The arena's enemies for this duel: one per listed type, spread back from the given x. */
 function spawnGroup(w: World, x: number): World["foes"] {
   const types = w.duelType.split(",");
+  // a generated ship puts each enemy on one of its slots
+  if (w.level.spawns?.length) return types.map((t, i) => { const s = w.level.spawns![i % w.level.spawns!.length]!; return createFoe(t.trim(), w.nextId++, s.x, s.y); });
   const dir = x > 240 ? -1 : 1;
   return types.map((t, i) => createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), w.level.floorY));
 }
@@ -33,7 +35,7 @@ function createWorldShell(seed: number, foeType: string, level: Level): World {
     level,
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
-    player: createPlayer(level.playerStart, level.floorY),
+    player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
     bullets: [], barrels: createBarrels(level), cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
   };
@@ -41,7 +43,7 @@ function createWorldShell(seed: number, foeType: string, level: Level): World {
 
 /** Reset the duel in place: same PRNG stream continues, so a session replays exactly from its input log. */
 function restart(w: World): void {
-  w.player = createPlayer(w.level.playerStart, w.level.floorY);
+  w.player = createPlayer(w.level.playerStart, groundBelow(w.level, w.level.playerStart, w.level.startProbeY ?? 0));
   w.foes = spawnGroup(w, w.level.foeStart);
   w.bullets = [];
   w.barrels = createBarrels(w.level);

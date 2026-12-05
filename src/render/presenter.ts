@@ -12,6 +12,8 @@ import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
+import { paintShip } from "./shippaint.ts";
+import type { Level } from "../data/arena.ts";
 import { groundBelow } from "../sim/body.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 
@@ -45,6 +47,25 @@ export class Presenter {
   private cannonKick = 0; // the deck gun rolls back on its carriage after a shot
   private cam: Camera = { x: 0, y: 0 };
   worldSize = { w: W, h: H }; // the G1 deck is one screen; ships set this wider
+  private level: Level | null = null;
+
+  /** The whole level at once, camera at the origin, no shake: for ship reviews. */
+  drawFull(ctx: CanvasRenderingContext2D, w: World): void {
+    const cam = this.cam, trauma = this.trauma;
+    this.cam = { x: 0, y: 0 };
+    this.trauma = 0;
+    this.draw(ctx, w, new Map(), 1);
+    this.cam = cam;
+    this.trauma = trauma;
+  }
+
+  /** A new level: repaint its static picture and size the camera's world. */
+  setLevel(level: Level): void {
+    this.level = level;
+    this.backdrop = level.ship ? paintShip(level, level.ship) : paintBackdrop();
+    this.worldSize = { w: level.w, h: level.h };
+    this.cam = { x: Math.max(0, level.playerStart - W / 2), y: Math.max(0, level.h - H) };
+  }
   settings: Settings = { shake: 1, flash: 1 };
   lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
@@ -160,6 +181,7 @@ export class Presenter {
     this.kick.x *= 0.55;
     this.kick.y *= 0.55;
     this.shakePhase++;
+    if (this.level !== w.level) this.setLevel(w.level);
     stepCamera(this.cam, w.player, this.worldSize, { w: W, h: H });
     if (this.whiteout > 0) this.whiteout--;
     if (this.inkout > 0) this.inkout--;
@@ -233,10 +255,12 @@ export class Presenter {
     const sh = shakeOffset(this.trauma, this.shakePhase, s.shake, this.kick.x), co = cameraOffset(this.cam);
     const ox = sh.x + co.x, oy = sh.y + co.y;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.backdrop, ox - 4, oy - 4, W + 8, H + 8, 0, 0, W + 8, H + 8);
+    if (this.level !== w.level) this.setLevel(w.level);
+    ctx.fillStyle = C.sky;
+    ctx.fillRect(0, 0, W, H);
     ctx.setTransform(1, 0, 0, 1, ox, oy);
     ctx.drawImage(this.backdrop, 0, 0);
-    drawLive(ctx, w.tick);
+    if (!w.level.ship) drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
     // scalding water on the planks: a pale sheet that steams, thinning as it cools
     for (const h of w.hazards) {

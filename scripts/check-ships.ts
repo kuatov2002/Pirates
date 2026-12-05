@@ -12,7 +12,7 @@ const fails: string[] = [];
 for (let i = 0; i < count; i++) {
   const type = types[i % types.length]!, seed = 1000 + i;
   const { level, layout } = generateShip(seed, type);
-  const sx = level.playerStart, start = { x: sx, y: groundBelow(level, sx, 0) };
+  const sx = level.playerStart, start = { x: sx, y: groundBelow(level, sx, level.startProbeY ?? 0) };
   const r = checkLevel(level, start, [...layout.foeSlots, ...layout.entries.map((e) => ({ x: e.x, y: e.y }))]);
   if (!r.ok) fails.push(`${type} seed ${seed}: unreachable ${r.unreachable.map((u) => `(${u.x},${u.y})`).join(" ")}`);
 }

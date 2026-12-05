@@ -19,6 +19,9 @@ export interface Level {
   cannon: { x: number; facing: number } | null;
   playerStart: number;
   foeStart: number;
+  startProbeY?: number; // the hero starts on the first surface below this height at playerStart (default: top of the level)
+  spawns?: readonly { x: number; y: number }[]; // where the enemies of this level stand (generated ships)
+  ship?: import("../sim/shipgen.ts").ShipLayout; // present when the level is a generated ship
 }
 
 export const DECK_ARENA: Level = {

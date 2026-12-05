@@ -4,6 +4,8 @@ import { SCENARIOS, type Scenario } from "./data/scenarios.ts";
 import { attackLength } from "./data/attacks.ts";
 import { enemyType } from "./data/enemies.ts";
 import { startFoeAttack } from "./sim/foe.ts";
+import { generateShip } from "./sim/shipgen.ts";
+import { SHIP_TYPES, type ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, type Game } from "./main.ts";
 
@@ -73,8 +75,26 @@ export function installDevHook(game: Game): void {
       };
       requestAnimationFrame(grab);
     }),
+    /** The full level as a PNG data URL (generated ships are wider than the screen). */
+    snapshot: () => {
+      const L = game.world.level, cv = document.createElement("canvas");
+      cv.width = L.w; cv.height = L.h;
+      const c = cv.getContext("2d")!;
+      c.imageSmoothingEnabled = false;
+      game.presenter.drawFull(c, game.world);
+      return cv.toDataURL("image/png");
+    },
     loadScenario: (id: string) => {
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
+      // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
+      if (id.startsWith("ship:")) {
+        const [, type, seedStr] = id.split(":");
+        const seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as ShipType["id"]);
+        const pool = SHIP_TYPES[type as ShipType["id"]].foes, types = (level.spawns ?? []).map((_, i) => pool[i % pool.length]).join(",");
+        game.world = createWorld(seed, types, level);
+        game.prev.clear(); queue.length = 0; bot = null; game.paused = true;
+        return;
+      }
       const sc: Scenario | undefined = id.startsWith("duel:") ? { id, seed: 3, playerX: 150, foeX: 330, foeType: id.slice(5) } : SCENARIOS[id];
       if (!sc) throw new Error(`unknown scenario ${id}`);
       reset(sc.seed, sc.foeType);

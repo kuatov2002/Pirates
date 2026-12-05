@@ -109,12 +109,18 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     (solids.some((s) => Math.abs(s.y0 - sy) < 0.5 && sx > s.x0 + 6 && sx < s.x1 - 6) || platforms.some((p) => Math.abs(p.y - sy) < 0.5 && sx >= p.x0 + 4 && sx <= p.x1 - 4)) &&
     !solids.some((s) => s.x0 < sx + 6 && s.x1 > sx - 6 && s.y0 < sy - 0.5 && s.y1 > sy - 38);
   L.foeSlots = L.foeSlots.map(snapped);
+  // the hero boards over the bow: the first spot near the bow where he can stand, on the highest deck there
+  let start = { x: MARGIN + 30, y: DECK_Y };
+  find: for (let sx = MARGIN + 12; sx < MARGIN + 120; sx += 4) for (const sy of [...new Set(solids.map((s) => s.y0))].filter((y) => y <= DECK_Y).sort((a, b) => a - b)) if (standable(sx, sy)) { start = { x: sx, y: sy }; break find; }
   L.entries = L.entries.map((e) => ({ ...e, ...snapped(e) }));
 
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR,
     platforms, solids, anchors, barrels, cargo, cannon: L.cannons[0] ? { x: L.cannons[0].x, facing: L.cannons[0].facing } : null,
-    playerStart: MARGIN + 30, foeStart: right - 60,
+    playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
+    // four enemy posts spread along the ship (deck, yards and holds alike)
+    spawns: [0.3, 0.5, 0.7, 0.9].map((k) => L.foeSlots[Math.min(L.foeSlots.length - 1, Math.floor(k * L.foeSlots.length))]!).filter(Boolean),
+    ship: L,
   };
   return { level, layout: L };
 

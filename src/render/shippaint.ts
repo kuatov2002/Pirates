@@ -1,0 +1,134 @@
+// Paints a generated ship once into a canvas the size of its level: hull in cutaway (holds lit dark inside), raised
+// decks, the main deck with hatches, masts with yards and furled sails, shrouds, crates. Same palette and density
+// rules as the duel deck: the things you stand on and use read brightest.
+import type { Level } from "../data/arena.ts";
+import type { ShipLayout } from "../sim/shipgen.ts";
+import { DECK_Y } from "../sim/shipgen.ts";
+import { HOLD_FLOOR, DECK_THICK } from "../data/modules.ts";
+import { C } from "./scene.ts";
+
+const WATER = DECK_Y + HOLD_FLOOR + 6; // waterline
+
+// each ship type reads differently from across the water: hull wood, sails, trim, pennant
+const STYLE = {
+  merchant: { hull: C.wood2, line: C.wood1, lip: C.wood4, sail: [C.steel3, C.steel2], trim: null, pennant: C.gold2, belly: 0 },
+  warship: { hull: C.wood1, line: C.wood0, lip: C.gold2, sail: [C.steel3, C.steel2], trim: C.gold1, pennant: C.red2, belly: 0 },
+  fireship: { hull: C.ink, line: C.wood0, lip: C.wood1, sail: [C.steel1, C.steel0], trim: null, pennant: C.steel1, belly: 0 },
+  cog: { hull: C.wood2, line: C.wood0, lip: C.wood3, sail: [C.wood4, C.wood3], trim: null, pennant: C.green2, belly: 10 },
+  ghost: { hull: C.green0, line: C.ink, lip: C.green1, sail: [C.sea4, C.sea3], trim: null, pennant: C.sea5, belly: 0 },
+} as const;
+
+function rect(ctx: CanvasRenderingContext2D, c: string, x: number, y: number, w: number, h: number) {
+  ctx.fillStyle = c;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function planks(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number, y1: number, base: string, line: string) {
+  rect(ctx, base, x0, y0, x1 - x0, y1 - y0);
+  for (let y = y0 + 5; y < y1; y += 5) rect(ctx, line, x0, y, x1 - x0, 1);
+  for (let y = y0; y < y1; y += 5) for (let x = x0 + ((y * 7) % 23); x < x1; x += 29) rect(ctx, line, x, y, 1, 5);
+}
+
+export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
+  const cv = document.createElement("canvas");
+  cv.width = level.w;
+  cv.height = level.h;
+  const ctx = cv.getContext("2d")!;
+  // sky and sea in calm bands, as on the duel deck
+  rect(ctx, C.sky, 0, 0, level.w, 110);
+  for (let i = 0; i < 6; i++) if (i % 2 === 0) rect(ctx, C.sea5, 0, 104 + i, level.w, 1);
+  rect(ctx, C.sea5, 0, 110, level.w, 40);
+  rect(ctx, C.sea3, 0, 150, level.w, 20);
+  rect(ctx, C.sea4, 0, 150, level.w, 1);
+  rect(ctx, C.sea2, 0, 170, level.w, level.h - 170);
+  // far sails on the horizon
+  for (let x = 120; x < level.w; x += 260) { rect(ctx, C.sea1, x, 146, 30, 4); rect(ctx, C.sea2, x + 8, 128, 12, 16); }
+
+  const deckTop = DECK_Y, holdFloor = DECK_Y + HOLD_FLOOR, x0 = level.left, x1 = level.right;
+  const st = STYLE[L.type];
+  // hull: outer planking below the deck, tapering at bow and stern to the keel (a cog bellies out)
+  ctx.fillStyle = st.hull;
+  ctx.beginPath();
+  ctx.moveTo(x0 - 6 - st.belly, deckTop - 10);
+  ctx.lineTo(x1 + 6 + st.belly, deckTop - 10);
+  ctx.lineTo(x1 - 10 + st.belly, holdFloor + 16);
+  ctx.lineTo(x0 + 14 - st.belly, holdFloor + 16);
+  ctx.closePath();
+  ctx.fill();
+  for (let y = deckTop - 6; y < holdFloor + 16; y += L.type === "cog" ? 9 : 6) rect(ctx, st.line, x0 - 6 + (y - deckTop) * 0.2, y, x1 - x0 + 12 - (y - deckTop) * 0.5, 1);
+  rect(ctx, st.lip, x0 - 6 - st.belly, deckTop - 10, x1 - x0 + 12 + st.belly * 2, 1);
+  // a warship's gun deck: a gold strake and a row of ports
+  if (st.trim) {
+    rect(ctx, st.trim, x0, deckTop + 18, x1 - x0, 2);
+    for (let x = x0 + 40; x < x1 - 30; x += 46) { rect(ctx, C.ink, x, deckTop + 22, 8, 7); rect(ctx, st.trim, x - 1, deckTop + 21, 10, 1); }
+  }
+  // a ghost ship's hull is eaten through in places, sea-green light in the gaps
+  if (L.type === "ghost") for (let x = x0 + 30; x < x1 - 20; x += 57) { rect(ctx, C.ink, x, deckTop + 30 + (x % 17), 9, 5); rect(ctx, C.sea4, x + 3, deckTop + 32 + (x % 17), 3, 1); }
+  // cutaway holds: dark interior, ribs, a lit floor
+  for (const s of L.sections) if (s.below) {
+    rect(ctx, C.wood0, s.x0, deckTop + DECK_THICK, s.x1 - s.x0, HOLD_FLOOR - DECK_THICK);
+    for (let x = s.x0 + 10; x < s.x1; x += 24) rect(ctx, C.ink, x, deckTop + DECK_THICK, 2, HOLD_FLOOR - DECK_THICK);
+    rect(ctx, C.ink, s.x0, deckTop + DECK_THICK, s.x1 - s.x0, 2);
+  }
+  // waterline over the hull's lower edge
+  rect(ctx, C.sea3, 0, WATER, level.w, 2);
+  rect(ctx, C.sea2, 0, WATER + 2, level.w, level.h - WATER - 2);
+  for (let x = 0; x < level.w; x += 17) rect(ctx, C.sea4, x, WATER + 6 + ((x * 3) % 9), 6, 1);
+
+  // masts behind everything that stands on deck: a pole from the deck to above the top yard, sails under yards
+  for (const s of L.sections) if (s.kind === "mast") {
+    const yards = level.platforms.filter((p) => p.x0 >= s.x0 && p.x1 <= s.x1 && p.y < deckTop - 60);
+    const top = Math.min(...yards.map((p) => p.y), deckTop - 90) - 40, mx = Math.round((s.x0 + s.x1) / 2);
+    rect(ctx, C.wood1, mx - 3, top, 7, deckTop - top);
+    rect(ctx, C.wood2, mx - 3, top, 2, deckTop - top);
+    rect(ctx, C.wood0, mx + 3, top, 1, deckTop - top);
+    for (const y of yards) for (let x = y.x0 - 4; x < y.x1 + 4; x++) {
+      if (L.type === "ghost" && (x * 13) % 7 < 2) continue; // tattered
+      const sag = 3 + Math.round(Math.sin((x - y.x0) / 9) * 1.5);
+      rect(ctx, x % 9 === 0 ? st.sail[1] : st.sail[0], x, y.y + 5, 1, sag);
+      rect(ctx, C.steel1, x, y.y + 5 + sag, 1, 1);
+    }
+    // a pennant at the masthead in the ship's colour
+    for (let i = 0; i < 5; i++) rect(ctx, st.pennant, mx + 1 + i * 3, top + 2 + (i % 2), 3, 4 - Math.floor(i / 2));
+  }
+  // shrouds: rope ladders from the rail to the lowest yard
+  ctx.strokeStyle = C.wood0;
+  ctx.lineWidth = 1;
+  for (const r of L.shrouds) {
+    ctx.beginPath(); ctx.moveTo(r.x0 + 0.5, r.y0 + 0.5); ctx.lineTo(r.x1 + 0.5, r.y1 + 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r.x0 + 6.5, r.y0 + 0.5); ctx.lineTo(r.x1 + 4.5, r.y1 + 0.5); ctx.stroke();
+    for (let k = 1; k < 8; k++) { const t = k / 8; rect(ctx, C.wood0, r.x0 + (r.x1 - r.x0) * t, r.y0 + (r.y1 - r.y0) * t, 6 - t * 2, 1); }
+  }
+  // the low bulwark along the open deck, behind the fighters
+  rect(ctx, C.wood0, x0, deckTop - 16, x1 - x0, 16);
+  rect(ctx, C.wood1, x0, deckTop - 16, x1 - x0, 3);
+  for (let x = x0 + 6; x < x1; x += 32) rect(ctx, C.wood1, x, deckTop - 13, 2, 13);
+
+  // solids: raised decks and castles get plank faces and a bright lip; crates in holds read as boxes
+  for (const b of level.solids) {
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    if (b.y0 >= deckTop && b.y1 <= deckTop + DECK_THICK + 0.5) { planks(ctx, b.x0, b.x1, b.y0, b.y1, C.wood2, C.wood1); rect(ctx, C.wood4, b.x0, b.y0, w, 1); continue; } // main deck
+    if (b.y0 >= deckTop && h > 40) continue; // solid hull below a section: already painted
+    if (b.y0 >= holdFloor - 0.5) { planks(ctx, b.x0, b.x1, b.y0, b.y1, C.wood1, C.wood0); rect(ctx, C.wood3, b.x0, b.y0, w, 1); continue; } // hold floor
+    if (b.y0 > deckTop) { // crates in a hold
+      rect(ctx, C.wood2, b.x0, b.y0, w, h); rect(ctx, C.ink, b.x0, b.y0, w, 1); rect(ctx, C.ink, b.x0, b.y0, 1, h); rect(ctx, C.ink, b.x1 - 1, b.y0, 1, h);
+      for (let y = b.y0 + 13; y < b.y1; y += 14) rect(ctx, C.wood1, b.x0 + 1, y, w - 2, 1);
+      rect(ctx, C.wood4, b.x0 + 1, b.y0 + 1, w - 2, 1);
+      continue;
+    }
+    planks(ctx, b.x0, b.x1, b.y0, b.y1, C.wood2, C.wood1); // a raised deck above the main one
+    rect(ctx, C.wood4, b.x0, b.y0, w, 1);
+    rect(ctx, C.ink, b.x0, b.y0, 1, h); rect(ctx, C.ink, b.x1 - 1, b.y0, 1, h);
+  }
+  // hatch frames and rotten holes
+  for (const h of L.hatches) { rect(ctx, C.ink, h.x0 - 1, deckTop, 1, DECK_THICK); rect(ctx, C.ink, h.x1, deckTop, 1, DECK_THICK); rect(ctx, C.wood3, h.x0 - 3, deckTop - 1, 3, 1); rect(ctx, C.wood3, h.x1, deckTop - 1, 3, 1); }
+  for (const h of L.holes) { rect(ctx, C.ink, h.x0, deckTop, 1, DECK_THICK); rect(ctx, C.ink, h.x1 - 1, deckTop, 1, DECK_THICK); }
+  // one-way decks and yards: beams with a lit top
+  for (const p of level.platforms) {
+    rect(ctx, C.wood1, p.x0, p.y, p.x1 - p.x0, 4);
+    rect(ctx, C.wood3, p.x0, p.y, p.x1 - p.x0, 1);
+    rect(ctx, C.wood0, p.x0, p.y + 4, p.x1 - p.x0, 1);
+  }
+  for (const a of level.anchors) { rect(ctx, C.gold1, a.x - 2, a.y - 3, 5, 1); rect(ctx, C.gold1, a.x - 2, a.y - 2, 1, 3); rect(ctx, C.gold1, a.x + 2, a.y - 2, 1, 3); rect(ctx, C.gold2, a.x - 1, a.y - 3, 2, 1); }
+  return cv;
+}
