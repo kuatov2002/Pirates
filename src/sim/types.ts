@@ -113,6 +113,7 @@ export type SimEvent =
   | { t: "explosion"; x: number; y: number }
   | { t: "ropeCut"; x: number; y: number }
   | { t: "toll"; x: number; y: number }
+  | { t: "appear"; x: number; y: number }
   | { t: "overboard"; x: number; y: number; kind: Kind }
   | { t: "seaSplash"; x: number; y: number; kind: Kind }
   | { t: "cargoLand"; x: number; y: number }

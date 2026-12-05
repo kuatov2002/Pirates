@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -93,6 +93,12 @@ export const MONK_AI: EnemyAI = {
   guardReactDist: 34, guardChance: 0.3, guardFrames: 26, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
 };
 
+export const SHADE_AI: EnemyAI = {
+  openingDelay: 40, cooldown: [36, 80], afterHurtCooldown: 26, idealDist: [26, 70], attackDist: 110, farDist: 36, walkSpeed: 1.0,
+  weights: { claw: { near: 0.7, far: 0 }, vanish: { near: 0.3, far: 1 }, backstab: { near: 0, far: 0 } },
+  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.6, punishHits: 2, readsMash: false, riposte: null,
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
   musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
@@ -102,6 +108,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   "novice-flail": { id: "novice-flail", name_ru: "Послушник с кистенём", sea: "skerries", hp: 55, w: 14, h: 39, attacks: NOVICE_ATTACKS, ai: NOVICE_AI },
   "marine-officer": { id: "marine-officer", name_ru: "Морской офицер", sea: "strait", hp: 70, w: 14, h: 41, attacks: OFFICER_ATTACKS, ai: OFFICER_AI },
   "monk-bell": { id: "monk-bell", name_ru: "Монах-звонарь", sea: "skerries", hp: 60, w: 15, h: 40, attacks: MONK_ATTACKS, ai: MONK_AI },
+  "fog-shade": { id: "fog-shade", name_ru: "Туманный утопленник", sea: "skerries", hp: 40, w: 13, h: 40, attacks: SHADE_ATTACKS, ai: SHADE_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

@@ -98,13 +98,13 @@ export class Vfx {
 
   // ---- the effect vocabulary, one call per kind of moment
   /** Blade trails sit behind the fighters and run fast, so the hurt pose in hitstop is never covered. */
-  slash(x: number, y: number, facing: number, kind: "light" | "rising" | "sweep" | "heavy" | "thrust" | "low" | "foe"): void {
+  slash(x: number, y: number, facing: number, kind: "light" | "rising" | "sweep" | "heavy" | "thrust" | "low" | "foe", danger = false): void {
     const flip = facing < 0, s = (a: number) => (flip ? -a : a);
     const base = { flip, palette: RAMPS.steel, sparks: RAMPS.sparks };
     if (kind === "heavy") this.spawn(slash, { ...base, x: x - facing * 4, y: y + 6, angle: s(0.9), radius: 42 }, "back", 1.4);
-    else if (kind === "thrust") this.spawn(thrust, { x, y: y - 22, flip, palette: RAMPS.danger, sparks: RAMPS.sparks, reach: 46 }, "back", 1.3);
+    else if (kind === "thrust") this.spawn(thrust, { x, y: y - 22, flip, palette: danger ? RAMPS.danger : RAMPS.steel, sparks: RAMPS.sparks, reach: 46 }, "back", 1.3);
     else if (kind === "rising") this.spawn(slash, { ...base, x: x - facing * 6, y: y + 4, angle: s(-0.7), radius: 30 }, "back", 1.8);
-    else if (kind === "low") this.spawn(slash, { ...base, x: x - facing * 4, y: y + 22, angle: s(0.15), radius: 34, palette: RAMPS.danger }, "back", 1.6);
+    else if (kind === "low") this.spawn(slash, { ...base, x: x - facing * 4, y: y + 22, angle: s(0.15), radius: 34, palette: danger ? RAMPS.danger : RAMPS.steel }, "back", 1.6);
     else if (kind === "sweep") this.spawn(slash, { ...base, x: x - facing * 2, y: y + 8, angle: s(0.35), radius: 38 }, "back", 1.6);
     else this.spawn(slash, { ...base, x: x - facing * 6, y, angle: 0, radius: kind === "foe" ? 34 : 32 }, "back", 1.8);
   }

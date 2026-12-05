@@ -31,6 +31,7 @@ for (const id of ["light1", "light2", "light3", "heavy"] as const) {
 for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks)) {
   const w = createWorld(1, T.id), f = w.foes[0]!;
   w.player.x = 30;
+  w.player.invuln = 1e9; // a hit would freeze the foe and stretch the measured active window
   f.attack = id;
   setState(f, "attack", attackLength(T.attacks[id]!));
   // the frame the duellist commits shows the windup pose too: it is frame 1
@@ -41,8 +42,8 @@ for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks))
     if (isActive(f, attackDef(f))) { a++; seenActive = true; } else if (seenActive) r++; else s++;
   }
   // a feint never lands as itself: it is measured against the attack it turns into
-  const d0 = T.attacks[id]!, into = d0.feint ? T.attacks[d0.feint.into]! : null;
-  row(T.id, d0.feint ? `${id} (into ${d0.feint.into} at ${d0.feint.at})` : id, into ? { ...into, startup: d0.feint!.at + into.startup, parryable: into.parryable } : d0, { s, a, r });
+  const d0 = T.attacks[id]!, chain = d0.feint ?? (d0.teleport ? { at: d0.startup, into: d0.teleport.into } : null), into = chain ? T.attacks[chain.into]! : null;
+  row(T.id, chain ? `${id} (into ${chain.into} at ${chain.at})` : id, into ? { ...into, startup: chain!.at + into.startup, parryable: into.parryable } : d0, { s, a, r });
 }
 // parry windows: the latest and earliest press (frames before impact) that still deflect a slash
 const deflects = (before: number, spam: number) => {

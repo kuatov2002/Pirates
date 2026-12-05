@@ -5,6 +5,7 @@ import { enemyType, TOKENS } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope } from "./props.ts";
+import { ARENA } from "../data/arena.ts";
 import { next, range } from "./rng.ts";
 import type { Foe, World } from "./types.ts";
 
@@ -93,6 +94,15 @@ export function stepFoe(w: World, f: Foe): void {
     case "attack": {
       const d = attackDef(f);
       if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into); break; } // the real blow comes now
+      if (d.teleport && f.stateT === d.startup) {
+        // out of the fog behind the hero, already facing him
+        f.x = Math.max(ARENA.left + 10, Math.min(ARENA.right - 10, p.x - p.facing * d.teleport.behind));
+        f.y = p.y; f.vx = 0; f.vy = 0;
+        f.facing = p.x >= f.x ? 1 : -1;
+        w.events.push({ t: "appear", x: f.x, y: f.y });
+        startFoeAttack(w, f, d.teleport.into);
+        break;
+      }
       if (d.rehit && f.swingHit && (f.stateT - d.startup) % d.rehit === 0) f.swingHit = false; // a whirl can catch you again
       if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
       else f.vx = approach(f.vx, 0, 0.35);
@@ -114,7 +124,7 @@ export function stepFoe(w: World, f: Foe): void {
       } else if (d.cutsRope && f.stateT === d.startup) {
         const sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
         if (sling) cutRope(w, sling);
-      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves) foeStrikesPlayer(w, f, d, p);
+      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;
     }

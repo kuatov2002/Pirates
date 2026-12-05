@@ -24,6 +24,7 @@ export interface AttackDef {
   rehit?: number; // a long active window that can hit again every this many frames (a whirl)
   feint?: { at: number; into: string }; // at this windup frame the attack turns into another one (a feint)
   waves?: { speed: number; life: number }; // sends a ground wave both ways along the deck (jump it)
+  teleport?: { behind: number; into: string }; // fades out over the windup, then reappears behind the hero and attacks
 }
 
 const a = (d: AttackDef) => d;
@@ -96,6 +97,14 @@ export const OFFICER_ATTACKS = {
 export const MONK_ATTACKS = {
   swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
   toll: a({ waves: { speed: 3.2, life: 46 }, tell: [10, -10], id: "toll", startup: 34, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true }),
+} as const;
+
+// Fog shade: a drowned sailor. A quick claw (parry), and a vanish into the fog that reappears behind the hero with
+// a knife already drawn back (parry, after you turn round: the reappearance is the tell).
+export const SHADE_ATTACKS = {
+  claw: a({ trail: "light", id: "claw", startup: 18, active: 3, recovery: 18, reach: [4, 26], height: [-38, -12], damage: 1, posture: 0, blockPosture: 16, knockback: 2, hitstop: 5, trauma: 0.34, parryable: true, step: 1.0, heavy: false }),
+  vanish: a({ teleport: { behind: 24, into: "backstab" }, id: "vanish", startup: 24, active: 1, recovery: 1, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
+  backstab: a({ trail: "thrust", id: "backstab", startup: 22, active: 3, recovery: 22, reach: [4, 30], height: [-36, -14], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 6, trauma: 0.42, parryable: true, step: 1.2, heavy: false }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;

@@ -75,7 +75,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
+          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
@@ -138,6 +138,7 @@ export class Presenter {
         case "overboard": this.snd("overboard", e.x); break;
         case "seaSplash": this.vfx.splash(e.x, ARENA.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
         case "toll": this.snd("toll", e.x); this.shake(0.35); this.vfx.dust(e.x, e.y, 0, 8); break;
+        case "appear": this.snd("appear", e.x); this.vfx.tell(e.x, e.y - 22, false); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -232,6 +233,9 @@ export class Presenter {
     for (const f of w.foes) {
       const at = lerp(f), [tag, t] = this.foeTag(w, f), tg = this.telegraphs.get(f.id);
       const danger = f.state === "attack" && tg && tg.unparryable && (w.tick - tg.tick) < 14 && Math.floor((w.tick - tg.tick) / 3) % 2 === 0;
+      // a vanishing shade thins out over its windup: drawn on alternate frames, then gone
+      const fade = f.state === "attack" ? foeAttackOf(f, f.attack)?.teleport : undefined;
+      if (fade && f.stateT > 6 && (f.stateT > 18 || f.stateT % 2)) continue;
       this.drawFighter(ctx, this.sprites[f.type]!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       this.drawTelegraph(ctx, w, f, at);
     }

@@ -255,3 +255,23 @@ describe("bell monk", () => {
     expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
   });
 });
+
+describe("fog shade", () => {
+  it("vanishes and reappears behind the hero, facing him; turning and parrying the backstab works", () => {
+    const w = setup("fog-shade", 60), log: SimEvent[] = [];
+    w.player.facing = 1;
+    force(w, "vanish");
+    let appearAt = -1;
+    for (let i = 1; i <= 80; i++) {
+      // after the reappearance: turn to face him, then parry as the knife comes
+      const turn = appearAt > 0 && i < appearAt + 6 ? A.left : 0;
+      const parry = appearAt > 0 && i >= appearAt + 14 && i <= appearAt + 18 ? A.parry : 0;
+      step(w, turn | parry);
+      log.push(...w.events);
+      if (appearAt < 0 && w.events.some((e) => e.t === "appear")) appearAt = i;
+    }
+    expect(appearAt).toBeGreaterThan(0);
+    expect(w.foes[0]!.x).toBeLessThan(w.player.x + 2);
+    expect(log.some((e) => e.t === "parry")).toBe(true);
+  });
+});
