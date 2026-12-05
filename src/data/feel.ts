@@ -14,5 +14,8 @@ export const FEEL = {
   coyoteFrames: 6,
   jumpBufferFrames: 7,
   actionBufferFrames: 7,
+  climbSpeed: 1.3, // px per frame up or down the ratlines (a little over half the run speed)
+  climbGrab: 8, // px from the shroud line at which "up" takes hold of it
+  climbStepPx: 10, // a creak of the ratlines every this many px climbed
 } as const;
 

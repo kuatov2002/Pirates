@@ -27,7 +27,7 @@ export interface Settings { shake: number; flash: number }
 
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
-const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip", "fall", "jump"]);
+const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip", "fall", "jump", "climb"]);
 
 export class Presenter {
   readonly vfx = new Vfx();
@@ -164,6 +164,7 @@ export class Presenter {
         case "throw": this.snd("throw", e.x); break;
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
+        case "climbStep": this.snd("climbStep", e.x, 0.7); break;
         case "yardCut": this.snd("yardCut", e.x); this.vfx.dust(e.x, e.y, 0, 4); this.vfx.splinters(e.x, e.y); this.shake(0.15); break;
         case "yardLand": this.snd("yardLand", e.x); for (let x = e.x0; x <= e.x1; x += 22) this.vfx.dust(x, e.y, x < e.x ? -1 : 1, 10); this.vfx.splinters(e.x0 + 6, e.y); this.vfx.splinters(e.x1 - 6, e.y); this.shake(0.8, 0); break;
         case "cargoLand": this.snd("cargoLand", e.x); this.vfx.dust(e.x - 12, e.y, -1, 10); this.vfx.dust(e.x + 12, e.y, 1, 10); this.vfx.splinters(e.x, e.y); this.shake(0.55); break;
@@ -210,6 +211,7 @@ export class Presenter {
     switch (p.state) {
       case "attack": case "finisher": return [p.attack, p.stateT];
       case "recoil": return ["blockhit", p.stateT];
+      case "climb": return ["climb", Math.floor(p.climbDist * 1.4)]; // hand over hand with the distance climbed, still when he stops
       case "dead": return ["death", p.stateT];
       case "move": {
         const landed = this.landedAt.get(p.id) ?? -99;

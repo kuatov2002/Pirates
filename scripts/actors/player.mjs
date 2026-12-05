@@ -70,6 +70,9 @@ const RELOAD_B = { ...RELOAD_A, crouch: 4, bx: 10, by: -28, sb: -1.5, lean: 1 };
 
 const HOOK_BACK = { ...GUARD, crouch: 4, lean: -2, bx: -10, by: -31, ffx: 9, fbx: -8 };
 const HOOK_THROW = { ...GUARD, crouch: 3, lean: 4, bx: 18, by: -36, ffx: 10, fbx: -9 };
+// on the ratlines, facing the mast: hand over hand, the cutlass hand hooked over a ratline with the blade laid back
+const CLIMB_A = { ...GUARD, crouch: 3, lean: 2, fx: 10, fy: -29, sa: 2.3, bx: 8, by: -41, ffx: 6, ffy: -9, fbx: -2, fby: 0 };
+const CLIMB_B = { ...GUARD, crouch: 3, lean: 2, fx: 9, fy: -38, sa: 2.1, bx: 8, by: -32, ffx: 3, ffy: 0, fbx: 2, fby: -9 };
 const HOOK_ZIP = { ...GUARD, y: -2, crouch: 0, lean: 2, bx: 9, by: -44, fx: 13, fy: -27, sa: -0.6, ffx: 6, ffy: -11, fbx: -4, fby: -7 };
 
 const FIN_WIND = { ...GUARD, crouch: 5, lean: -4, fx: -4, fy: -26, sa: 0.05, bx: 12, by: -26, armsFront: true, ffx: 9, fbx: -9 };
@@ -97,5 +100,6 @@ export const anims = {
   reload: Array.from({ length: 6 }, (_, i) => [PISTOL.reloadFrames / 6, i % 2 ? RELOAD_B : RELOAD_A]),
   hook: [[3, HOOK_BACK], [HOOK.startup - 3, HOOK_THROW], [HOOK.recovery, { ...HOOK_THROW, lean: 2, by: -32 }]],
   zip: [[6, HOOK_ZIP]],
+  climb: [[7, CLIMB_A], [7, CLIMB_B]],
   finisher: [[PA.finisher.startup, FIN_WIND], [PA.finisher.active + 12, FIN_STAB], [PA.finisher.recovery - 12, FIN_PULL]],
 };

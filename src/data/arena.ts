@@ -21,6 +21,7 @@ export interface Level {
   cargo: readonly { x: number; y: number; yardY: number }[]; // a crate slung under a yard at yardY, hanging at y
   cannon: { x: number; y?: number; facing: number } | null;
   yards?: readonly YardDef[];
+  shrouds?: readonly { x0: number; y0: number; x1: number; y1: number }[]; // climbable ratlines: (x0, y0) on the deck, (x1, y1) at the yard
   playerStart: number;
   foeStart: number;
   rails?: { left: "low" | "high"; right: "low" | "high" }; // a low rail lets a thrown fighter go over the side; a high one stops him (default low)
@@ -52,6 +53,8 @@ export const DECK_ARENA: Level = {
   cannon: { x: 420, facing: -1 }, // a deck gun on the main deck, run out to port
   // the yard hangs on a halyard belayed at the waist bulwark, well clear of what the yard falls on
   yards: [{ x0: 198, x1: 282, y: 132, mastX: 240, mastTop: 60, pinX: 128, pinY: 204 }],
+  // the ratlines either side of the mast, followed by the feet from the deck to where they cross the yard
+  shrouds: [{ x0: 154, y0: 222, x1: 201, y1: 132 }, { x0: 326, y0: 222, x1: 279, y1: 132 }],
   playerStart: 150,
   foeStart: 330,
 };

@@ -100,7 +100,10 @@ export function stepYards(w: World): void {
       // its platform and the hook rings on it go with it; whoever stood on it falls too, and so do its slung crates
       const L = w.level as { platforms: Level["platforms"]; anchors: Level["anchors"] };
       L.platforms = L.platforms.filter((q) => !(q.y === yd.y0 && q.x0 >= yd.x0 - 1 && q.x1 <= yd.x1 + 1));
+      // a hook bitten into a ring keeps its ring by identity: one on this yard comes down with it and lets go
+      const h = w.player.hook, held = h && h.anchorIx >= 0 ? L.anchors[h.anchorIx] : undefined;
       L.anchors = L.anchors.filter((a) => !(a.x >= yd.x0 - 6 && a.x <= yd.x1 + 6 && Math.abs(a.y - yd.y0) < 8));
+      if (h && held) { h.anchorIx = L.anchors.indexOf(held); if (h.anchorIx < 0) h.retract = true; }
       for (const c of w.cargo) if (c.yardY === yd.y0 && c.x >= yd.x0 && c.x <= yd.x1 && (c.state === "hanging" || c.state === "cut")) c.state = "falling";
       for (const f of [w.player, ...w.foes]) if (f.onGround && Math.abs(f.y - yd.y0) < 0.5 && f.x >= yd.x0 && f.x <= yd.x1) f.onGround = false;
     }

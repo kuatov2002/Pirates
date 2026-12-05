@@ -21,6 +21,7 @@ export function createPlayer(x: number, y: number): Player {
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
     combo: 0, comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
+    shroud: -1, climbT: 0, climbDist: 0,
   };
 }
 
@@ -195,6 +196,50 @@ function workGun(w: World, p: Player): void {
   g.reload = GUN.reload;
 }
 
+/** Take hold of the ratlines: "up" beside them from the deck or in the air, "down" at their top from the yard. */
+function grabShroud(w: World, p: Player, fromTop: boolean): boolean {
+  const list = w.level.shrouds ?? [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i]!, t = (s.y0 - p.y) / (s.y0 - s.y1);
+    if (fromTop ? !(Math.abs(p.y - s.y1) < 1 && Math.abs(p.x - s.x1) < FEEL.climbGrab + 4) : !(t >= -0.02 && t <= 0.96 && Math.abs(p.x - (s.x0 + (s.x1 - s.x0) * Math.max(0, t))) < FEEL.climbGrab)) continue;
+    setState(p, "climb");
+    p.shroud = i; p.climbT = fromTop ? 0.97 : Math.max(0, t); p.climbDist = 0; p.vx = 0; p.vy = 0; p.hook = null;
+    w.events.push({ t: "climbStep", x: p.x, y: p.y });
+    return true;
+  }
+  return false;
+}
+
+/** On the ratlines: up and down along them, off at the yard or the deck, or jump clear. */
+function climb(w: World, p: Player, held: number, pressed: number): void {
+  const s = w.level.shrouds?.[p.shroud];
+  const leave = () => { p.shroud = -1; setState(p, "move"); };
+  if (!s) { leave(); return; }
+  p.vx = 0; p.vy = 0; p.dropThrough = 4;
+  const side = Math.sign(s.x1 - s.x0) || 1;
+  p.facing = side as 1 | -1;
+  if (pressed & A.jump) {
+    const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0) || -side;
+    leave(); p.vy = -FEEL.jumpVelocity * 0.8; p.vx = dir * 1.8; p.facing = dir as 1 | -1; p.jumpHeld = true; p.jumpBuffer = 0; p.onGround = false; p.dropThrough = 8;
+    w.events.push({ t: "jump", x: p.x, y: p.y });
+    return;
+  }
+  const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), dir = (held & A.up ? 1 : 0) - (held & A.down ? 1 : 0);
+  p.climbT += (dir * FEEL.climbSpeed) / len;
+  const before = Math.floor(p.climbDist / FEEL.climbStepPx);
+  p.climbDist += Math.abs(dir) * FEEL.climbSpeed;
+  if (Math.floor(p.climbDist / FEEL.climbStepPx) > before) w.events.push({ t: "climbStep", x: p.x, y: p.y });
+  if (p.climbT >= 1) {
+    // over onto the yard, a step in from the end of the ratlines; a yard that has come down leaves nothing to step onto
+    const top = w.level.platforms.find((q) => Math.abs(q.y - s.y1) < 1 && s.x1 >= q.x0 - 2 && s.x1 <= q.x1 + 2);
+    if (top) { leave(); p.x = Math.max(top.x0 + 3, Math.min(top.x1 - 3, s.x1 + side * 4)); p.y = s.y1; p.onGround = true; p.dropThrough = 0; return; }
+    p.climbT = 1;
+  }
+  if (p.climbT <= 0) { leave(); p.x = s.x0; p.y = s.y0; p.dropThrough = 0; return; }
+  p.x = s.x0 + (s.x1 - s.x0) * p.climbT;
+  p.y = s.y0 + (s.y1 - s.y0) * p.climbT;
+}
+
 /** A committed attack never carries the player off a raised deck: only walking off a ledge drops you. */
 function keepOnLedge(w: World, p: Player): void {
   const pl = w.level.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
@@ -253,8 +298,13 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   switch (p.state) {
     case "move":
       if (pressed & A.up && p.onGround) workGun(w, p);
+      if ((held & A.up && grabShroud(w, p, false)) || (pressed & A.down && p.onGround && grabShroud(w, p, true))) { suspended = true; break; }
       moveControl(w, p, held, pressed);
       footsteps(w, p);
+      break;
+    case "climb":
+      suspended = true;
+      climb(w, p, held, pressed);
       break;
     case "attack":
     case "finisher": {

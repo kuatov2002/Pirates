@@ -1,6 +1,6 @@
 // Pathability with the hero's real movement: surfaces are found from the level geometry, and the ways between them
 // are found by simulating the same physics the sim uses (run, full and short jumps, walking off edges, dropping
-// through one-way decks, the hook to an anchor). A level passes when every enemy slot can be reached from the start.
+// through one-way decks, the hook to an anchor, the ratlines). A level passes when every enemy slot can be reached from the start.
 import { FEEL } from "../data/feel.ts";
 import { HOOK } from "../data/combat.ts";
 import type { Level } from "../data/arena.ts";
@@ -79,6 +79,11 @@ export function reachable(L: Level, x: number, y: number): { S: Surface[]; seen:
       if (L.platforms.some((p) => Math.abs(p.y - s.y) < 0.01 && px >= p.x0 && px <= p.x1)) land(simulate(L, px, s.y, 0, 0, true));
       // the hook: an anchor within reach lifts the hero onto the deck or yard it hangs from
       for (const a of L.anchors) if (Math.hypot(a.x - px, a.y - (s.y - 34)) <= HOOK.range) land({ x: a.x, y: surfaceBelowAnchor(S, a.x, a.y) });
+    }
+    // the ratlines: up from the deck to the yard they reach, and back down
+    for (const r of L.shrouds ?? []) {
+      if (surfaceAt(S, r.x0, r.y0) === s) land({ x: r.x1, y: r.y1 });
+      if (surfaceAt(S, r.x1, r.y1) === s) land({ x: r.x0, y: r.y0 });
     }
     // walking off either end
     land(simulate(L, s.x0, s.y, -1, 0, false));

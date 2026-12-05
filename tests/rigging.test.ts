@@ -103,4 +103,20 @@ describe("[Такелаж] yards come down", () => {
       }
     }
   });
+
+  it("a hook bitten into a ring on a falling yard lets go instead of pulling to another ring", () => {
+    const w = createWorld(1, "deckhand"), p = w.player;
+    w.foes[0]!.brain.passive = true; w.foes[0]!.x = 420;
+    run(w, 2);
+    p.x = 230; p.facing = -1;
+    step(w, A.hook | A.up);
+    let zipping = false;
+    for (let i = 0; i < 40 && !zipping; i++) { step(w, 0); zipping = p.state === "zip"; }
+    expect(zipping).toBe(true);
+    w.yards[0]!.state = "cut"; w.yards[0]!.t = YARD.warn - 1;
+    step(w, 0); // the yard drops at the end of this step
+    expect(p.hook === null || p.hook.anchorIx < 0).toBe(true); // not left pointing at whatever ring now has its index
+    step(w, 0);
+    expect(p.state).not.toBe("zip");
+  });
 });

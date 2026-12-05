@@ -128,7 +128,7 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
 
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR,
-    platforms, solids, anchors, barrels, cargo, yards, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
+    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)

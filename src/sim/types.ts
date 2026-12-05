@@ -4,7 +4,7 @@ export type Kind = "player" | "foe";
 
 export type PlayerState =
   | "move" | "attack" | "parry" | "block" | "blockhit" | "deflect" | "recoil" | "guardbreak"
-  | "hurt" | "dead" | "shoot" | "reload" | "hook" | "zip" | "finisher";
+  | "hurt" | "dead" | "shoot" | "reload" | "hook" | "zip" | "finisher" | "climb";
 
 export type FoeState =
   | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled" | "hop";
@@ -49,6 +49,9 @@ export interface PlayerExtra {
   jumpHeld: boolean;
   loaded: boolean;
   hook: Hook | null;
+  shroud: number; // the ratlines being climbed (index into level.shrouds), -1 when not climbing
+  climbT: number; // 0 at the deck, 1 at the yard
+  climbDist: number; // px climbed in this go, for the creak and the hand-over-hand frames
 }
 
 export interface Hook {
@@ -129,6 +132,7 @@ export type SimEvent =
   | { t: "overboard"; x: number; y: number; kind: Kind }
   | { t: "seaSplash"; x: number; y: number; kind: Kind }
   | { t: "cargoLand"; x: number; y: number }
+  | { t: "climbStep"; x: number; y: number }
   | { t: "yardCut"; x: number; y: number; x0: number; x1: number }
   | { t: "yardLand"; x: number; y: number; x0: number; x1: number }
   | { t: "splash"; x: number; y: number }

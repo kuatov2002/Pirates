@@ -35,6 +35,8 @@ export const SFX = {
   fizzle: [0.5, 0.1, 900, 0, 0.3, 0.4, 4, 0.5, -10, 0, 0, 0, 0, 16, 0, 0, 0, 0.3, 0.2],
   ropeCut: [0.6, 0.05, 220, 0, 0.02, 0.15, 2, 1.8, 20, 0, 0, 0, 0, 3, 0, 0, 0, 0.5, 0.03],
   // the halyard parts with a crack and the yard groans on its lifts (a slow falling creak with tremolo)
+  // a hand on the ratlines: a short tarred-rope creak, soft so a climb is heard but never tiresome
+  climbStep: [0.22, 0.2, 190, 0.01, 0.02, 0.07, 2, 1.2, 4, 0, 0, 0, 0, 1.5, 0, 0, 0, 0.5, 0.03, 0.3],
   yardCut: [0.8, 0.05, 260, 0, 0.03, 0.45, 2, 1.6, -3, 0, 0, 0, 0, 2.5, 0, 0, 0, 0.5, 0.25, 0.4],
   // a spar and its sail across the deck: deeper and longer than a crate, with a splintering tail
   yardLand: [1.9, 0.1, 48, 0, 0.12, 0.75, 4, 2.8, -1.5, 0, 0, 0, 0, 11, 0, 0.35, 0.06, 0.45, 0.14],
@@ -59,5 +61,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
 };
