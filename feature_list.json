@@ -78,7 +78,7 @@
       "agent file exists with restricted tools",
       "critic invoked at G1 gate produces docs/reviews/G1/critic.md"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g0.docs",
