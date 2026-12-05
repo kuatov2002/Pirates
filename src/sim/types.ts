@@ -152,6 +152,9 @@ export interface Boss {
   crew: number[];
   admiral: number;
   blowAt: number; // tick the dropped linstock sets the powder off (-1: not yet)
+  posts: number[]; // the mortar crew's places beside it
+  coverT: number; // frames the hero has stayed below decks, out of the shells' reach (counting down again in the open)
+  crewDown: boolean; // the mortarmen have left the mortar to come for him
 }
 
 export type SimEvent =
@@ -259,6 +262,7 @@ export interface World {
   phaseT: number;
   slowmo: number; // frames of slow motion left
   slowmoDelay: number; // slow motion starts when this reaches 0 (after the finisher freeze)
+  scrapeT: number; // tick of the last crush scrape heard (one voice at a time: a pile of stumbles is not a buzz)
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session

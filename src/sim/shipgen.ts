@@ -184,11 +184,14 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   const bears = (c: { x: number; facing: number }) => Math.sign(start.x - c.x) === c.facing && Math.abs(start.x - c.x) >= GUN.muzzleClear && Math.abs(start.x - c.x) <= GUN.shotReach - 10;
   // a warship with none carries a bow chaser on her waist, laid forward along the deck at the boarders, somewhere
   // along the waist (a cannon run out the other way was never within shot of the boarding spot: no ship had one)
-  const spots = typeId === "warship" ? [...Array(23).keys()].map((k) => start.x + GUN.muzzleClear + 30 + k * 4).filter((x) => standable(x, DECK_Y) && !L.hatches.some((h) => x > h.x0 - 12 && x < h.x1 + 12)) : [];
+  // (the gun and its crew's place behind it both on whole planks, clear of hatches and holes: a place past the deck's
+  // end left its gunner standing short of it at the lip, and the gun silent)
+  const clearDeck = (x: number) => standable(x, DECK_Y) && ![...L.hatches, ...L.holes].some((h) => x > h.x0 - 12 && x < h.x1 + 12);
+  const spots = typeId === "warship" ? [...Array(23).keys()].map((k) => start.x + GUN.muzzleClear + 30 + k * 4).filter((x) => clearDeck(x) && clearDeck(x + 16)) : [];
   const chaser = spots.length ? { x: spots[int(r, 0, spots.length - 1)]!, y: DECK_Y, facing: -1 } : undefined;
   const gun = L.cannons.find(bears) ?? chaser ?? L.cannons.find((c) => Math.abs(c.x - start.x) >= GUN_CLEAR);
-  // no powder in front of the muzzle: the first shot blew it under the crew's own feet
-  const clearOfMuzzle = (b: { x: number; y: number }) => !gun || Math.abs(b.y - gun.y) > 1 || (b.x - gun.x) * gun.facing < 0 || (b.x - gun.x) * gun.facing > 48;
+  // no powder in front of the muzzle (22 px out from the gun's centre): the first shot blew it under the crew's feet
+  const clearOfMuzzle = (b: { x: number; y: number }) => !gun || Math.abs(b.y - gun.y) > 1 || (b.x - gun.x) * gun.facing < 0 || (b.x - gun.x) * gun.facing > 22 + 48;
 
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,

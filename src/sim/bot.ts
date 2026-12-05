@@ -6,6 +6,7 @@ import { impactTick } from "./foe.ts";
 import { makeRng, next, int, type Rng } from "./rng.ts";
 import type { World } from "./types.ts";
 import { nextInChain, techniqueDef } from "../data/chain.ts";
+import { navGraph, surfaceOf, firstMove, takeoff, hopAim, type NavEdge } from "./nav.ts";
 
 export type Policy = "newbie" | "skilled" | "expert";
 
@@ -18,7 +19,11 @@ const PROFILES: Record<Policy, Profile> = {
   expert: { reaction: [6, 10], parryLead: [1, 12], jumpLead: [10, 14], aggression: 0.45, usePistol: 0.6, jumpThrust: 0.9 },
 };
 
-export interface Bot { policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number; tune?: Partial<Profile> }
+export interface Bot {
+  policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number; tune?: Partial<Profile>;
+  tried?: { from: number; key: string; tick: number }; // the last move of a route he made, to see whether it got him off
+  barred?: Map<string, number>; // moves that brought him back where he started, set aside until the tick given
+}
 
 /** `tune` overrides parts of the policy's profile (for the metrics' alternative models). */
 export function createBot(policy: Policy, seed: number, tune?: Partial<Profile>): Bot {
@@ -98,6 +103,9 @@ function decide(b: Bot, w: World): number {
     return (out & ~(A.left | A.right)) | dir;
   }
   if (b.plan.length) return out;
+  // the foe up on another deck, down in a hold, on a yard: the first step of the way there, as a player finds it
+  const way = route(b, w, f);
+  if (way !== null) return out | way;
 
   if (b.policy === "newbie" && dist < 60 && --b.mashIn <= 0) {
     b.mashIn = int(b.rng, 4, 9);
@@ -122,4 +130,40 @@ function decide(b: Bot, w: World): number {
   else if ((f.state === "move" || f.state === "guard") && w.tick % (pr.readsChain ? 6 : 12) === 0 && next(b.rng) < pr.aggression) hold(b, 0, f.state === "guard" || next(b.rng) < 0.2 ? A.heavy : A.light, 1);
   if (dist > 90 && p.loaded && next(b.rng) < pr.usePistol * 0.02) hold(b, 0, A.shoot, 1);
   return out;
+}
+
+/** Getting about the ship to a foe on another surface: the first move of the shortest route there (the crew's own
+ * route graph): walk to its takeoff, then hop up, drop through, walk off or take the ratlines. null: same footing,
+ * or no way there (then he fences from where he is). */
+function route(b: Bot, w: World, f: World["foes"][number]): number | null {
+  const p = w.player, L = w.level;
+  if (p.state === "climb") return A.up; // on the ratlines: up to the yard
+  if (!p.onGround || p.state !== "move") return null;
+  const g = navGraph(L), here = surfaceOf(L, g, p.x, p.y, true), there = surfaceOf(L, g, f.x, f.y, f.onGround || f.state === "climb");
+  if (!here || !there || here.id === there.id) return null;
+  if (Math.abs(f.y - p.y) <= 16 && Math.abs(f.x - p.x) < 40) return null; // a step up or down: within a blade's reach
+  // a move that left him where he was (a man standing on the lip he hops for, say) is set aside a while: another way
+  const barred = (b.barred ??= new Map()), key = (e: NavEdge) => `${here.id}>${e.to}:${e.kind}:${e.fromLo}`;
+  if (b.tried && b.tried.from === here.id && w.tick - b.tried.tick < 120) {
+    // the only way up failed twice: back off along his own planks and let the man on the lip come down after him
+    if ((barred.get(b.tried.key) ?? 0) > w.tick) { b.tried = undefined; hold(b, 0, f.x > p.x ? A.left : A.right, 90); return f.x > p.x ? A.left : A.right; }
+    barred.set(b.tried.key, w.tick + 900);
+  }
+  b.tried = undefined;
+  const e = firstMove(g, here.id, there.id, p.x, (q) => (barred.get(key(q)) ?? 0) > w.tick) ?? firstMove(g, here.id, there.id, p.x);
+  if (!e) return null;
+  // (a hop off at the end of its takeoff nearest the planks it goes to: his jump hangs over a lip only a few frames,
+  // where the crew's hop floats across)
+  const to = g.S[e.to]!, near = e.kind === "hop" ? (to.x0 >= e.fromHi ? to.x0 : to.x1 <= e.fromLo ? to.x1 : p.x) : p.x, at = takeoff(e, near);
+  if (e.kind === "drop" && e.walkOff) return e.walkOff > 0 ? A.right : A.left; // over the edge at a walk
+  if (Math.abs(p.x - at) > 2) return at > p.x ? A.right : A.left;
+  b.tried = { from: here.id, key: key(e), tick: w.tick };
+  if (e.kind === "climb") { hold(b, 0, A.up, 12); return A.up; }
+  if (e.kind === "drop") { hold(b, 0, A.down | A.jump, 4); return A.down | A.jump; }
+  // a hop: jump held to its full height, steering for where the crew land
+  // (up beside a deck, through a hatch: no drift until the feet are over its lip, as the crew hop, or he hits its
+  // underside; the jump peaks about 48 px up at frame 18)
+  const aim = hopAim(at, to), dir = aim > p.x + 1 ? A.right : aim < p.x - 1 ? A.left : 0, rise = p.y - to.y;
+  hold(b, 0, A.jump, 18); hold(b, rise > 8 ? Math.min(16, Math.ceil(rise / 4)) : 2, dir, 28);
+  return A.jump;
 }

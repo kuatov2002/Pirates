@@ -65,7 +65,8 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   }
   const type = node.kind === "flagship" ? (fl.run.sea === 2 ? "warship" : fl.run.sea === 1 ? "cog" : "merchant") : node.ship ?? "merchant";
   const { level } = generateShip(node.seed % 100000, type);
-  const crew = shipCrew(node.seed, type, level.spawns?.length ?? 2).join(",") + (node.kind === "flagship" ? "*" : "");
+  const posts = level.spawns?.length ?? 2, men = node.kind === "flagship" ? posts : Math.min(posts, RUN.crewBase[fl.run.sea]! + Math.floor(node.col / RUN.crewEvery));
+  const crew = shipCrew(node.seed, type, posts).slice(0, men).join(",") + (node.kind === "flagship" ? "*" : "");
   const w = createWorld(node.seed, crew, level);
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;

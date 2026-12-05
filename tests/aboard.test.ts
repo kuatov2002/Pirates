@@ -287,4 +287,29 @@ describe("standoffs at the bow (G3 critic pass 7)", () => {
     expect(ships).toBeGreaterThan(60);
     expect(late).toBe(0);
   }, 240000);
+  it("a warship's gun has its crew's place on whole planks, and no gunner stands 20 s by a silent gun at an idle hero", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    let guns = 0, statues = 0;
+    for (let seed = 9000; seed < 9200; seed++) {
+      const { level } = generateShip(seed, "warship"), c = level.cannon, g = c && { ...c, y: c.y ?? level.floorY };
+      if (!g) continue;
+      guns++;
+      const place = g.x - g.facing * 16;
+      for (const x of [place - 6, place, place + 6]) expect(Math.abs(groundBelow(level, x, g.y - 1) - g.y)).toBeLessThan(0.5);
+      if (seed >= 9040) continue; // the long run on the first 40
+      const w = createWorld(seed, shipCrew(seed, "warship", level.spawns!.length).join(","), level), p = w.player, still = new Map<number, number>();
+      let silent = 0;
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        const hp = p.hp; step(w, 0); p.hp = Math.max(hp, p.hp);
+        silent = w.events.some((e) => e.t === "cannon") ? 0 : silent + 1;
+        for (const f of w.foes) {
+          const n = f.state === "move" && Math.abs(f.vx) < 0.05 && Math.abs(f.x - place) < 12 && Math.abs(f.y - g.y) < 2 ? (still.get(f.id) ?? 0) + 1 : 0;
+          still.set(f.id, n);
+          if (n >= 1200 && silent >= 1200) { statues++; still.set(f.id, -1e9); }
+        }
+      }
+    }
+    expect(guns).toBeGreaterThan(150);
+    expect(statues).toBe(0);
+  }, 240000);
 });

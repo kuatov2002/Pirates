@@ -67,3 +67,69 @@ Blocker: the deep push makes bodies, the hero included, snap and swap sides. A/B
 Major 1: the grenadier standoff (no throw inside his own blast): between 40 and 54 px he only picks the grenade, the clause refuses it, idealDist [50,110] keeps him still: 10 s+ stretches on 13/67 boardings, worst 40.5 s; whole crew frozen 5 s+ on 9/100 standing-hero boardings. Fix: idealDist [58,110] (he backs out of his own blast), the hanger inside 40 px; test: no grenadier still and not attacking 40-56 px from a standing hero for 2 s+.
 Major 2: new bow standoffs. (a) The chaser's crew place (232) sits on the queue's line to the hatch takeoff (202) (warship 5007: 1 attack in 60 s); queueStuck needs a waiter at 45+ but queueT cycles around 36. Fix: keep the chaser and its crew place out of takeoff queue spans, or use the peak queueT over the last second. (b) The bow platform (50-90 @ 136): idle hero never hurt in 60 s on 8/91 ships; the crew lines up 24-25 px apart, each with goingTo set and blocked by his neighbour; nobody hops. Fix: a foe blocked on the way to his takeoff by a man not going to the same takeoff swaps places or takes the next takeoff, or a melee foe swings up at a hero one hop above; test: idle hero on every bow platform of 100 ships hurt within 20 s.
 Minor: the "laid round" gun branch never fires (0/97); the chaser always lands at start+164 (165/200 warships): pick its x with the seeded RNG; a barrel 14 px before the muzzle on 43/191 warships is blown by the first shot (keep powder out of the gun's line, or make it read as the crew's mistake); state the definition next to every pile/pop number; bot frames per 100 boardings 113k -> 91k and dead air 9.2% -> 15.2% (watch); carry-overs (4/500 three-man crews, merchant 5013 yard, shade on no planks 33/512, two guards idle 45-51 s at 34 px, .claude/launch.json untracked).
+
+# G3 feel review, pass 8
+
+Verdict: PASS. Responsiveness 4, Readability 4, Weight 4 (carried), Parry 4 (carried), Cause-and-effect 4, Want-another-run 4.
+- The pass-7 blocker and both majors are closed. One new major (a gunner frozen as a statue on about 4% of warships); no new blocker.
+- Measured at a copy of 01103fb. My probes (p5g3, p6g3, p7g3) reproduce every line of the lead's p8g3/final.txt. tests/aboard.test.ts 13/13; check-ships 1000/1000 both ways.
+
+Scores:
+- Responsiveness 4. Separation no longer moves the hero.
+  - Standing hero: of 150 grounded 6 px+ jumps, 107 are overboard returns and 43 are hurt slides; none come from separation. At pass 7 the same probe found 1582 move-to-move snaps.
+  - Bot: 0.4 jumps a minute (was 13.1). The hero is moved at most PUSH_MAX a frame.
+- Readability 4.
+  - Hero inside a foe 0.55% (was 0.98%); only 1 such frame is within 40 px of a hull end (was 402).
+  - Flip-flop runs 0/0 (was 9/83). Foe pops bot 0.6/min, standing 0.3/min (was 13.7 and 64). Jitter 0/0 (was 5/130).
+  - The grenadier's hanger windup reads as a raised cleaver held 18 f or more before the strike.
+  - Held back from 5: piles of foes on foes on the hold stair (minor 1).
+- Weight 4, Parry 4: carried; 01103fb touches no player, attack or hit-feedback code.
+- Cause-and-effect 4. The grenadier backs out of his blast or draws his hanger (worst still stretch 1.1 s standing, was 40.5 s). A gunner gives way to a stuck queue. The bow platform is climbed. Minus: a silent, motionless gunner on 8/200 warships.
+- Want-another-run 4. No safe corner left; the stern castle gives cogs a second high ground the crew climbs.
+  - Idle hero hurt within 60 s on 120/120 ships (seeds 5000) and 118/120 (seeds 7000).
+  - Bow platform hurt on 91/91, median 3.2 s. Warship boarding spot hurt on 100/100 (5000) and 100/100 (6000).
+  - Skilled bot wins 16/100 aboard, median 23.1 s, 0 timeouts.
+
+Closed: pass 7 → now, same probes, same seeds.
+
+| Measure | Pass 7 | Now |
+|---|---|---|
+| Hero 6 px+ jumps, bot | 13.1/min | 0.4/min |
+| Hero 6 px+ jumps, standing | 17.6/min | 1.5/min, none from separation |
+| Flip-flop runs, bot / standing | 9 / 83 | 0 / 0 |
+| Foe pops, bot / standing | 13.7 / 64 per min | 0.6 / 0.3 per min |
+| In-control foes pushed off an edge, bot / standing | 32 / 6 | 2 / 1 |
+| Hero inside a foe | 0.98% | 0.55% |
+| Crush jumps of 11 px+, bot | 38 | 0 |
+
+- Major 1 (grenadier): 2 s+ stretches 15 → 0, 10 s+ 13 → 0. Whole crew frozen 5 s+ 9 → 4, all false positives (three broken men in stagger, one grenadier mid-attack).
+- Major 2: (a) warship boarding spot never hurt 0/100 and 0/100; (b) bow platform never hurt 0/91 (was 8/91).
+- Minors: the dead gun branch is removed; the chaser has seven seeded spots; a barrel in front of the gun on 2/200 (was 43/191); definitions sit next to D071's numbers; the G5 entry bar is in PROGRESS.
+- Regressions checked:
+  - hop loops 0/120 (seeds 5000) and 2/120 (7000);
+  - falls after landing 1 and 0;
+  - crew idling: standing 0.98 starts a second, worst 5.1 s; defending worst 4.3 s (was 2.9), a small drift to watch;
+  - refuges: 1 yard (merchant 5013, carried over);
+  - no fresh hurt held 60 f+ in 300 boardings;
+  - cogs after the stern mirror: 1000/1000 pathable, the stern castle meets the stern hull with no gutter.
+
+Major: a gunner stands as a statue 7 px short of his place, and the gun never fires.
+- Evidence: with the chaser at x146, the gunner's place is x162, past the deck's end (solid 40-160@200, stair hole 160-202). The lip rule stops him at 155.1, which is 6.9 px off; atGun needs < 6.
+- Count: 8/200 warships (all with the gun at x146). loops2 "stalled 20 s+": 0+0 → 1+3, all chainshot-gunners at (155,200). gunq stuck 3 s+: 1 → 4.
+- Cause: the chaser spots check standable at the gun, not at the gunner's place, and exclude hatches but not holes.
+- Fix: filter the spots by standable(x - facing*16) and keep them off holes, or put the place on the deck side. Test over 200 warships: the place is standable, and with an idle hero no man stands still 20 s within 12 px of it while the gun is silent.
+
+Minors:
+1. Foe-on-foe stacks after a crush stumble: 1.01% → 1.73% of bot frames (1034 of 1532 frames within 15 f of a stumble). Fix: skip only the stumbling man's shove; his free partner still gives way at PUSH_MAX. Bar ≤ 1.0%.
+2. Crush scrapes up in bot play, 5.7 → 8.4/min; worst second 4 → 8. Fix: a global scrape voice limit, one per 8-10 f.
+3. Hop-backs onto a crowded bow: ghost 7003 and 7012, a deckhand pushed off the bow step hops back 4-5 times in 60 s. Watch it.
+4. The barrel rule measures from the gun's centre, not the muzzle (gun.x + facing*22): warships 9131 and 9161 still have a barrel 28 px in front of the muzzle.
+5. The gun fires less at a hero waiting at the boarding spot (947 → 589 shots standing, likely the 600 f yield); bot play is up (18 → 21). Watch it.
+6. D071's numbers: exclude overboard returns from "hero jumps, standing"; the test comment says inside 0.27% and the table 0.55%: name which definition each uses.
+7. Newbie aboard 4/100 → 0/100 (skilled 15 → 16): falls under the G5 entry bar.
+8. Carried over:
+   - 4/500 three-man crews;
+   - merchant 5013 yard;
+   - two merchant-guards idle 45-51 s at 34 px;
+   - shade on no planks 8/481;
+   - .claude/launch.json and scripts/run-bot.ts untracked.

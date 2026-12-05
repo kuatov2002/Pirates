@@ -89,6 +89,7 @@ export const BOSS = {
   linstock: 40, // frames from the last mortarman falling to the powder going up
   drawBeat: 50, // frames the admiral takes to come on guard when he draws
   crew: 3, // her deck crew besides the mortarmen and the admiral
+  coverLeave: 240, // frames the hero may keep below decks, out of the shells' reach, before the mortarmen come for him
 };
 
 export const CHEST = {

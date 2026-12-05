@@ -12,6 +12,7 @@
     "smoke": "node scripts/smoke.mjs",
     "verify": "node scripts/verify.mjs",
     "bots": "node --experimental-strip-types scripts/bots.ts",
+    "run-bot": "node --experimental-strip-types scripts/run-bot.ts",
     "capture": "node scripts/capture.mjs"
   },
   "devDependencies": {

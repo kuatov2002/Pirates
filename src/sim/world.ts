@@ -50,7 +50,7 @@ function createWorldShell(seed: number, foeType: string, base: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
-    bullets: [], barrels: createBarrels(level), chests: createChests(level), coins: [], purse: 0, lastFoeAttack: 0, gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
+    bullets: [], barrels: createBarrels(level), chests: createChests(level), coins: [], purse: 0, lastFoeAttack: 0, gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, scrapeT: -1e9, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
   };
 }
 
@@ -200,13 +200,14 @@ function separate(w: World): void {
     // a hop lands where it was aimed: the one in the air is not pushed, the one on the planks gives way for both
     const ha = a.state === "hop", hb = b.state === "hop";
     if (ha && hb) continue;
-    // a man stumbling off a crush is on his way over: the pair parts by his stumble, not by a shove on top of it (the
-    // two added up to a 7 px pop)
-    if (w.tick - a.brain.crushedT < CRUSH_HOLD / 2 || w.tick - b.brain.crushedT < CRUSH_HOLD / 2) continue;
+    // a man stumbling off a crush is on his way over: shoved no more than 2 px on top of his stumble (the two added up
+    // to a 7 px pop), while the pair still part (left alone, the two stood stacked)
+    const sa = w.tick - a.brain.crushedT < CRUSH_HOLD / 2, sb = w.tick - b.brain.crushedT < CRUSH_HOLD / 2;
+    const pa = sa ? Math.min(push, PUSH_MAX) : push, pb = sb ? Math.min(push, PUSH_MAX) : push;
     // one that cannot give way (a wall, an edge at his heels) holds, and the other gives way for both
     const both = Math.min(2 * push, 5);
-    const movedA = !ha && shove(w, a, -s * (hb ? both : push)), movedB = !hb && shove(w, b, s * (ha ? both : push));
-    if (!ha && !hb && movedA !== movedB) { if (movedA) shove(w, a, -s * (both - push)); else shove(w, b, s * (both - push)); }
+    const movedA = !ha && shove(w, a, -s * (hb ? (sa ? pa : both) : pa)), movedB = !hb && shove(w, b, s * (ha ? (sb ? pb : both) : pb));
+    if (!ha && !hb && movedA !== movedB) { if (movedA && !sa) shove(w, a, -s * (both - pa)); else if (movedB && !sb) shove(w, b, s * (both - pb)); }
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
@@ -242,7 +243,7 @@ function separate(w: World): void {
       if (!dropBeside(w, m, out)) continue;
       if (m.state !== "stagger") setState(m, "hurt", 14);
       m.vx = out * 2.2; (m as Foe).brain.crushedT = w.tick;
-      w.events.push({ t: "scrape", x: m.x, y: m.y });
+      if (w.tick - w.scrapeT >= 8) { w.events.push({ t: "scrape", x: m.x, y: m.y }); w.scrapeT = w.tick; }
       break;
     }
   }

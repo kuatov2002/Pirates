@@ -25,7 +25,7 @@ export function rigFlagship(w: World): void {
   const fits = (x: number) => { const fy = top(x); return fy <= y && !L.solids.some((s) => s.x0 + 2 < x + 8 && s.x1 - 2 > x - 8 && s.y0 < fy - 0.5 && s.y1 > fy - 43); };
   admiral.x = [...Array(40).keys()].map((k) => L.right - 14 - k * 4).find((x) => x >= mx + 30 && fits(x)) ?? mx + 30; admiral.y = top(admiral.x); admiral.onGround = true; admiral.facing = -1; // clear of the powder's blast
   admiral.brain.passive = true;
-  w.boss = { phase: 1, mortar: { x: mx, y, facing: -1 }, powder: { x: mx - 20, y }, shells: [], nextShell: w.tick + BOSS.firstShell, crew: crew.map((f) => f.id), admiral: admiral.id, blowAt: -1 };
+  w.boss = { phase: 1, mortar: { x: mx, y, facing: -1 }, powder: { x: mx - 20, y }, shells: [], nextShell: w.tick + BOSS.firstShell, crew: crew.map((f) => f.id), admiral: admiral.id, blowAt: -1, posts: crew.map((f) => f.x), coverT: 0, crewDown: false };
 }
 
 export function stepBoss(w: World): void {
@@ -39,6 +39,14 @@ export function stepBoss(w: World): void {
   }
   b.shells = b.shells.filter((s) => s.t < s.flight);
   if (b.phase === 1) {
+    // a hero who keeps below decks is out of the shells' reach: after a while the mortarmen leave the mortar and come
+    // down for him, and go back to it once he has been out on the open deck as long (below decks was no refuge from
+    // her crew; ducking in and out of a hatch does not send them to and fro)
+    const covered = p.state !== "dead" && groundBelow(w.level, p.x, -60) < p.y - 4;
+    b.coverT = covered ? Math.min(BOSS.coverLeave + 1, b.coverT + 1) : Math.max(0, b.coverT - 1);
+    if (b.coverT > BOSS.coverLeave) b.crewDown = true;
+    else if (b.coverT === 0) b.crewDown = false;
+    b.crew.forEach((id, i) => { const f = w.foes.find((o) => o.id === id); if (f) f.brain.holdX = b.crewDown ? -1 : b.posts[i]!; });
     const served = w.foes.some((f) => b.crew.includes(f.id) && f.state !== "dead" && Math.abs(f.x - b.mortar.x) < BOSS.serveDist && Math.abs(f.y - b.mortar.y) < 4 && f.state !== "hurt" && f.state !== "stagger");
     if (served && w.tick >= b.nextShell && p.state !== "dead" && w.phase === "fight") {
       // laid on where the hero stands now: a step or two off it and it misses; it comes down out of the sky, so it

@@ -19,4 +19,8 @@ export const RUN = {
   gold: 2, // coins in the purse at the start of a run
   lootGold: [2, 4] as const, // a boarded ship's strongbox (the flagship's holds twice as much)
   windShift: [-2, 2] as const, // the wind veers this many compass points (of 8) after each node
+  // a ship's crew grows along the voyage: men aboard = crewBase[sea] + one for every crewEvery columns sailed in that
+  // sea, never more than her posts (a full crew of four on the very first ship ended 29 voyages of 30 there)
+  crewBase: [2, 3, 4] as const,
+  crewEvery: 2,
 };
