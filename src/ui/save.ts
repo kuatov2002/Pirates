@@ -9,16 +9,16 @@ import { openPort } from "./port.ts";
 export const SAVE_KEY = "salt-steel.voyage";
 export const SAVE_VERSION = 1;
 
-interface SaveV1 { v: 1; run: Run; build: World["build"]; mods: World["mods"] }
+interface SaveV1 { v: 1; run: Run; build: World["build"]; mods: World["mods"]; reward?: RunFlow["reward"] }
 type KeyValue = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** What changes when the voyage moves on (a leg, a node, a purchase, a wound); unchanged, nothing is written. */
-export const voyageKey = (fl: RunFlow) => JSON.stringify([fl.run.sea, fl.run.at, fl.run.state, fl.run.gold, fl.run.provisions, fl.run.hp, fl.run.wind, fl.build, fl.mods, !!fl.world, !!fl.port]);
+export const voyageKey = (fl: RunFlow) => JSON.stringify([fl.run.sea, fl.run.at, fl.run.state, fl.run.gold, fl.run.provisions, fl.run.hp, fl.run.wind, fl.build, fl.mods, fl.reward, !!fl.world, !!fl.port]);
 
 /** Keep the voyage, or forget it once it has ended (a death or the last flagship taken). */
 export function saveVoyage(store: KeyValue, fl: RunFlow): void {
   if (fl.run.state === "dead" || fl.run.state === "won") { store.removeItem(SAVE_KEY); return; }
-  const data: SaveV1 = { v: SAVE_VERSION, run: fl.run, build: fl.build, mods: fl.mods };
+  const data: SaveV1 = { v: SAVE_VERSION, run: fl.run, build: fl.build, mods: fl.mods, reward: fl.reward };
   store.setItem(SAVE_KEY, JSON.stringify(data));
 }
 
@@ -35,7 +35,7 @@ export function loadVoyage(store: KeyValue): RunFlow | null {
     return null;
   }
   const fl = startRun(data.run.seed);
-  fl.run = data.run; fl.build = data.build!; fl.mods = data.mods;
+  fl.run = data.run; fl.build = data.build!; fl.mods = data.mods; fl.reward = data.reward ?? null; // a strongroom left unchosen is still open
   if (fl.run.state === "node") {
     const node = fl.run.seas[fl.run.sea]!.nodes[fl.run.at]!;
     if (node.kind === "port") fl.port = openPort(fl);

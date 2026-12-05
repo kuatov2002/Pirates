@@ -10,6 +10,7 @@ import { startRun, stepFlow, type RunFlow } from "./ui/runflow.ts";
 import { drawChart } from "./render/chart.ts";
 import { drawPort } from "./render/port.ts";
 import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
+import { drawReward } from "./render/reward.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -71,6 +72,7 @@ export function simStep(g: Game, held: number): void {
 
 export function render(g: Game, alpha: number): void {
   if (g.flow?.port) { drawPort(ctx, g.flow, g.flow.port, g.presenter.ticks()); return; }
+  if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
   if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
   if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos });

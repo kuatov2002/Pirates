@@ -18,7 +18,7 @@ export const PORT = {
   restock: 1, // a coin for the bell
   stores: 3, // barrels a coin buys
 };
-const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long"];
+export const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long"];
 
 function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
   const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k));
@@ -47,7 +47,7 @@ export function usable(fl: RunFlow, w: Ware): boolean {
   return true;
 }
 
-function apply(fl: RunFlow, w: Ware): void {
+export function apply(fl: RunFlow, w: Ware): void {
   const chain = fl.build.chain;
   if (w.kind === "tech" || w.kind === "chainMod") chain[chain.indexOf(null)] = w.id as Slot;
   if (w.kind === "slot") chain.push(null);

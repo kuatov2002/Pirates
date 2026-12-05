@@ -5,6 +5,7 @@ import { A } from "../sim/actions.ts";
 import { createWorld, beginBoarding, type World } from "../sim/world.ts";
 import { generateShip, shipCrew } from "../sim/shipgen.ts";
 import { startStorm } from "../sim/storm.ts";
+import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN } from "../data/seas.ts";
 import { CHAIN } from "../data/chain.ts";
@@ -23,6 +24,7 @@ export interface RunFlow {
   hungerT: number; // a leg just paid in health: the hearts flash
   port: Port | null; // on the quay
   goldGained: number;
+  reward: Reward | null; // a flagship taken: one of three things from her strongroom to choose before the next chart
 }
 export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink";
 export const NEW_STORES_FRAMES = 70;
@@ -31,7 +33,7 @@ export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where t
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
 
 export function startRun(seed: number): RunFlow {
-  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0 };
+  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
 }
 
 /** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */
@@ -60,6 +62,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
     if (pressed & (A.light | A.jump)) { Object.assign(fl, startRun(run.seed + 1)); return "restart"; }
     return null;
   }
+  if (fl.reward) return stepReward(fl, fl.reward, pressed);
   if (fl.port) {
     const s = stepPort(fl, fl.port, pressed);
     if (s === "leave") { fl.port = null; leaveNode(run); fl.cursor = 0; return "sail"; }
@@ -77,6 +80,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });
+      if (node.kind === "flagship" && run.state === "chart") fl.reward = openReward(fl);
       fl.cursor = 0; fl.gained = loot; fl.goldGained = coins; fl.gainedT = NEW_STORES_FRAMES;
       return "loot";
     }

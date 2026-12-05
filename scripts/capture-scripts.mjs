@@ -64,6 +64,8 @@ export const CAPTURES = {
   // g5.save: a leg sailed, the boarding under way, then the session "ends" and the kept voyage is taken up again:
   // back aboard the same ship at the choice of a way aboard, the leg already paid
   "save": { scenario: "run:3", frames: 420, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3], [300, "bot", null], [300, "resume"]] },
+  // g5.reward-pick: the strongroom over the chart, the three looked over, one taken
+  "reward": { scenario: "reward:2", frames: 120, steps: [[20, "press", ["right"], 1], [40, "press", ["right"], 1], [60, "press", ["left"], 1], [80, "press", ["light"], 1]] },
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },

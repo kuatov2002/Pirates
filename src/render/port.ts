@@ -18,7 +18,7 @@ const SURGEON = ["...#...", "..#s#..", ".##s##.", "#sssss#", ".##s##.", "..#s#..
 const NEEDLE = [".......#.", "......#s#", ".....#s#.", "....#s#..", "...#s#...", "..#r#....", ".#rrr#...", "#rrrrr#..", ".#####..."];
 const SLOT = ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"];
 
-function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: number) {
+export function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: number) {
   if (w.kind === "tech" || w.kind === "chainMod") pixels(ctx, ICONS[w.id], COLORS, x, y);
   else if (w.kind === "talisman") pixels(ctx, TALISMAN_ICONS[w.id] ?? [], ICON_COLORS, x + 1, y + 1);
   else if (w.kind === "stores") pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, x + 2, y + 1);
@@ -33,7 +33,7 @@ function coin(ctx: CanvasRenderingContext2D, x: number, y: number, lit: boolean)
   if (lit) { ctx.fillStyle = C.gold3; ctx.fillRect(x, y, 1, 1); }
 }
 
-function corners(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, tick: number) {
+export function corners(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, tick: number) {
   const p = (tick >> 3) % 2; ctx.fillStyle = C.gold2;
   for (const [cx, cy, dx, dy] of [[x - p, y - p, 1, 1], [x + w + p, y - p, -1, 1], [x - p, y + h + p, 1, -1], [x + w + p, y + h + p, -1, -1]] as const) { ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + dx, cy, 1, 1); ctx.fillRect(cx + 2 * dx, cy, 1, 1); ctx.fillRect(cx, cy + dy, 1, 1); ctx.fillRect(cx, cy + 2 * dy, 1, 1); }
 }
