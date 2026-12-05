@@ -1201,7 +1201,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.save",
@@ -1223,7 +1223,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.inheritance",
@@ -1234,7 +1234,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.run-length",

@@ -73,6 +73,9 @@ export const CAPTURES = {
   "boss-shell": { scenario: "boss:12", frames: 200, steps: [[1, "set", "player.x", 150], [1, "set", "player.y", 200]] },
   // g5.hub-ship / g5.hub-teach: aboard his own ship: sparring with the dummy (a bot), then up the ratlines to strike the bell
   "hub": { scenario: "hub", frames: 780, steps: [[1, "bot", "skilled", 4], [460, "bot", null], [520, "set", "player.x", 362], [520, "set", "player.y", 200], [522, "press", ["up"], 110], [640, "press", ["left"], 8], [650, "press", ["right"], 1], [652, "press", ["light"], 1]] },
+  // g5.journal / g5.inheritance: the log on its lectern (three deeds done, the rest dark outlines), then down in the
+  // hold the old chest struck open, an heirloom looked over and taken
+  "hub-log": { scenario: "hub", frames: 260, steps: [[1, "log", ["first-ship", "storm", "chest", "first-trophy"], "cleave"], [1, "set", "foes.0.brain.cooldown", 99999], [2, "set", "player.x", 530], [2, "set", "player.y", 178], [120, "set", "player.x", 400], [120, "set", "player.y", 282], [121, "set", "player.facing", 1], [124, "press", ["light"], 1], [170, "press", ["right"], 1], [200, "press", ["light"], 1]] },
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },

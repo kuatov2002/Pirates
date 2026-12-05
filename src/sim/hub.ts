@@ -15,11 +15,27 @@ export const HUB = {
   sailAfter: 60, // frames from the bell to weighing anchor
 };
 
-// sailIn: frames from the bell's ring until the ship is under way (the toll is heard out); sail: she is
-export interface Hub { bell: { x: number; y: number; ring: number; swing: number }; dummyX: number; dummyY: number; downT: number; sailIn: number; sail: boolean }
+// sailIn: frames from the bell's ring until the ship is under way (the toll is heard out); sail: she is.
+// chest: the old sea chest in the hold, its heirlooms (struck open, the choice is laid out); book: the ship's log on
+// its lectern at the stern (stood at, its pages are open)
+export interface Hub {
+  bell: { x: number; y: number; ring: number; swing: number }; dummyX: number; dummyY: number; downT: number; sailIn: number; sail: boolean;
+  chest: { x: number; y: number; open: boolean; shake: number; swing: number }; book: { x: number; y: number };
+}
+
+/** The hero's blade on the old chest in the hold: it bursts open on the first stroke (its heirlooms are laid out). */
+function strikeHeirlooms(w: World, p: World["player"], d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
+  const c = w.hub?.chest;
+  if (!c || c.open || c.swing === p.swings) return;
+  const rel = (c.x - p.x) * p.facing;
+  if (rel < d.reach[0] - 9 || rel > d.reach[1] + 9 || p.y + d.height[0] > c.y || p.y + d.height[1] < c.y - 14) return;
+  c.swing = p.swings; c.open = true; c.shake = 8;
+  w.events.push({ t: "chestHit", x: c.x, y: c.y - 8, blows: 0 }, { t: "chestOpen", x: c.x, y: c.y - 10 });
+}
 
 /** The hero's blade on the ship's bell (once a swing): it rings, and the ship weighs anchor. */
 export function strikeBell(w: World, p: World["player"], d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
+  strikeHeirlooms(w, p, d);
   const b = w.hub?.bell;
   if (!b || b.swing === p.swings) return;
   const rel = (b.x - p.x) * p.facing;
@@ -39,7 +55,14 @@ export function createHub(): World {
   const flat = (x: number) => [-24, -12, 0, 12, 24].every((o) => groundBelow(own, x + o, -60) === DECK_Y);
   d.x = [...Array(60).keys()].map((k) => level.playerStart + HUB.dummyAft + k * 4).find(flat) ?? level.playerStart + HUB.dummyAft;
   d.y = groundBelow(own, d.x, -60); d.onGround = true; d.facing = -1; d.brain.holdX = d.x;
-  w.hub = { bell: { x: Math.round((yard.x0 + yard.x1) / 2), y: yard.y, ring: 0, swing: -1 }, dummyX: d.x, dummyY: d.y, downT: 0, sailIn: 0, sail: false };
+  // the old chest stands on the hold floor at its far end from the stair; the log lies on its lectern by the stern
+  const hold = level.holds![0]!, hatch = level.ship!.hatches[0]!;
+  const chestX = Math.abs(hold.x0 - hatch.x0) > Math.abs(hold.x1 - hatch.x1) ? hold.x0 + 16 : hold.x1 - 16;
+  const bookX = level.right - 40;
+  w.hub = {
+    bell: { x: Math.round((yard.x0 + yard.x1) / 2), y: yard.y, ring: 0, swing: -1 }, dummyX: d.x, dummyY: d.y, downT: 0, sailIn: 0, sail: false,
+    chest: { x: chestX, y: groundBelow(own, chestX, hold.floor - 20), open: false, shake: 0, swing: -1 }, book: { x: bookX, y: groundBelow(own, bookX, -60) },
+  };
   return w;
 }
 
@@ -48,6 +71,7 @@ export function stepHub(w: World): void {
   const h = w.hub;
   if (!h) return;
   if (h.bell.ring > 0) h.bell.ring--;
+  if (h.chest.shake > 0) h.chest.shake--;
   if (h.sailIn > 0 && --h.sailIn === 0) h.sail = true;
   const d = w.foes[0];
   if (!d || d.state === "dead") {

@@ -9,7 +9,7 @@ import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 
 // 13x9 icons: # ink outline, w hull wood, s sail, r red, o gold, g pale ghost-green, k storm grey, l lamp
-const ICONS: Record<string, readonly string[]> = {
+export const SHIP_ICONS: Record<string, readonly string[]> = {
   merchant: [".....#.......", "....#s#......", "...#sss#.....", "...#sss#.....", "....#w#......", "#wwwwwwwwwww#", ".#wwwwwwwww#.", "..#########..", "............."],
   cog: ["......#......", ".....#s#.....", "....#sss#....", "##..#sss#..##", "#w#..#w#..#w#", "#wwwwwwwwwww#", ".#wwwwwwwww#.", "..#########..", "............."],
   warship: ["...#.....#...", "..#s#...#s#..", "..#ss#..#ss#.", "...#w#..#w#..", "#wwwwwwwwwww#", "#w#w#w#w#w#w#", ".#wwwwwwwww#.", "..#########..", "............."],
@@ -19,7 +19,7 @@ const ICONS: Record<string, readonly string[]> = {
   port: [".....###.....", ".....#l#.....", "....#####....", ".....#w#.....", ".....#w#.....", "....#www#....", "#####www#####", "#sssssssssss#", "#############"],
   flagship: ["..o#..o#..o#.", ".#s#.#s#.#s#.", "#sss#sss#sss#", "#sss#sss#sss#", ".#w#.#w#.#w#.", "#wwwwwwwwwww#", "#o#w#o#w#o#w#", ".#wwwwwwwww#.", "..#########.."],
 };
-const PAL: Record<string, string> = { "#": C.ink, w: C.wood2, s: C.steel3, r: C.red2, o: C.gold2, g: C.sea5, k: C.steel1, l: C.gold3 };
+export const SHIP_PAL: Record<string, string> = { "#": C.ink, w: C.wood2, s: C.steel3, r: C.red2, o: C.gold2, g: C.sea5, k: C.steel1, l: C.gold3 };
 
 const X0 = 60, X1 = W - 40, Y0 = 70, LANE = 42;
 export function nodeXY(fl: RunFlow, n: SeaNode): { x: number; y: number } {
@@ -33,7 +33,7 @@ function icon(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, 
   ctx.fillRect(x - 8, y - 5, 17, 11); ctx.fillRect(x - 9, y - 4, 19, 9);
   ctx.fillStyle = C.sea5; ctx.fillRect(x - 8, y - 5, 17, 1);
   ctx.globalAlpha = dim ? 0.5 : 1;
-  ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 6 + i, y - 4 + j, 1, 1); } } });
+  SHIP_ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = SHIP_PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 6 + i, y - 4 + j, 1, 1); } } });
   ctx.globalAlpha = 1;
 }
 

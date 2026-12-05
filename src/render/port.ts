@@ -4,7 +4,7 @@
 import type { RunFlow } from "../ui/runflow.ts";
 import { BELL, PLANK, price, usable, type Port, type Ware } from "../ui/port.ts";
 import { ICONS, COLORS } from "./chainui.ts";
-import { TALISMAN_ICONS, ICON_COLORS } from "./icons.ts";
+import { TALISMAN_ICONS, TROPHY_ICONS, ICON_COLORS } from "./icons.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 
@@ -16,6 +16,7 @@ function pixels(ctx: CanvasRenderingContext2D, rows: readonly string[], pal: Rec
 const BARREL = ["..###..", ".#www#.", "#wwwww#", "#ooooo#", "#wwwww#", "#ooooo#", "#wwwww#", ".#www#.", "..###.."];
 const SURGEON = ["...#...", "..#s#..", ".##s##.", "#sssss#", ".##s##.", "..#s#..", "...#...", ".......", "......."];
 const NEEDLE = [".......#.", "......#s#", ".....#s#.", "....#s#..", "...#s#...", "..#r#....", ".#rrr#...", "#rrrrr#..", ".#####..."];
+const PURSE = ["...#.#...", "....#....", "..#ooo#..", ".#olood#.", "#oolooood", "#oooooood", "#ooooood#", ".#ddddd#.", "..#####.."];
 const SLOT = ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"];
 
 export function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: number) {
@@ -24,6 +25,8 @@ export function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: n
   else if (w.kind === "stores") pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, x + 2, y + 1);
   else if (w.kind === "surgeon") pixels(ctx, SURGEON, { "#": C.ink, s: C.red2 }, x + 2, y + 2);
   else if (w.kind === "tattoo") pixels(ctx, NEEDLE, { "#": C.ink, s: C.steel3, r: C.red1 }, x + 1, y + 1);
+  else if (w.kind === "coins") pixels(ctx, PURSE, { "#": C.ink, l: C.gold3, o: C.gold2, d: C.gold1 }, x + 1, y + 1);
+  else if (w.kind === "trophy") pixels(ctx, TROPHY_ICONS[w.id], ICON_COLORS, x + 1, y + 1);
   else pixels(ctx, SLOT, { "#": C.gold1 }, x + 1, y + 1);
 }
 

@@ -546,6 +546,13 @@ export class Presenter {
   private drawShipBell(ctx: CanvasRenderingContext2D, w: World): void {
     const b = w.hub?.bell;
     if (!b) return;
+    // the old chest in the hold (an heirloom chest, burst open once struck), and the log on its lectern at the stern
+    const c = w.hub!.chest, k = w.hub!.book;
+    drawSprite(ctx, this.sprites.chest!, c.open ? 1 : 0, c.x + (c.shake > 4 ? (c.shake % 2 ? 1 : -1) : 0), c.y, 1);
+    ctx.fillStyle = C.wood0; ctx.fillRect(k.x - 1, k.y - 16, 3, 16); ctx.fillRect(k.x - 5, k.y - 2, 11, 2); // its post and foot
+    ctx.fillStyle = C.wood1; ctx.fillRect(k.x - 7, k.y - 20, 15, 4); // the desk
+    ctx.fillStyle = C.red0; ctx.fillRect(k.x - 6, k.y - 23, 13, 3); ctx.fillStyle = C.gold3; ctx.fillRect(k.x - 5, k.y - 23, 11, 2); // the log, open
+    ctx.fillStyle = C.wood3; ctx.fillRect(k.x, k.y - 23, 1, 2);
     const swing = b.ring > 0 ? Math.round(Math.sin(b.ring * 0.45) * Math.min(3, b.ring / 8)) : 0;
     ctx.fillStyle = C.wood1; ctx.fillRect(b.x - 1, b.y, 3, 6); ctx.fillRect(b.x - 4, b.y + 5, 9, 2); // the bracket under the yard
     const x = b.x + swing, y = b.y + 7;

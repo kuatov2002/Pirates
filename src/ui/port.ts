@@ -7,24 +7,27 @@ import { int, type Rng } from "../sim/rng.ts";
 import { CHAIN, type Slot, type TechId, type ChainModId } from "../data/chain.ts";
 import { MODS } from "../data/modifiers.ts";
 import type { RunFlow } from "./runflow.ts";
+import type { TrophyId } from "../data/trophies.ts";
+import { HEIRLOOM, HEIRLOOMS, type HeirloomId } from "../data/journal.ts";
 
 export type Ware =
   | { kind: "tech"; id: TechId } | { kind: "chainMod"; id: ChainModId } | { kind: "slot" }
-  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" } | { kind: "tattoo" };
+  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" } | { kind: "tattoo" }
+  | { kind: "coins" } | { kind: "trophy"; id: TrophyId }; // (heirlooms only: a purse, a captain's blow kept from before)
 // null: sold; inking: the tattooist's needle is out, the hero choosing which slot of his chain takes the ink
 export interface Port { wares: (Ware | null)[]; cursor: number; restocks: number; inking: number | null }
 export const PORT = {
-  price: { tech: 3, chainMod: 2, slot: 5, talisman: 4, stores: 1, surgeon: 2, tattoo: 4 } as Record<Ware["kind"], number>,
+  price: { tech: 3, chainMod: 2, slot: 5, talisman: 4, stores: 1, surgeon: 2, tattoo: 4, coins: 0, trophy: 0 } as Record<Ware["kind"], number>,
   restock: 1, // a coin for the bell
   stores: 3, // barrels a coin buys
 };
 export const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long"];
 
 function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
-  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k));
-  const pick = <T,>(xs: T[]) => xs[int(r, 0, xs.length - 1)]!;
+  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
+  const pick = <T,>(xs: T[]) => xs[int(r, 0, xs.length - 1)]!, techs = TECHS.filter((t) => !fl.locked.has(`tech:${t}`));
   return [
-    { kind: "tech", id: pick(TECHS) }, { kind: "chainMod", id: pick(CMODS) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(CMODS) },
+    { kind: "tech", id: pick(techs) }, { kind: "chainMod", id: pick(CMODS) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(CMODS) },
     charms.length ? { kind: "talisman", id: pick(charms) } : null, charms.length > 1 ? { kind: "talisman", id: pick(charms) } : null,
     { kind: "stores" }, { kind: "surgeon" }, { kind: "tattoo" },
   ];
@@ -54,6 +57,8 @@ export function apply(fl: RunFlow, w: Ware): void {
   if (w.kind === "talisman") fl.mods.push({ id: w.id, stacks: 1 });
   if (w.kind === "stores") fl.run.provisions += PORT.stores;
   if (w.kind === "surgeon") fl.run.hp = 4;
+  if (w.kind === "coins") fl.run.gold += HEIRLOOM.purse;
+  if (w.kind === "trophy" && !fl.build.trophies.includes(w.id)) { fl.build.trophies.push(w.id); fl.build.charged[fl.build.trophies.length - 1] = true; }
 }
 
 export type PortSound = "uiMove" | "buy" | "refuse" | "bell" | "ink" | null;
@@ -82,4 +87,12 @@ export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "le
   fl.run.gold -= price(w); apply(fl, w); p.wares[p.cursor] = null;
   if (w.kind === "tattoo") p.inking = fl.build.tattoos.length === 0 ? 0 : [...Array(fl.build.chain.length).keys()].find((i) => !fl.build.tattoos.includes(i)) ?? 0;
   return "buy";
+}
+
+/** The old chest in the hold of the hero's own ship: the heirlooms the ship's log has opened, up to three, for the next
+ * voyage to start with (the keepsake only once a captain's blow has been taken). */
+export function heirloomWares(locked: ReadonlySet<string>, keepsake: TrophyId | null): Ware[] {
+  const as: Record<HeirloomId, Ware | null> = { stores: { kind: "stores" }, keen: { kind: "chainMod", id: "keen" }, keepsake: keepsake ? { kind: "trophy", id: keepsake } : null, purse: { kind: "coins" }, hanger: { kind: "slot" } };
+  // the newest heirlooms first: what the log has opened is what the chest shows
+  return [...HEIRLOOMS].reverse().filter((h) => !locked.has(`heirloom:${h}`)).map((h) => as[h]).filter((x): x is Ware => !!x).slice(0, 3);
 }

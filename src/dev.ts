@@ -13,6 +13,8 @@ import { openPort } from "./ui/port.ts";
 import { loadVoyage } from "./ui/save.ts";
 import { openReward } from "./ui/reward.ts";
 import { createHub } from "./sim/hub.ts";
+import { recordDeeds } from "./ui/journal.ts";
+import type { TrophyId } from "./data/trophies.ts";
 import { startStorm } from "./sim/storm.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
@@ -33,12 +35,15 @@ export function installDevHook(game: Game): void {
       for (let i = 0; i < n; i++) {
         if (game.menu) continue; // the chain at rest holds the world still
         const input = queue.shift() ?? (bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);
+        if (game.heirlooms) { menuStep(game, input); continue; } // the open chest takes the keys, as in play
         if (game.flow) runStep(game, input); else simStep(game, input);
       }
       render(game, 1);
       return api.getState();
     },
     /** Hand the hero a modifier (talisman) by id, as a pickup would. */
+    /** Write deeds into the ship's log (captures of the log and the heirlooms); not saved. */
+    log: (ids: string[], keepsake: string | null = null) => { recordDeeds(game.journal, ids, keepsake as TrophyId | null); return game.journal.deeds; },
     /** Start again from the kept voyage, as a fresh session would (the save/continue capture). */
     resume: () => { game.flow = loadVoyage(localStorage); game.prev.clear(); return !!game.flow; },
     give: (id: string) => { game.world.mods.push({ id, stacks: 1 }); return game.world.mods.map((m) => m.id); },

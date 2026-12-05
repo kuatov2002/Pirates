@@ -10,6 +10,7 @@ import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN } from "../data/seas.ts";
+import type { TrophyId } from "../data/trophies.ts";
 import { CHAIN } from "../data/chain.ts";
 import { createRun, choices, sail, leaveNode, type Run, type SeaNode } from "../sim/run.ts";
 import { int } from "../sim/rng.ts";
@@ -27,6 +28,9 @@ export interface RunFlow {
   port: Port | null; // on the quay
   goldGained: number;
   reward: Reward | null; // a flagship taken: one of three things from her strongroom to choose before the next chart
+  locked: ReadonlySet<string>; // what the ship's log has not yet opened (ship types, charms, blows)
+  deeds: string[]; // deeds done on this voyage, for the log
+  keepsake: TrophyId | null; // the last captain's blow taken on this voyage (the log keeps it as an heirloom)
 }
 export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home";
 export const NEW_STORES_FRAMES = 70;
@@ -34,9 +38,11 @@ export const NEW_STORES_FRAMES = 70;
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
 
-export function startRun(seed: number): RunFlow {
-  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
+export function startRun(seed: number, locked: ReadonlySet<string> = new Set()): RunFlow {
+  return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
 }
+
+const deed = (fl: RunFlow, id: string) => { if (!fl.deeds.includes(id)) fl.deeds.push(id); };
 
 /** The Baltic flagship: a warship's hull with a Hansa crew, two men at the mortar, the admiral on the quarterdeck. */
 export function balticFlagship(seed: number): World {
@@ -84,21 +90,32 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   if (fl.reward) return stepReward(fl, fl.reward, pressed);
   if (fl.port) {
     const s = stepPort(fl, fl.port, pressed);
+    if (s === "buy") deed(fl, "port");
     if (s === "leave") { fl.port = null; leaveNode(run); fl.cursor = 0; return "sail"; }
     return s;
   }
   if (fl.world) {
     const w = fl.world;
+    // deeds for the ship's log, as they happen aboard
+    for (const e of w.events) {
+      if (e.t === "trophy") { deed(fl, "first-trophy"); fl.keepsake = e.trophy as TrophyId; }
+      if (e.t === "chestOpen") deed(fl, "chest");
+      if (e.t === "yardCut") deed(fl, "yard");
+    }
     if (w.phase === "dead") { run.hp = 0; run.state = "dead"; fl.world = null; fl.pause = 60; return null; }
     if (w.phase === "won") {
       if (w.phaseT < AFTER_WIN) return null;
       // the stores of the taken ship come aboard; the hero sails on with the wounds he took
       run.hp = w.player.hp;
       const node = run.seas[run.sea]!.nodes[run.at]!;
+      deed(fl, "first-ship");
+      if (node.kind === "storm") deed(fl, "storm");
+      if (node.kind === "flagship" && run.sea === 0) deed(fl, "flagship");
       const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse; // and the coins he gathered from her chest
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });
+      if (run.sea >= 1) deed(fl, "deep");
       if (node.kind === "flagship" && run.state === "chart") fl.reward = openReward(fl);
       fl.cursor = 0; fl.gained = loot; fl.goldGained = coins; fl.gainedT = NEW_STORES_FRAMES;
       return "loot";

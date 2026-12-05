@@ -13,9 +13,9 @@ export const REWARD_CHOICES = 3;
 
 export function openReward(fl: RunFlow): Reward {
   const r = fl.run.rng, pick = <T,>(xs: readonly T[]) => xs[int(r, 0, xs.length - 1)]!;
-  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k));
+  const owned = new Set(fl.mods.map((m) => m.id)), charms = Object.keys(MODS).filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
   const pool: Ware[] = [];
-  if (fl.build.chain.some((s) => s === null)) pool.push({ kind: "tech", id: pick(TECHS) }, { kind: "chainMod", id: pick(CMODS) });
+  if (fl.build.chain.some((s) => s === null)) pool.push({ kind: "tech", id: pick(TECHS.filter((t) => !fl.locked.has(`tech:${t}`))) }, { kind: "chainMod", id: pick(CMODS) });
   if (fl.build.chain.length < CHAIN.maxSlots) pool.push({ kind: "slot" });
   for (let i = charms.length - 1; i > 0; i--) { const j = int(r, 0, i); [charms[i], charms[j]] = [charms[j]!, charms[i]!]; }
   pool.push(...charms.slice(0, REWARD_CHOICES).map((id): Ware => ({ kind: "talisman", id })));

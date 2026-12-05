@@ -23,8 +23,9 @@ export interface Run {
 const ROWS = 4; // a chart is at most four lanes tall
 
 /** One sea's chart: a column per stop; boardings with a storm among them, then the port, then the flagship. */
-export function generateSea(r: Rng, seaIx: number): Sea {
-  const def = SEAS[seaIx]!, boardings = int(r, def.boardings[0], def.boardings[1]), stormCol = int(r, 1, boardings - 1);
+/** `locked`: ship types not yet in the pool (the ship's log opens them). */
+export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> = new Set()): Sea {
+  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]), stormCol = int(r, 1, boardings - 1);
   const nodes: SeaNode[] = [], cols: number[][] = [];
   const add = (col: number, row: number, kind: NodeKind) => {
     const n: SeaNode = { id: nodes.length, col, row, kind, seed: Math.floor(next(r) * 1e9), next: [] };
@@ -54,9 +55,9 @@ export function generateSea(r: Rng, seaIx: number): Sea {
   return { id: def.id, nodes, cols: cols.length };
 }
 
-export function createRun(seed: number): Run {
+export function createRun(seed: number, locked: ReadonlySet<string> = new Set()): Run {
   const rng = makeRng(seed ^ 0x9e3779b9);
-  const seas = SEAS.map((_, i) => generateSea(rng, i));
+  const seas = SEAS.map((_, i) => generateSea(rng, i, locked));
   return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, gold: RUN.gold, hp: 4, state: "chart" };
 }
 

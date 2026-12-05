@@ -23,7 +23,7 @@ export function saveVoyage(store: KeyValue, fl: RunFlow): void {
 }
 
 /** The kept voyage, picked up where it stood: on the chart, on the quay, or at the start of the boarding under way. */
-export function loadVoyage(store: KeyValue): RunFlow | null {
+export function loadVoyage(store: KeyValue, locked: ReadonlySet<string> = new Set()): RunFlow | null {
   const text = store.getItem(SAVE_KEY);
   if (!text) return null;
   let data: Partial<SaveV1>;
@@ -34,7 +34,7 @@ export function loadVoyage(store: KeyValue): RunFlow | null {
     store.removeItem(SAVE_KEY);
     return null;
   }
-  const fl = startRun(data.run.seed);
+  const fl = startRun(data.run.seed, locked);
   fl.run = data.run; fl.build = data.build!; fl.mods = data.mods; fl.reward = data.reward ?? null; // a strongroom left unchosen is still open
   if (fl.run.state === "node") {
     const node = fl.run.seas[fl.run.sea]!.nodes[fl.run.at]!;

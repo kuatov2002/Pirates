@@ -12,6 +12,10 @@ import { drawPort } from "./render/port.ts";
 import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
 import { drawReward } from "./render/reward.ts";
 import { createHub } from "./sim/hub.ts";
+import { loadJournal, saveJournal, lockedBy, recordDeeds, type Journal } from "./ui/journal.ts";
+import { drawJournal } from "./render/journal.ts";
+import { heirloomWares, apply, type Ware } from "./ui/port.ts";
+import type { Reward } from "./ui/reward.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -33,12 +37,16 @@ export interface Game {
   menu: ChainMenu | null; // the chain at rest: the sim does not step while it is open
   lastHeld: number;
   flow: RunFlow | null; // a voyage: the chart and the ships of a run (the practice duel when null)
+  journal: Journal; // the ship's log (meta, kept between sessions)
+  heirlooms: Reward | null; // the old chest in the hold, open: its heirlooms laid out to choose from
+  heirloom: Ware | null; // the one taken, for the next new voyage
 }
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
 const query = new URLSearchParams(location.search);
 // otherwise the hero is aboard his own ship (the hub): the voyage, kept or new, starts at its bell
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1) : null };
+const journal = loadJournal(localStorage);
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null };
 let keptAs = "";
 
 /** One step of a voyage: the chart and its legs, or the ship being fought on. */
@@ -46,6 +54,8 @@ export function runStep(g: Game, held: number): void {
   const fl = g.flow!;
   const s = stepFlow(fl, held);
   if (s) g.presenter.flowSound(s);
+  // deeds done write themselves into the ship's log at once
+  if (recordDeeds(g.journal, fl.deeds, fl.keepsake)) saveJournal(localStorage, g.journal);
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
   if (s === "home") { g.flow = null; g.world = createHub(); g.prev.clear(); return; }
   const key = voyageKey(fl);
@@ -56,10 +66,17 @@ export function runStep(g: Game, held: number): void {
   }
 }
 
-/** Outside the sim: pause toggles the chain at rest; while it is open its keys work the chain instead of the hero. */
+/** Outside the sim: pause toggles the chain at rest; while it is open its keys work the chain instead of the hero.
+ * The open heirloom chest takes the keys the same way: left and right look, light or jump takes one. */
 export function menuStep(g: Game, held: number): boolean {
   const pressed = held & ~g.lastHeld;
   g.lastHeld = held;
+  if (g.heirlooms) {
+    const rw = g.heirlooms, dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
+    if (dir) { rw.cursor = (rw.cursor + dir + rw.wares.length) % rw.wares.length; g.presenter.uiSound("uiMove"); }
+    else if (pressed & (A.light | A.jump)) { g.heirloom = rw.wares[rw.cursor]!; g.heirlooms = null; g.presenter.flowSound("loot"); }
+    return true;
+  }
   if (pressed & A.pause && g.world.phase !== "board") { g.menu = g.menu ? null : openMenu(); g.presenter.uiSound(g.menu ? "uiPick" : "uiDrop"); return true; }
   if (!g.menu) return false;
   const s = stepMenu(g.menu, g.world.build.chain, pressed);
@@ -72,8 +89,20 @@ export function simStep(g: Game, held: number): void {
   for (const f of [g.world.player, ...g.world.foes]) g.prev.set(f.id, { x: f.x, y: f.y });
   step(g.world, held);
   g.presenter.consume(g.world);
-  // the bell rung and heard out: the kept voyage goes on, or a new one sets out (its seed from the clock: outside the sim)
-  if (g.world.hub?.sail && !g.flow) { g.flow = loadVoyage(localStorage) ?? startRun((Date.now() >>> 3) & 0xffffff); g.presenter.flowSound("sail"); }
+  // the old chest struck open: its heirlooms are laid out (the sim keeps still while the hero chooses)
+  if (g.world.hub?.chest.open && !g.heirlooms && !g.heirloom && g.world.events.some((e) => e.t === "chestOpen")) {
+    const wares = heirloomWares(lockedBy(g.journal), g.journal.keepsake);
+    if (wares.length) g.heirlooms = { wares, cursor: 0 };
+  }
+  // the bell rung and heard out: the kept voyage goes on, or a new one sets out (its seed from the clock: outside the
+  // sim) with the heirloom taken from the chest
+  if (g.world.hub?.sail && !g.flow) {
+    const locked = lockedBy(g.journal), kept = loadVoyage(localStorage, locked);
+    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked);
+    if (!kept && g.heirloom) apply(g.flow, g.heirloom);
+    g.heirloom = null;
+    g.presenter.flowSound("sail");
+  }
 }
 
 export function render(g: Game, alpha: number): void {
@@ -81,6 +110,10 @@ export function render(g: Game, alpha: number): void {
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
   if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
+  if (g.heirlooms) drawReward(ctx, g.heirlooms, g.presenter.ticks());
+  // stood at the lectern on his own ship, the hero has the log open
+  const book = g.world.hub?.book;
+  if (book && !g.heirlooms && Math.abs(g.world.player.x - book.x) < 18 && Math.abs(g.world.player.y - book.y) < 4) drawJournal(ctx, g.journal, g.presenter.ticks());
   if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos });
 }
 
