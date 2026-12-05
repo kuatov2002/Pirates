@@ -3,11 +3,13 @@ import { A, type ActionName } from "./sim/actions.ts";
 import { SCENARIOS } from "./data/scenarios.ts";
 import { DUELIST_ATTACKS, attackLength, type DuelistAttackId } from "./data/attacks.ts";
 import { setState } from "./sim/body.ts";
+import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, type Game } from "./main.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
 export function installDevHook(game: Game): void {
   const queue: number[] = [];
+  let bot: Bot | null = null;
   const reset = (seed: number) => {
     game.world = createWorld(seed);
     game.prev.clear();
@@ -19,7 +21,7 @@ export function installDevHook(game: Game): void {
     pause: (on = true) => { game.paused = on; },
     step: (n = 1) => {
       game.paused = true;
-      for (let i = 0; i < n; i++) simStep(game, queue.shift() ?? 0);
+      for (let i = 0; i < n; i++) simStep(game, queue.shift() ?? (bot ? botInput(bot, game.world) : 0));
       render(game, 1);
       return api.getState();
     },
@@ -43,10 +45,23 @@ export function installDevHook(game: Game): void {
       for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>;
       o[keys[keys.length - 1]!] = value;
     },
+    /** Let a scripted player drive (null to stop). */
+    bot: (policy: Policy | null, seed = 1) => { bot = policy ? createBot(policy, seed) : null; },
+    /** Average ms per frame for VFX update + both draw passes with n live hit effects. */
+    vfxBench: (n = 10, frames = 60) => {
+      const v = game.presenter.vfx, cv = document.createElement("canvas");
+      cv.width = 480; cv.height = 270;
+      const c = cv.getContext("2d")!;
+      for (let i = 0; i < n; i++) i % 2 ? v.hit(60 + i * 36, 190, 222, 1, true, false) : v.parry(60 + i * 36, 190, 222);
+      const t0 = performance.now();
+      for (let f = 0; f < frames; f++) { v.update(1 / 60); v.draw(c, "back", 0, 0); v.draw(c, "front", 0, 0); }
+      return (performance.now() - t0) / frames;
+    },
     loadScenario: (id: string) => {
       const sc = SCENARIOS[id];
       if (!sc) throw new Error(`unknown scenario ${id}`);
       reset(sc.seed);
+      bot = null;
       game.world.player.x = sc.playerX;
       if (sc.foeX !== undefined) game.world.foes[0]!.x = sc.foeX;
       if (sc.foeIdle) game.world.foes[0]!.brain.passive = true;

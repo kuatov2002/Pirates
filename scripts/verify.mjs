@@ -4,6 +4,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 const steps = [
   ["typecheck", "npx", ["tsc", "--noEmit"]],
   ["unit + sim tests", "npx", ["vitest", "run"]],
+  ["frame data matches", "node", ["scripts/frame-data.ts"]],
   ["asset check", "node", ["scripts/check-assets.mjs"]],
   ["no-stub grep", "node", ["scripts/check-stubs.mjs"]],
   ["prod build", "npx", ["vite", "build", "--logLevel", "error"]],

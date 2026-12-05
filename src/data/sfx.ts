@@ -12,6 +12,7 @@ export const SFX = {
   hurt: [1.3, 0.05, 140, 0, 0.04, 0.25, 2, 2.2, -5, 0, 0, 0, 0, 1.2, 0, 0.25, 0, 0.5, 0.05],
   block: [0.9, 0.05, 520, 0, 0.02, 0.18, 1, 1.8, 0, 0, 0, 0, 0, 0.4, 40, 0, 0, 0.5, 0.05],
   parry: [1.4, 0, 1250, 0, 0.04, 0.6, 1, 1.5, 0, 0, 350, 0.03, 0, 0, 60, 0, 0, 0.6, 0.1, 0.1],
+  windup: [0.12, 0.1, 260, 0.02, 0.02, 0.06, 4, 0.4, 6, 0, 0, 0, 0, 7],
   parryPress: [0.25, 0.1, 900, 0, 0.01, 0.05, 4, 0.3, 40, 0, 0, 0, 0, 1],
   guardbreak: [1.4, 0.05, 90, 0.01, 0.1, 0.4, 2, 2, -3, 0, -50, 0.1, 0, 1, 0, 0.3, 0, 0.5, 0.1],
   stagger: [1, 0, 200, 0.02, 0.1, 0.5, 1, 1, -2, 0, 0, 0, 0.08, 0, 0, 0, 0, 0.6, 0.1, 0.3],
@@ -31,3 +32,12 @@ export const SFX = {
 } as const satisfies Record<string, readonly number[]>;
 
 export type SfxName = keyof typeof SFX;
+
+// The sound each sim event plays (the presenter picks variants, e.g. hit vs hurt). Exhaustive by type.
+import type { SimEvent } from "../sim/types.ts";
+export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
+  jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
+  parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
+  shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
+  dodge: "dodge", restart: "restart",
+};

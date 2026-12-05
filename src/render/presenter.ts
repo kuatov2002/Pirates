@@ -1,5 +1,5 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
-import type { World, Fighter, SimEvent } from "../sim/world.ts";
+import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
 import { POSTURE, HEALTH, SHAKE } from "../data/combat.ts";
 import { DUELIST_ATTACKS } from "../data/attacks.ts";
@@ -9,6 +9,7 @@ import { Vfx } from "./vfx.ts";
 import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
+import { shakeOffset } from "./shake.ts";
 import playerDoc from "../../assets/actors/player.sprite.json";
 import duelistDoc from "../../assets/actors/duelist.sprite.json";
 
@@ -17,7 +18,6 @@ export interface Settings { shake: number; flash: number }
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip", "fall", "jump"]);
-const TRAUMA: Partial<Record<SimEvent["t"], number>> = { parry: 0.38, guardbreak: 0.5, finisher: 0.75, shot: 0.22, stagger: 0.3 };
 
 export class Presenter {
   readonly vfx = new Vfx();
@@ -92,6 +92,7 @@ export class Presenter {
           this.whiteout = Math.max(this.whiteout, 2);
           break;
         case "parryPress": this.snd("parryPress", e.x); break;
+        case "swing": this.snd("windup", e.x, e.heavy ? 1 : 0.6); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
         case "finisher":
@@ -114,10 +115,6 @@ export class Presenter {
         case "hookAttach": this.snd("hookAttach", e.x); this.shake(0.1); break;
         case "dodge": this.snd("dodge", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
-        default: {
-          const t = TRAUMA[e.t];
-          if (t) this.shake(t);
-        }
       }
     }
     // shake decays in sim time; hitstop does not stop it, which is what makes a freeze read as impact
@@ -169,14 +166,21 @@ export class Presenter {
 
   private drawFighter(ctx: CanvasRenderingContext2D, s: Sprite, tag: string, t: number, x: number, y: number, f: Fighter, sheet: "normal" | "flash" | "danger" = "normal") {
     const frame = frameAt(s, tag, t, LOOP.has(tag));
+    // hitstop jitter (visual only): the one taking the blow shakes 2 px, the one dealing it 1 px, decaying
+    if (f.freeze > 0) {
+      const took = f.flash > 0 || ["hurt", "parried", "guardhit", "blockhit", "stagger", "guardbreak", "dead"].includes(f.state);
+      const amp = Math.min(took ? 2 : 1, Math.ceil(f.freeze / 3));
+      x += (f.freeze % 2 ? 1 : -1) * amp;
+      if (!f.onGround) y += (f.freeze % 2 ? -1 : 1) * amp;
+    }
     if (f.kind === "player" && (f as Player).invuln > 0 && f.state === "move" && Math.floor((f as Player).invuln / 3) % 2 === 0) return drawSprite(ctx, s, frame, x, y, f.facing, sheet, 0.55);
     drawSprite(ctx, s, frame, x, y, f.facing, f.flash > 0 ? "flash" : sheet);
   }
 
   draw(ctx: CanvasRenderingContext2D, w: World, prev: Map<number, { x: number; y: number }>, alpha: number): void {
-    const s = this.settings, mag = SHAKE.maxPx * s.shake * this.trauma * this.trauma;
-    const ox = Math.round(Math.sin(this.shakePhase * 1.9) * mag + this.kick.x * s.shake);
-    const oy = Math.round(Math.cos(this.shakePhase * 2.7) * mag + this.kick.y * s.shake);
+    const s = this.settings;
+    // small shakes move only vertically; big ones go both ways (sakurai: the pattern changes with size)
+    const { x: ox, y: oy } = shakeOffset(this.trauma, this.shakePhase, s.shake, this.kick.x);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.backdrop, ox - 4, oy - 4, W + 8, H + 8, 0, 0, W + 8, H + 8);
     ctx.setTransform(1, 0, 0, 1, ox, oy);

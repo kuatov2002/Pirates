@@ -26,6 +26,9 @@ try {
     const st = s.getState();
     return { x0, x1: st.player.x, minY, tick: st.tick };
   });
+  const vfxMs = await page.evaluate(() => window.__salt.vfxBench(10, 60));
+  r.vfxMs = Math.round(vfxMs * 100) / 100;
+  if (vfxMs > 2) errors.push(`VFX too slow: ${vfxMs.toFixed(2)} ms/frame with 10 effects`);
   await page.waitForTimeout(200);
   mkdirSync("captures", { recursive: true });
   await page.screenshot({ path: "captures/smoke.png" });

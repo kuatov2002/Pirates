@@ -141,6 +141,13 @@ function stepHook(w: World, p: Player): void {
   if (h.travelled >= HOOK.range) h.retract = true;
 }
 
+/** A committed attack never carries the player off a raised deck: only walking off a ledge drops you. */
+function keepOnLedge(p: Player): void {
+  const pl = ARENA.platforms.find((q) => Math.abs(p.y - q.y) < 0.01 && p.x >= q.x0 && p.x <= q.x1);
+  if (!pl) return;
+  if (p.x + p.vx < pl.x0 + 2 || p.x + p.vx > pl.x1 - 2) p.vx = 0;
+}
+
 function gravity(p: Player, held: number): number {
   if (p.vy < 0) return p.jumpHeld && held & A.jump ? FEEL.gravityUp : FEEL.jumpCutGravity;
   return FEEL.gravityDown;
@@ -198,6 +205,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
     case "finisher": {
       const d = attackDef(p);
       if (p.stateT <= d.startup + d.active) p.vx = p.onGround ? p.facing * d.step : p.vx;
+      if (p.onGround) keepOnLedge(p);
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       for (const f of w.foes) playerStrikesFoe(w, p, d, f);

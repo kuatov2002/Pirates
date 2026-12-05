@@ -1,0 +1,90 @@
+0001 1 P:move/1 hp4 pos0 | F:move/1 pos0 hp100 | 
+0002 2 P:move/2 hp4 pos0 | F:move/2 pos0 hp100 | 
+0003 3 P:move/3 hp4 pos0 | F:move/3 pos0 hp100 | 
+0004 4 P:move/4 hp4 pos0 | F:move/4 pos0 hp100 | 
+0005 5 P:move/5 hp4 pos0 | F:move/5 pos0 hp100 | 
+0006 6 P:move/6 hp4 pos0 | F:move/6 pos0 hp100 | 
+0007 7 P:move/7 hp4 pos0 | F:move/7 pos0 hp100 | 
+0008 8 P:move/8 hp4 pos0 | F:move/8 pos0 hp100 | 
+0009 9 P:move/9 hp4 pos0 | F:move/9 pos0 hp100 | 
+0010 10 P:move/10 hp4 pos0 | F:attack/1 pos0 hp100 | 
+0011 11 P:move/11 hp4 pos0 | F:attack/2 pos0 hp100 | 
+0012 12 P:move/12 hp4 pos0 | F:attack/3 pos0 hp100 | 
+0013 13 P:move/13 hp4 pos0 | F:attack/4 pos0 hp100 | 
+0014 14 P:move/14 hp4 pos0 | F:attack/5 pos0 hp100 | 
+0015 15 P:move/15 hp4 pos0 | F:attack/6 pos0 hp100 | 
+0016 16 P:move/16 hp4 pos0 | F:attack/7 pos0 hp100 | 
+0017 17 P:move/17 hp4 pos0 | F:attack/8 pos0 hp100 | 
+0018 18 P:move/18 hp4 pos0 | F:attack/9 pos0 hp100 | 
+0019 19 P:move/19 hp4 pos0 | F:attack/10 pos0 hp100 | 
+0020 20 P:move/20 hp4 pos0 | F:attack/11 pos0 hp100 | 
+0021 21 P:move/21 hp4 pos0 | F:attack/12 pos0 hp100 | 
+0022 22 P:move/22 hp4 pos0 | F:attack/13 pos0 hp100 | 
+0023 23 P:move/23 hp4 pos0 | F:attack/14 pos0 hp100 | 
+0024 24 P:move/24 hp4 pos0 | F:attack/15 pos0 hp100 | 
+0025 25 P:move/25 hp4 pos0 | F:attack/16 pos0 hp100 | 
+0026 26 P:move/26 hp4 pos0 | F:attack/17 pos0 hp100 | 
+0027 27 P:move/27 hp4 pos0 | F:attack/18 pos0 hp100 | 
+0028 28 P:move/28 hp4 pos0 | F:attack/19 pos0 hp100 | 
+0029 29 P:move/29 hp4 pos0 | F:attack/20 pos0 hp100 | 
+0030 30 P:move/30 hp4 pos0 | F:attack/21 pos0 hp100 | 
+0031 31 P:move/31 hp4 pos0 | F:attack/22 pos0 hp100 | 
+0032 32 P:move/32 hp4 pos0 | F:attack/23 pos0 hp100 | 
+0033 33 P:move/33 hp4 pos0 | F:attack/24 pos0 hp100 | 
+0034 34 P:move/34 hp4 pos0 | F:attack/25 pos0 hp100 | 
+0035 35 P:move/35 hp4 pos0 | F:attack/26 pos0 hp100 | 
+0036 36 P:move/36 hp4 pos0 | F:attack/27 pos0 hp100 | 
+0037 37 P:parry/0 hp4 pos0 | F:attack/28 pos0 hp100 | parryPress
+0038 38 P:parry/1 hp4 pos0 | F:attack/29 pos0 hp100 | 
+0039 39 P:parry/2 hp4 pos0 | F:attack/30 pos0 hp100 | 
+0040 40 P:parry/3 hp4 pos0 | F:attack/31 pos0 hp100 | 
+0041 41 P:deflect/0 freeze9 hp4 pos3 | F:parried/0 freeze9 pos34 hp100 | strike,parry
+0042 42 P:deflect/0 freeze8 hp4 pos3 | F:parried/0 freeze8 pos34 hp100 | 
+0043 43 P:deflect/0 freeze7 hp4 pos3 | F:parried/0 freeze7 pos34 hp100 | 
+0044 44 P:deflect/0 freeze6 hp4 pos3 | F:parried/0 freeze6 pos34 hp100 | 
+0045 45 P:deflect/0 freeze5 hp4 pos3 | F:parried/0 freeze5 pos34 hp100 | 
+0046 46 P:deflect/0 freeze4 hp4 pos3 | F:parried/0 freeze4 pos34 hp100 | 
+0047 47 P:deflect/0 freeze3 hp4 pos3 | F:parried/0 freeze3 pos34 hp100 | 
+0048 48 P:deflect/0 freeze2 hp4 pos3 | F:parried/0 freeze2 pos34 hp100 | 
+0049 49 P:deflect/0 freeze1 hp4 pos3 | F:parried/0 freeze1 pos34 hp100 | 
+0050 50 P:deflect/0 hp4 pos3 | F:parried/0 pos34 hp100 | 
+0051 51 P:deflect/1 hp4 pos3 | F:parried/1 pos34 hp100 | 
+0052 52 P:deflect/2 hp4 pos3 | F:parried/2 pos34 hp100 | 
+0053 53 P:deflect/3 hp4 pos3 | F:parried/3 pos34 hp100 | 
+0054 54 P:deflect/4 hp4 pos3 | F:parried/4 pos34 hp100 | 
+0055 55 P:deflect/5 hp4 pos3 | F:parried/5 pos34 hp100 | 
+0056 56 P:deflect/6 hp4 pos3 | F:parried/6 pos34 hp100 | 
+0057 57 P:deflect/7 hp4 pos3 | F:parried/7 pos34 hp100 | 
+0058 58 P:deflect/8 hp4 pos3 | F:parried/8 pos34 hp100 | 
+0059 59 P:deflect/9 hp4 pos3 | F:parried/9 pos34 hp100 | 
+0060 60 P:deflect/10 hp4 pos3 | F:parried/10 pos34 hp100 | 
+0061 61 P:deflect/11 hp4 pos3 | F:parried/11 pos34 hp100 | 
+0062 62 P:move/0 hp4 pos3 | F:parried/12 pos34 hp100 | 
+0063 63 P:move/1 hp4 pos3 | F:parried/13 pos34 hp100 | 
+0064 64 P:move/2 hp4 pos3 | F:parried/14 pos34 hp100 | 
+0065 65 P:move/3 hp4 pos3 | F:parried/15 pos34 hp100 | 
+0066 66 P:move/4 hp4 pos3 | F:parried/16 pos34 hp100 | 
+0067 67 P:move/5 hp4 pos3 | F:parried/17 pos34 hp100 | 
+0068 68 P:move/6 hp4 pos3 | F:parried/18 pos34 hp100 | 
+0069 69 P:move/7 hp4 pos3 | F:parried/19 pos34 hp100 | 
+0070 70 P:move/8 hp4 pos3 | F:parried/20 pos34 hp100 | 
+0071 71 P:move/9 hp4 pos3 | F:parried/21 pos34 hp100 | 
+0072 72 P:move/10 hp4 pos3 | F:parried/22 pos34 hp100 | 
+0073 73 P:move/11 hp4 pos3 | F:parried/23 pos34 hp100 | 
+0074 74 P:move/12 hp4 pos3 | F:move/0 pos34 hp100 | 
+0075 75 P:move/13 hp4 pos3 | F:move/1 pos34 hp100 | 
+0076 76 P:move/14 hp4 pos3 | F:move/2 pos34 hp100 | 
+0077 77 P:move/15 hp4 pos3 | F:move/3 pos34 hp100 | 
+0078 78 P:move/16 hp4 pos3 | F:move/4 pos34 hp100 | 
+0079 79 P:move/17 hp4 pos3 | F:move/5 pos34 hp100 | 
+0080 80 P:move/18 hp4 pos3 | F:move/6 pos34 hp100 | 
+0081 81 P:move/19 hp4 pos3 | F:move/7 pos34 hp100 | 
+0082 82 P:move/20 hp4 pos3 | F:move/8 pos34 hp100 | 
+0083 83 P:move/21 hp4 pos3 | F:move/9 pos34 hp100 | 
+0084 84 P:move/22 hp4 pos3 | F:move/10 pos34 hp100 | 
+0085 85 P:move/23 hp4 pos3 | F:move/11 pos34 hp100 | 
+0086 86 P:move/24 hp4 pos3 | F:move/12 pos34 hp100 | 
+0087 87 P:move/25 hp4 pos3 | F:move/13 pos34 hp100 | 
+0088 88 P:move/26 hp4 pos3 | F:move/14 pos34 hp100 | 
+0089 89 P:move/27 hp4 pos3 | F:move/15 pos34 hp100 | 
+0090 90 P:move/28 hp4 pos3 | F:move/16 pos34 hp100 | 

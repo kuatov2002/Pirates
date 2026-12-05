@@ -1,0 +1,74 @@
+// Measures startup/active/recovery of every attack and the parry windows by running the sim, then prints a markdown
+// table and fails if a measurement disagrees with src/data. node scripts/frame-data.ts [--out file]
+import { writeFileSync } from "node:fs";
+import { createWorld, step } from "../src/sim/world.ts";
+import { A } from "../src/sim/actions.ts";
+import { setState } from "../src/sim/body.ts";
+import { isActive, attackDef } from "../src/sim/combat.ts";
+import { PLAYER_ATTACKS, DUELIST_ATTACKS, attackLength } from "../src/data/attacks.ts";
+import { PARRY } from "../src/data/combat.ts";
+
+const rows: string[] = [], bad: string[] = [];
+const row = (who: string, id: string, d: { startup: number; active: number; recovery: number; parryable: boolean }, m: { s: number; a: number; r: number }) => {
+  const ok = m.s === d.startup && m.a === d.active && m.r === d.recovery;
+  if (!ok) bad.push(`${who}.${id}`);
+  rows.push(`| ${who} | ${id} | ${d.startup} / ${m.s} | ${d.active} / ${m.a} | ${d.recovery} / ${m.r} | ${d.parryable ? "yes" : "**no**"} | ${ok ? "ok" : "MISMATCH"} |`);
+};
+for (const id of ["light1", "light2", "light3", "heavy"] as const) {
+  const w = createWorld(1);
+  w.foes[0]!.x = 460;
+  w.player.combo = ["light1", "light2", "light3"].indexOf(id);
+  w.player.comboGrace = id === "light1" || id === "heavy" ? 0 : 10;
+  let s = 0, a = 0, r = 0, seenActive = false;
+  for (let i = 0; i < 100; i++) {
+    step(w, i === 0 ? (id === "heavy" ? A.heavy : A.light) : 0);
+    if (w.player.state !== "attack") break;
+    if (isActive(w.player, attackDef(w.player))) { a++; seenActive = true; } else if (seenActive) r++; else s++;
+  }
+  row("player", id, PLAYER_ATTACKS[id], { s, a, r });
+}
+for (const id of Object.keys(DUELIST_ATTACKS) as (keyof typeof DUELIST_ATTACKS)[]) {
+  const w = createWorld(1), f = w.foes[0]!;
+  w.player.x = 30;
+  f.attack = id;
+  setState(f, "attack", attackLength(DUELIST_ATTACKS[id]));
+  // the frame the duellist commits shows the windup pose too: it is frame 1
+  let s = 1, a = 0, r = 0, seenActive = false;
+  for (let i = 0; i < 120 && f.state === "attack"; i++) {
+    step(w, 0);
+    if (f.state !== "attack") break;
+    if (isActive(f, attackDef(f))) { a++; seenActive = true; } else if (seenActive) r++; else s++;
+  }
+  row("duelist", id, DUELIST_ATTACKS[id], { s: s, a, r });
+}
+// parry windows: the latest and earliest press (frames before impact) that still deflect a slash
+const deflects = (before: number, spam: number) => {
+  const w = createWorld(1), f = w.foes[0]!;
+  w.player.x = 200; f.x = 226; f.brain.passive = true;
+  for (let k = 0; k < spam; k++) { step(w, A.parry); step(w, 0); step(w, 0); step(w, 0); step(w, 0); }
+  for (let i = 0; i < 60; i++) step(w, 0);
+  if (spam) { for (let k = 0; k < spam; k++) { step(w, A.parry); for (let j = 0; j < 4; j++) step(w, 0); } }
+  f.attack = "slash"; setState(f, "attack", attackLength(DUELIST_ATTACKS.slash));
+  const impact = DUELIST_ATTACKS.slash.startup;
+  let got = false;
+  for (let i = 1; i <= impact + 4; i++) { step(w, i === impact - before ? A.parry : i > impact - before ? A.parry : 0); if (w.events.some((e) => e.t === "parry")) got = true; }
+  return got;
+};
+const window = (spam: number) => { let n = 0; for (let b = 0; b < 30; b++) if (deflects(b, spam)) n = b + 1; return n; };
+const fresh = window(0), spammed = window(3);
+if (fresh !== PARRY.perfectWindow) bad.push(`parry window ${fresh} != ${PARRY.perfectWindow}`);
+const md = `# Frame data (measured from the sim, 60 Hz)
+
+Columns: data / measured. Frame 1 of an attack is the press (player) or the first windup frame (duellist).
+
+| who | attack | startup | active | recovery | parryable | check |
+|---|---|---|---|---|---|---|
+${rows.join("\n")}
+
+Perfect-parry window, fresh: **${fresh} frames** before impact (data ${PARRY.perfectWindow}).
+Perfect-parry window after three re-presses inside ${PARRY.spamWindow} frames: **${spammed} frames** (data minimum ${PARRY.minWindow}).
+`;
+const out = process.argv.indexOf("--out");
+if (out > 0) writeFileSync(process.argv[out + 1]!, md);
+console.log(md);
+if (bad.length) { console.error("MISMATCH: " + bad.join(", ")); process.exit(1); }

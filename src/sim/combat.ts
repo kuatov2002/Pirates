@@ -36,7 +36,7 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
   const at = d.parryable && guarding ? clashAt(foe, p) : contact(foe, p);
   if (d.parryable && guarding) {
     const sincePress = w.tick - p.lastParryPress;
-    if (sincePress <= p.parryWindow) {
+    if (sincePress < p.parryWindow) { // presses 0..window-1 frames before impact deflect
       // perfect: the attacker is thrown back, posture jumps, both freeze on the clash
       p.parryWindow = PARRY.perfectWindow;
       addPosture(p, PARRY.perfectPostureCost, POSTURE.playerMax);
