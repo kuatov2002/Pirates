@@ -6,6 +6,7 @@ import { A } from "../src/sim/actions.ts";
 import { setState } from "../src/sim/body.ts";
 import { isActive, attackDef } from "../src/sim/combat.ts";
 import { PLAYER_ATTACKS, DUELIST_ATTACKS, attackLength } from "../src/data/attacks.ts";
+import { ENEMIES } from "../src/data/enemies.ts";
 import { PARRY } from "../src/data/combat.ts";
 
 const rows: string[] = [], bad: string[] = [];
@@ -27,11 +28,11 @@ for (const id of ["light1", "light2", "light3", "heavy"] as const) {
   }
   row("player", id, PLAYER_ATTACKS[id], { s, a, r });
 }
-for (const id of Object.keys(DUELIST_ATTACKS) as (keyof typeof DUELIST_ATTACKS)[]) {
-  const w = createWorld(1), f = w.foes[0]!;
+for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks)) {
+  const w = createWorld(1, T.id), f = w.foes[0]!;
   w.player.x = 30;
   f.attack = id;
-  setState(f, "attack", attackLength(DUELIST_ATTACKS[id]));
+  setState(f, "attack", attackLength(T.attacks[id]!));
   // the frame the duellist commits shows the windup pose too: it is frame 1
   let s = 1, a = 0, r = 0, seenActive = false;
   for (let i = 0; i < 120 && f.state === "attack"; i++) {
@@ -39,7 +40,7 @@ for (const id of Object.keys(DUELIST_ATTACKS) as (keyof typeof DUELIST_ATTACKS)[
     if (f.state !== "attack") break;
     if (isActive(f, attackDef(f))) { a++; seenActive = true; } else if (seenActive) r++; else s++;
   }
-  row("duelist", id, DUELIST_ATTACKS[id], { s: s, a, r });
+  row(T.id, id, T.attacks[id]!, { s, a, r });
 }
 // parry windows: the latest and earliest press (frames before impact) that still deflect a slash
 const deflects = (before: number, spam: number) => {

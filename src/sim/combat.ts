@@ -1,11 +1,11 @@
-import { type AttackDef, PLAYER_ATTACKS, DUELIST_ATTACKS } from "../data/attacks.ts";
+import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH } from "../data/combat.ts";
 import { addPosture, setState } from "./body.ts";
-import { DUELIST_AI } from "../data/enemies.ts";
+import { enemyType } from "../data/enemies.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
 
 export function attackDef(f: Fighter): AttackDef {
-  const table: Record<string, AttackDef> = f.kind === "player" ? PLAYER_ATTACKS : DUELIST_ATTACKS;
+  const table: Record<string, AttackDef> = f.kind === "player" ? PLAYER_ATTACKS : enemyType((f as Foe).type).attacks;
   const d = table[f.attack];
   if (!d) throw new Error(`no attack ${f.attack} for ${f.kind}`);
   return d;
@@ -108,12 +108,12 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
   if (p.state === "finisher") return finish(w, p, foe, at, dir);
   // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
-  const recovers = (foe.state === "hurt" || foe.state === "pulled") && foe.brain.taken >= DUELIST_AI.punishHits && !foe.brain.passive;
-  if (recovers) { setState(foe, "guard", DUELIST_AI.guardFrames); foe.facing = p.x >= foe.x ? 1 : -1; }
+  const recovers = (foe.state === "hurt" || foe.state === "pulled") && foe.brain.taken >= enemyType(foe.type).ai.punishHits && !foe.brain.passive;
+  if (recovers) { setState(foe, "guard", enemyType(foe.type).ai.guardFrames); foe.facing = p.x >= foe.x ? 1 : -1; }
   const guarding = (foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p);
   if (guarding) {
     foe.brain.blocksInRow++;
-    if (foe.brain.blocksInRow >= 3 && !d.heavy) {
+    if (foe.brain.blocksInRow >= 3 && !d.heavy && enemyType(foe.type).ai.readsMash) {
       // the duellist reads a mashed string and deflects it, then ripostes
       foe.brain.blocksInRow = 0;
       foe.brain.riposte = true;
@@ -122,15 +122,15 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
       setState(foe, "guardhit", 6);
       freeze(p, PARRY.perfectHitstop);
       freeze(foe, PARRY.perfectHitstop);
-      w.events.push({ t: "parry", x: at.x, y: at.y, dir: -dir, target: "duelist" });
+      w.events.push({ t: "parry", x: at.x, y: at.y, dir: -dir, target: "foe" });
       return;
     }
     const broken = addPosture(foe, d.blockPosture, POSTURE.enemyMax);
     foe.vx = dir * d.knockback * 0.6;
     freeze(p, PARRY.blockHitstop);
     freeze(foe, PARRY.blockHitstop);
-    if (broken) { stagger(w, foe); w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "duelist" }); }
-    else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "duelist" }); }
+    if (broken) { stagger(w, foe); w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "foe" }); }
+    else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "foe" }); }
     return;
   }
   hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback, at, d.heavy, d.hitstop);
@@ -144,13 +144,13 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   freeze(foe, stop);
   foe.brain.blocksInRow = 0;
   foe.brain.taken++;
-  w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "duelist", damage });
+  w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe", damage });
   const broken = addPosture(foe, posture, POSTURE.enemyMax);
   if (foe.state === "stagger") return; // already open: hits land but the window does not close
   if (broken || foe.hp <= 0) return stagger(w, foe);
   // light hits do not interrupt a heavy windup past its midpoint: hyper armour makes heavies a real threat
   if (foe.state === "attack" && !heavy) {
-    const d = DUELIST_ATTACKS[foe.attack as keyof typeof DUELIST_ATTACKS];
+    const d = enemyType(foe.type).attacks[foe.attack];
     if (d && d.heavy && foe.stateT > d.startup / 2 && foe.stateT < d.startup) return; // armour covers the late windup only
   }
   setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);
@@ -165,7 +165,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
   freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
   w.slowmoDelay = PLAYER_ATTACKS.finisher.hitstop + 1; // the whole freeze first, then the slow-motion fall
   w.events.push({ t: "finisher", x: at.x, y: at.y, dir });
-  w.events.push({ t: "death", x: foe.x, y: foe.y, kind: "duelist" });
+  w.events.push({ t: "death", x: foe.x, y: foe.y, kind: "foe" });
 }
 
 /** Can the player start a finisher on this foe right now? */
@@ -183,7 +183,7 @@ export function stepBullets(w: World): void {
         if (Math.abs(b.x - foe.x) <= foe.w / 2 && b.y >= foe.y - foe.h && b.y <= foe.y) {
           const dir = Math.sign(b.vx);
           hurtFoe(w, foe, PISTOL.damage, PISTOL.posture, dir * PISTOL.knockback, { x: b.x, y: b.y }, true, PISTOL.hitstop);
-          w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "duelist" });
+          w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" });
           b.life = 0;
           break;
         }

@@ -1,0 +1,53 @@
+import { describe, it, expect } from "vitest";
+import { createWorld, step, type World } from "../src/sim/world.ts";
+import { A } from "../src/sim/actions.ts";
+import { setState } from "../src/sim/body.ts";
+import { ENEMIES } from "../src/data/enemies.ts";
+import { attackLength } from "../src/data/attacks.ts";
+import type { SimEvent } from "../src/sim/types.ts";
+
+function force(w: World, id: string) {
+  const f = w.foes[0]!;
+  f.attack = id; f.facing = w.player.x >= f.x ? 1 : -1;
+  setState(f, "attack", attackLength(ENEMIES[f.type]!.attacks[id]!));
+}
+function setup(type: string, gap: number) {
+  const w = createWorld(5, type); w.player.x = 200; w.foes[0]!.x = 200 + gap; w.foes[0]!.brain.cooldown = 1e9;
+  return w;
+}
+
+describe("every enemy type", () => {
+  for (const T of Object.values(ENEMIES)) {
+    it(`${T.id}: telegraphs meet CLAUDE.md minimums and every attack has AI weight`, () => {
+      for (const [id, d] of Object.entries(T.attacks)) {
+        expect(d.startup, id).toBeGreaterThanOrEqual(d.heavy || !d.parryable ? 30 : 18);
+        expect(T.ai.weights[id], id).toBeDefined();
+      }
+    });
+  }
+});
+
+describe("deckhand", () => {
+  it("the poke reaches past cutlass range and can be perfectly parried", () => {
+    const w = setup("deckhand", 44), log: SimEvent[] = [];
+    force(w, "poke");
+    for (let i = 1; i <= 40; i++) { step(w, i >= 16 && i <= 20 ? A.parry : 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "parry")).toBe(true);
+  });
+  it("the sweep cannot be parried but can be jumped", () => {
+    const parried = setup("deckhand", 36), log: SimEvent[] = [];
+    force(parried, "sweep");
+    for (let i = 1; i <= 45; i++) { step(parried, i >= 24 ? A.parry : 0); log.push(...parried.events); }
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const jumped = setup("deckhand", 36), log2: SimEvent[] = [];
+    force(jumped, "sweep");
+    for (let i = 1; i <= 45; i++) { step(jumped, i >= 22 && i <= 34 ? A.jump : 0); log2.push(...jumped.events); }
+    expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+  });
+  it("uses both attacks against a skilled bot", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    const seen = new Set<string>();
+    for (let s = 1; s <= 3; s++) { const w = createWorld(s, "deckhand"), b = createBot("skilled", s); for (let i = 0; i < 2400; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); } }
+    expect([...seen].sort()).toEqual(["poke", "sweep"]);
+  });
+});

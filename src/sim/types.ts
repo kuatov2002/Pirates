@@ -1,6 +1,6 @@
 import type { Rng } from "./rng.ts";
 
-export type Kind = "player" | "duelist";
+export type Kind = "player" | "foe";
 
 export type PlayerState =
   | "move" | "attack" | "parry" | "block" | "blockhit" | "deflect" | "recoil" | "guardbreak"
@@ -73,7 +73,7 @@ export interface FoeBrain {
 }
 
 export interface Player extends Fighter, PlayerExtra {}
-export interface Foe extends Fighter { brain: FoeBrain }
+export interface Foe extends Fighter { type: string; brain: FoeBrain }
 
 export interface Bullet { x: number; y: number; vx: number; life: number; owner: number }
 
@@ -120,4 +120,5 @@ export interface World {
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session
+  duelType: string; // enemy type the arena keeps sending
 }

@@ -60,7 +60,7 @@ describe("critic pass 2 fixes", () => {
     let hits = 0, guardAt = -1, hitAt = -1;
     for (let i = 0; i < 80 && guardAt < 0; i++) {
       step(w, [0, 13].includes(i) ? A.light : 0);
-      const n = w.events.filter((e) => e.t === "hit" && e.target === "duelist").length;
+      const n = w.events.filter((e) => e.t === "hit" && e.target === "foe").length;
       hits += n; if (n && hits === 2) hitAt = i;
       if (f.state === "guard") guardAt = i;
     }
@@ -85,7 +85,7 @@ describe("critic pass 1 fixes", () => {
     setState(f, "parried", 24);
     f.brain.cooldown = 9999;
     let hits = 0;
-    for (let i = 0; i < 90; i++) { step(w, i % 13 === 0 ? A.light : 0); hits += w.events.filter((e) => e.t === "hit" && e.target === "duelist").length; }
+    for (let i = 0; i < 90; i++) { step(w, i % 13 === 0 ? A.light : 0); hits += w.events.filter((e) => e.t === "hit" && e.target === "foe").length; }
     expect(hits).toBe(DUELIST_AI.punishHits);
   });
 });

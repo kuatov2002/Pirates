@@ -1,7 +1,7 @@
 // Scripted players for balance sims and captures. A bot reads only what a human can see on screen (foe pose and
 // how long it has been winding up), reacts after a human-like delay drawn from its own PRNG, and returns a held mask.
 import { A } from "./actions.ts";
-import { DUELIST_ATTACKS } from "../data/attacks.ts";
+import { enemyType } from "../data/enemies.ts";
 import { makeRng, next, int, type Rng } from "./rng.ts";
 import type { World } from "./types.ts";
 
@@ -34,7 +34,7 @@ export function botInput(b: Bot, w: World): number {
   // a new windup: plan the answer once, after the reaction delay
   if (f.state === "attack" && f.stateT <= 1 && b.seenAttack !== w.tick - f.stateT) {
     b.seenAttack = w.tick - f.stateT;
-    const d = DUELIST_ATTACKS[f.attack as keyof typeof DUELIST_ATTACKS];
+    const d = enemyType(f.type).attacks[f.attack];
     const react = int(b.rng, pr.reaction[0], pr.reaction[1]);
     if (d && !d.parryable) {
       if (next(b.rng) < pr.jumpThrust) hold(b, Math.max(react, d.startup - 12), A.jump | toward, 16);
@@ -55,7 +55,7 @@ export function botInput(b: Bot, w: World): number {
   // open windows: finish a broken guard, punish recovery, otherwise keep a fencing distance and press
   if (f.state === "stagger") return dist > 26 ? toward : w.tick % 2 ? A.light : 0;
   const recovering = f.state === "parried" || f.state === "hurt" || f.state === "pulled" ||
-    (f.state === "attack" && f.stateT > (DUELIST_ATTACKS[f.attack as keyof typeof DUELIST_ATTACKS]?.startup ?? 99) + 4);
+    (f.state === "attack" && f.stateT > (enemyType(f.type).attacks[f.attack]?.startup ?? 99) + 4);
   if (recovering && dist < 34) return out | (w.tick % 6 === 0 ? A.light : 0);
   if (dist > 34) out |= toward;
   else if (dist < 20) out |= away;

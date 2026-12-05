@@ -1,18 +1,55 @@
-// Enemy behaviour tuning. Frame data for attacks lives in attacks.ts.
-export const DUELIST_AI = {
-  openingDelay: 60,
-  cooldown: [34, 80] as const, // frames between attacks, rolled from the world PRNG
-  afterHurtCooldown: 26,
-  idealDist: [24, 34] as const,
-  attackDist: 44,
-  thrustMinDist: 34,
-  walkSpeed: 1.1,
-  weightsNear: { slash: 0.5, overhead: 0.35, thrust: 0.15 },
-  weightsFar: { slash: 0.25, overhead: 0.2, thrust: 0.55 },
-  guardReactDist: 46,
-  guardChance: 0.45,
-  guardFrames: 34,
-  dodgeMinDist: 50,
-  dodgeShotChance: 0.4,
-  punishHits: 2, // a parried duellist eats this many hits, then the next one meets his guard
-} as const;
+// Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, type AttackDef } from "./attacks.ts";
+
+export interface EnemyAI {
+  openingDelay: number;
+  cooldown: readonly [number, number]; // frames between attacks, rolled from the world PRNG
+  afterHurtCooldown: number;
+  idealDist: readonly [number, number];
+  attackDist: number;
+  farDist: number; // beyond this the "far" weights apply
+  walkSpeed: number;
+  weights: Record<string, { near: number; far: number }>;
+  guardReactDist: number;
+  guardChance: number;
+  guardFrames: number;
+  dodgeMinDist: number;
+  dodgeShotChance: number;
+  punishHits: number; // a parried foe eats this many hits, then the next one meets his guard
+  readsMash: boolean; // after three blocked hits in a row he deflects the fourth and ripostes
+  riposte: string | null;
+}
+
+export interface EnemyType {
+  id: string;
+  name_ru: string;
+  sea: "baltic" | "skerries" | "strait";
+  hp: number;
+  w: number;
+  h: number;
+  attacks: Record<string, AttackDef>;
+  ai: EnemyAI;
+}
+
+export const DUELIST_AI: EnemyAI = {
+  openingDelay: 60, cooldown: [34, 80], afterHurtCooldown: 26, idealDist: [24, 34], attackDist: 44, farDist: 34, walkSpeed: 1.1,
+  weights: { slash: { near: 0.5, far: 0.25 }, overhead: { near: 0.35, far: 0.2 }, thrust: { near: 0.15, far: 0.55 } },
+  guardReactDist: 46, guardChance: 0.45, guardFrames: 34, dodgeMinDist: 50, dodgeShotChance: 0.4, punishHits: 2, readsMash: true, riposte: "slash",
+};
+
+export const DECKHAND_AI: EnemyAI = {
+  openingDelay: 40, cooldown: [40, 90], afterHurtCooldown: 30, idealDist: [36, 46], attackDist: 52, farDist: 30, walkSpeed: 0.9,
+  weights: { poke: { near: 0.4, far: 0.8 }, sweep: { near: 0.6, far: 0.2 } },
+  guardReactDist: 40, guardChance: 0.15, guardFrames: 24, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
+};
+
+export const ENEMIES: Record<string, EnemyType> = {
+  duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
+  deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
+};
+
+export function enemyType(id: string): EnemyType {
+  const t = ENEMIES[id];
+  if (!t) throw new Error(`unknown enemy type ${id}`);
+  return t;
+}

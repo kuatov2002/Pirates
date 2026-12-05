@@ -16,22 +16,30 @@ export interface AttackDef {
   parryable: boolean;
   step: number; // forward px per frame during startup + active
   heavy: boolean; // heavy class: longer hitstop on block, heavy hit reaction
+  trail?: "light" | "rising" | "sweep" | "heavy" | "thrust" | "low"; // which blade trail the presenter draws
+  tell?: readonly [number, number]; // where an unparryable windup glows, px from the feet facing right (default: blade point)
 }
 
 const a = (d: AttackDef) => d;
 
 export const PLAYER_ATTACKS = {
   light1: a({ id: "light1", startup: 6, active: 3, recovery: 12, reach: [4, 30], height: [-38, -8], damage: 10, posture: 8, blockPosture: 10, knockback: 1.4, hitstop: 4, trauma: 0.22, parryable: true, step: 0.7, heavy: false }),
-  light2: a({ id: "light2", startup: 5, active: 3, recovery: 12, reach: [4, 30], height: [-40, -6], damage: 10, posture: 8, blockPosture: 10, knockback: 1.4, hitstop: 4, trauma: 0.22, parryable: true, step: 0.7, heavy: false }),
-  light3: a({ id: "light3", startup: 7, active: 3, recovery: 14, reach: [4, 34], height: [-44, -4], damage: 14, posture: 12, blockPosture: 16, knockback: 3.2, hitstop: 4, trauma: 0.34, parryable: true, step: 1.1, heavy: false }),
-  heavy: a({ id: "heavy", startup: 16, active: 4, recovery: 20, reach: [2, 36], height: [-52, 0], damage: 24, posture: 26, blockPosture: 34, knockback: 4.5, hitstop: 8, trauma: 0.5, parryable: true, step: 0.5, heavy: true }),
+  light2: a({ trail: "rising", id: "light2", startup: 5, active: 3, recovery: 12, reach: [4, 30], height: [-40, -6], damage: 10, posture: 8, blockPosture: 10, knockback: 1.4, hitstop: 4, trauma: 0.22, parryable: true, step: 0.7, heavy: false }),
+  light3: a({ trail: "sweep", id: "light3", startup: 7, active: 3, recovery: 14, reach: [4, 34], height: [-44, -4], damage: 14, posture: 12, blockPosture: 16, knockback: 3.2, hitstop: 4, trauma: 0.34, parryable: true, step: 1.1, heavy: false }),
+  heavy: a({ trail: "heavy", id: "heavy", startup: 16, active: 4, recovery: 20, reach: [2, 36], height: [-52, 0], damage: 24, posture: 26, blockPosture: 34, knockback: 4.5, hitstop: 8, trauma: 0.5, parryable: true, step: 0.5, heavy: true }),
   finisher: a({ id: "finisher", startup: 8, active: 3, recovery: 26, reach: [0, 30], height: [-48, 0], damage: 999, posture: 0, blockPosture: 0, knockback: 2, hitstop: 14, trauma: 0.75, parryable: false, step: 0.4, heavy: true }),
 } as const;
 
 export const DUELIST_ATTACKS = {
   slash: a({ id: "slash", startup: 20, active: 3, recovery: 18, reach: [4, 32], height: [-40, -8], damage: 1, posture: 0, blockPosture: 20, knockback: 2.2, hitstop: 5, trauma: 0.4, parryable: true, step: 0.9, heavy: false }),
-  overhead: a({ id: "overhead", startup: 32, active: 4, recovery: 24, reach: [2, 34], height: [-56, 0], damage: 2, posture: 0, blockPosture: 42, knockback: 3.5, hitstop: 7, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
-  thrust: a({ id: "thrust", startup: 32, active: 6, recovery: 30, reach: [6, 46], height: [-30, -12], damage: 2, posture: 0, blockPosture: 0, knockback: 3, hitstop: 7, trauma: 0.55, parryable: false, step: 2.6, heavy: true }),
+  overhead: a({ trail: "heavy", id: "overhead", startup: 32, active: 4, recovery: 24, reach: [2, 34], height: [-56, 0], damage: 2, posture: 0, blockPosture: 42, knockback: 3.5, hitstop: 7, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
+  thrust: a({ trail: "thrust", tell: [20, -23], id: "thrust", startup: 32, active: 6, recovery: 30, reach: [6, 46], height: [-30, -12], damage: 2, posture: 0, blockPosture: 0, knockback: 3, hitstop: 7, trauma: 0.55, parryable: false, step: 2.6, heavy: true }),
+} as const;
+
+// Deckhand with a boathook: a long poke kept at the hook's length, and a low sweep for the ankles that must be jumped.
+export const DECKHAND_ATTACKS = {
+  poke: a({ trail: "thrust", id: "poke", startup: 22, active: 4, recovery: 22, reach: [10, 50], height: [-34, -18], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 5, trauma: 0.35, parryable: true, step: 0.4, heavy: false }),
+  sweep: a({ trail: "low", tell: [-26, -8], id: "sweep", startup: 30, active: 5, recovery: 28, reach: [4, 44], height: [-11, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 6, trauma: 0.4, parryable: false, step: 0.3, heavy: true }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;

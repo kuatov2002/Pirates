@@ -1,7 +1,8 @@
 import { createWorld } from "./sim/world.ts";
 import { A, type ActionName } from "./sim/actions.ts";
 import { SCENARIOS } from "./data/scenarios.ts";
-import { DUELIST_ATTACKS, attackLength, type DuelistAttackId } from "./data/attacks.ts";
+import { attackLength } from "./data/attacks.ts";
+import { enemyType } from "./data/enemies.ts";
 import { setState } from "./sim/body.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, type Game } from "./main.ts";
@@ -10,8 +11,8 @@ import { simStep, render, type Game } from "./main.ts";
 export function installDevHook(game: Game): void {
   const queue: number[] = [];
   let bot: Bot | null = null;
-  const reset = (seed: number) => {
-    game.world = createWorld(seed);
+  const reset = (seed: number, foeType?: string) => {
+    game.world = createWorld(seed, foeType);
     game.prev.clear();
     queue.length = 0;
   };
@@ -30,13 +31,13 @@ export function installDevHook(game: Game): void {
       for (let i = 0; i < frames; i++) queue[i] = (queue[i] ?? 0) | mask; // overlapping presses combine
     },
     /** Make the first foe start an attack now (scripted review scenes). */
-    forceFoe: (attack: DuelistAttackId) => {
+    forceFoe: (attack: string) => {
       const f = game.world.foes[0]!;
       f.attack = attack;
       f.facing = game.world.player.x >= f.x ? 1 : -1;
-      setState(f, "attack", attackLength(DUELIST_ATTACKS[attack]));
+      setState(f, "attack", attackLength(enemyType(f.type).attacks[attack]!));
       game.world.events.length = 0;
-      game.world.events.push({ t: "telegraph", id: f.id, attack, x: f.x, y: f.y, unparryable: !DUELIST_ATTACKS[attack].parryable, facing: f.facing });
+      game.world.events.push({ t: "telegraph", id: f.id, attack, x: f.x, y: f.y, unparryable: !enemyType(f.type).attacks[attack]!.parryable, facing: f.facing });
       game.presenter.consume(game.world);
     },
     set: (path: string, value: number) => {
@@ -72,7 +73,7 @@ export function installDevHook(game: Game): void {
     loadScenario: (id: string) => {
       const sc = SCENARIOS[id];
       if (!sc) throw new Error(`unknown scenario ${id}`);
-      reset(sc.seed);
+      reset(sc.seed, sc.foeType);
       bot = null;
       game.world.player.x = sc.playerX;
       if (sc.foeX !== undefined) game.world.foes[0]!.x = sc.foeX;

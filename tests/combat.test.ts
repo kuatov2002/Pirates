@@ -135,7 +135,7 @@ describe("pistol", () => {
     step(w, A.shoot);
     run(w, PISTOL.startup + PISTOL.recovery + 2, 0, log);
     expect(log.filter((e) => e.t === "shot").length).toBe(1);
-    expect(log.some((e) => e.t === "bulletHit" && e.target === "duelist")).toBe(true);
+    expect(log.some((e) => e.t === "bulletHit" && e.target === "foe")).toBe(true);
     step(w, A.shoot);
     run(w, 10, 0, log);
     expect(w.player.state).toBe("reload");

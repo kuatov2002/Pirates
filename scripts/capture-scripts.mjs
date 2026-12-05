@@ -20,6 +20,9 @@ export const CAPTURES = {
   "hook-foe": { scenario: "duel", frames: 70, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 270], [5, "press", ["hook"], 1], [30, "press", ["light"], 1]] },
   "death": { scenario: "close-duel", frames: 140, steps: [[1, "set", "player.hp", 1], [10, "foe", "overhead"], [120, "press", ["jump"], 2]] },
   "run-jump": { scenario: "empty-deck", frames: 90, steps: [[5, "press", ["right"], 50], [20, "press", ["jump"], 12], [56, "press", ["left"], 25], [60, "press", ["jump"], 3]] },
+  "deckhand-poke": { scenario: "deckhand", frames: 70, steps: [[10, "foe", "poke"], [10 + 22 - 6, "press", ["parry"], 4]] },
+  "deckhand-sweep": { scenario: "deckhand", frames: 80, steps: [[10, "foe", "sweep"], [10 + 30 - 9, "press", ["jump"], 12]] },
+  "deckhand-duel": { scenario: "deckhand-duel", frames: 600, steps: [[1, "bot", "skilled", 3]] },
   "ai-duel": { scenario: "duel", frames: 600, steps: [[1, "bot", "skilled", 3]] },
   "newbie-duel": { scenario: "duel", frames: 600, steps: [[1, "bot", "newbie", 3]] },
 };

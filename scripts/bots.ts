@@ -7,9 +7,10 @@ const args = process.argv.slice(2), flag = (k: string, d: string) => { const i =
 const runs = Number(flag("runs", "200"));
 const policies: Policy[] = flag("policy", "all") === "all" ? ["newbie", "skilled", "expert"] : [flag("policy", "skilled") as Policy];
 const LIMIT = 60 * 90;
+const FOE = flag("foe", "duelist");
 
 export function duel(policy: Policy, seed: number) {
-  const w = createWorld(seed), bot = createBot(policy, seed);
+  const w = createWorld(seed, FOE), bot = createBot(policy, seed);
   let parries = 0, blocks = 0, hits = 0, frames = 0, staggers = 0, foeHits = 0, readings = 0;
   for (; frames < LIMIT; frames++) {
     step(w, botInput(bot, w));
@@ -17,9 +18,9 @@ export function duel(policy: Policy, seed: number) {
       if (e.t === "parry" && e.target === "player") parries++;
       if (e.t === "block" && e.target === "player") blocks++;
       if (e.t === "hit" && e.target === "player") hits++;
-      if (e.t === "hit" && e.target === "duelist") foeHits++;
+      if (e.t === "hit" && e.target === "foe") foeHits++;
       if (e.t === "stagger") staggers++;
-      if (e.t === "parry" && e.target === "duelist") readings++;
+      if (e.t === "parry" && e.target === "foe") readings++;
     }
     if (w.phase !== "fight") break;
   }

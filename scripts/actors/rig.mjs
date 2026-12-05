@@ -236,6 +236,10 @@ function drawBody(S) {
     ellipsoid(at("head", [-0.2, 2.2, 0]), F_("head").R, [5.2, 1.1, 4.6], PART.head, mat("hat"));
     ellipsoid(at("head", [-0.2, 3.0, 0]), F_("head").R, [3.0, 1.9, 2.8], PART.head, mat("hat"));
     if (P.hatTrim) ellipsoid(at("head", [-0.2, 2.0, 0]), F_("head").R, [5.4, 0.45, 4.8], PART.head, mat(P.hatTrim));
+  } else if (P.hat === "cap") {
+    // a knitted sailor's cap: a soft dome pulled low, a rolled brim
+    ellipsoid(at("head", [-0.4, 1.6, 0]), F_("head").R, [3.3, 2.4, 3.1], PART.head, mat("hat"));
+    ellipsoid(at("head", [-0.3, 0.5, 0]), F_("head").R, [3.5, 0.8, 3.3], PART.head, mat("hat"));
   } else if (P.hat === "bandana") {
     ellipsoid(at("head", [-0.3, 1.2, 0]), F_("head").R, [3.3, 2.3, 3.0], PART.head, mat("hat"));
     sweep(at("head", [-2.6, 0.6, 0]), at("head", [-5.2, -1.8, -0.5]), 1.1, 0.7, PART.head, mat("hat"));
@@ -295,6 +299,13 @@ const haft = (T, from, to, a, d, r = 0.8) => {
   for (let i = from; i <= to; i += 0.4) for (let k = -r; k <= r + 0.01; k += 0.4) T(i, k, k > 0.1 ? d : a);
 };
 export const WEAPONS = {
+  // a boathook: a long ash haft with an iron point and a back-curved hook
+  boathook: { two: -10, draw(T) {
+    haft(T, -16, 30, STEEL.wood, STEEL.woodD, 0.6);
+    for (let i = 30; i <= 36; i += 0.4) T(i, 0, i > 34.5 ? STEEL.hi : STEEL.b);
+    for (let k = 0; k <= 4; k += 0.4) T(31 - k * 0.5, -k, k > 3 ? STEEL.hi : STEEL.d);
+    for (let i = 29; i <= 31; i += 0.4) for (let k = -0.8; k <= 0.8; k += 0.4) T(i, k, STEEL.dark);
+  } },
   // a boarding cutlass: short, broad, curved toward the edge, with a gold knuckle bow
   cutlass: { two: -4.4, draw(T) {
     haft(T, -2.6, 2.2, STEEL.grip, STEEL.gripD);

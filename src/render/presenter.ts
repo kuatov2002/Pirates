@@ -2,7 +2,8 @@
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
 import { POSTURE, HEALTH, SHAKE, HURT } from "../data/combat.ts";
-import { DUELIST_ATTACKS } from "../data/attacks.ts";
+import { enemyType } from "../data/enemies.ts";
+import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
 import { loadSprite, frameAt, drawSprite, type Sprite, type SpriteDoc } from "./sprites.ts";
 import { paintBackdrop, drawLive, C } from "./scene.ts";
 import { Vfx } from "./vfx.ts";
@@ -13,6 +14,9 @@ import { shakeOffset } from "./shake.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import playerDoc from "../../assets/actors/player.sprite.json";
 import duelistDoc from "../../assets/actors/duelist.sprite.json";
+import deckhandDoc from "../../assets/actors/deckhand.sprite.json";
+
+const foeAttackOf = (f: Foe, id: string): AttackDef | undefined => enemyType(f.type).attacks[id];
 
 export interface Settings { shake: number; flash: number }
 
@@ -23,7 +27,7 @@ const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip"
 export class Presenter {
   readonly vfx = new Vfx();
   readonly sfx = new Sfx();
-  private sprites: Record<"player" | "duelist", Sprite>;
+  private sprites: Record<string, Sprite>;
   private backdrop = paintBackdrop();
   private trauma = 0;
   private kick = { x: 0, y: 0 };
@@ -41,7 +45,7 @@ export class Presenter {
   lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
   constructor() {
-    this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc) };
+    this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc), deckhand: loadSprite(deckhandDoc as SpriteDoc) };
   }
 
   private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }
@@ -64,7 +68,9 @@ export class Presenter {
           if (e.speed > 5.5) this.shake(0.12);
           break;
         case "strike": {
-          const heavy = e.heavy, kind = e.kind === "duelist" ? (e.attack === "thrust" ? "thrust" : e.attack === "overhead" ? "heavy" : "foe") : e.attack === "heavy" ? "heavy" : e.attack === "light2" ? "rising" : e.attack === "light3" ? "sweep" : "light";
+          const heavy = e.heavy, f = w.foes.find((o) => o.id === e.id);
+          const d = e.kind === "foe" ? (f ? foeAttackOf(f, e.attack) : undefined) : PLAYER_ATTACKS[e.attack as keyof typeof PLAYER_ATTACKS];
+          const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
           if (e.attack !== "finisher" && !stopped) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
@@ -74,7 +80,7 @@ export class Presenter {
         case "telegraph":
           this.telegraphs.set(e.id, { tick: w.tick, unparryable: e.unparryable, id: e.id });
           this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable);
-          this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : DUELIST_ATTACKS[e.attack as keyof typeof DUELIST_ATTACKS]?.heavy ? 0.9 : 0.5);
+          this.snd(e.unparryable ? "telegraphDanger" : "telegraph", e.x, e.unparryable ? 1 : w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.heavy ? 0.9 : 0.5);
           break;
         case "hit": {
           const onPlayer = e.target === "player";
@@ -171,7 +177,7 @@ export class Presenter {
       case "pulled": return ["hurt", f.stateT];
       // through the clash freeze the parried swing holds its strike frame, so the blades visibly meet
       case "parried": {
-        const d = DUELIST_ATTACKS[f.attack as keyof typeof DUELIST_ATTACKS];
+        const d = foeAttackOf(f, f.attack);
         return f.stateT === 0 && d ? [f.attack === "overhead" ? "clashhigh" : "clash", 0] : ["parried", f.stateT];
       }
       case "hurt": return [f.stateLen >= HURT.heavyHitstun ? "hurtheavy" : "hurt", f.stateT];
@@ -213,13 +219,13 @@ export class Presenter {
     for (const f of w.foes) {
       const at = lerp(f), [tag, t] = this.foeTag(w, f), tg = this.telegraphs.get(f.id);
       const danger = f.state === "attack" && tg && tg.unparryable && (w.tick - tg.tick) < 14 && Math.floor((w.tick - tg.tick) / 3) % 2 === 0;
-      this.drawFighter(ctx, this.sprites.duelist, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
+      this.drawFighter(ctx, this.sprites[f.type]!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       this.drawTelegraph(ctx, w, f, at);
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
     this.lastDrawnX = pa.x;
     this.drawHook(ctx, p, pa);
-    this.drawFighter(ctx, this.sprites.player, ptag, pt, pa.x, pa.y, p);
+    this.drawFighter(ctx, this.sprites.player!, ptag, pt, pa.x, pa.y, p);
     for (const t of this.tracers) {
       ctx.fillStyle = t.life > 2 ? C.gold3 : C.gold2;
       ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
@@ -235,14 +241,14 @@ export class Presenter {
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
       const [tag, t] = this.playerTag(w, p);
-      this.drawFighter(ctx, this.sprites.player, tag, t, pa.x, pa.y, p);
+      this.drawFighter(ctx, this.sprites.player!, tag, t, pa.x, pa.y, p);
     }
     if (this.inkout > 0 && s.flash > 0) {
       ctx.fillStyle = C.ink;
       ctx.fillRect(0, 0, W, H);
       for (const f of [...w.foes, p] as Fighter[]) {
         const at = lerp(f), [tag, t] = f.kind === "player" ? this.playerTag(w, f as Player) : this.foeTag(w, f as Foe);
-        const spr = f.kind === "player" ? this.sprites.player : this.sprites.duelist;
+        const spr = this.sprites[f.kind === "player" ? "player" : (f as Foe).type]!;
         drawSprite(ctx, spr, frameAt(spr, tag, t, LOOP.has(tag)), at.x + ox, at.y + oy, f.facing, "flash");
       }
     }
@@ -257,10 +263,10 @@ export class Presenter {
   /** In-world cues on the foe: the stagger mark when its guard is broken (the windup glint is an effect). */
   private drawTelegraph(ctx: CanvasRenderingContext2D, w: World, f: Foe, at: { x: number; y: number }) {
     if (f.state === "stagger") this.drawOpen(ctx, w, at);
-    const d = DUELIST_ATTACKS[f.attack as keyof typeof DUELIST_ATTACKS];
+    const d = foeAttackOf(f, f.attack);
     // an unparryable windup keeps a hot point on the drawn-back hand until the blade goes live
     if (f.state === "attack" && d && !d.parryable && f.stateT < d.startup) {
-      const x = at.x + f.facing * 20, y = at.y - 23, r = f.stateT % 8 < 4 ? 2 : 1; // at the rapier point
+      const tell = d.tell ?? [20, -23], x = at.x + f.facing * tell[0], y = at.y + tell[1], r = f.stateT % 8 < 4 ? 2 : 1; // at the weapon point
       ctx.fillStyle = C.red1;
       ctx.fillRect(x - r - 1, y, r * 2 + 3, 1);
       ctx.fillRect(x, y - r - 1, 1, r * 2 + 3);
