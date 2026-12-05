@@ -236,6 +236,11 @@ function drawBody(S) {
     ellipsoid(at("head", [-0.2, 2.2, 0]), F_("head").R, [5.2, 1.1, 4.6], PART.head, mat("hat"));
     ellipsoid(at("head", [-0.2, 3.0, 0]), F_("head").R, [3.0, 1.9, 2.8], PART.head, mat("hat"));
     if (P.hatTrim) ellipsoid(at("head", [-0.2, 2.0, 0]), F_("head").R, [5.4, 0.45, 4.8], PART.head, mat(P.hatTrim));
+  } else if (P.hat === "morion") {
+    // a steel morion: a crested dome with a brim curling up front and back
+    ellipsoid(at("head", [-0.2, 2.0, 0]), F_("head").R, [3.6, 2.6, 3.4], PART.head, mat("hat"));
+    ellipsoid(at("head", [-0.2, 1.0, 0]), F_("head").R, [5.6, 0.7, 4.0], PART.head, mat("hat"));
+    ellipsoid(at("head", [-0.2, 3.9, 0]), F_("head").R, [3.2, 1.1, 0.7], PART.head, mat("hat"));
   } else if (P.hat === "cap") {
     // a knitted sailor's cap: a soft dome pulled low, a rolled brim
     ellipsoid(at("head", [-0.4, 1.6, 0]), F_("head").R, [3.3, 2.4, 3.1], PART.head, mat("hat"));
@@ -306,6 +311,13 @@ export const WEAPONS = {
     for (let i = 3; i <= 18; i += 0.4) T(i, 0.4, STEEL.wood);
     for (let i = -1; i <= 1.5; i += 0.4) T(i, -1.8, STEEL.gold);
     T(31.4, -0.8, STEEL.hi);
+  } },
+  // a halberd: a long haft, an axe blade with a back spike, a long top point
+  halberd: { two: -12, draw(T) {
+    haft(T, -16, 34, STEEL.wood, STEEL.woodD, 0.6);
+    blade(T, 34, 8, 1.2);
+    for (let i = 27; i <= 33; i += 0.4) for (let k = 0; k <= 6 - Math.abs(i - 30) * 0.8; k += 0.4) T(i, k, k > 4 ? STEEL.hi : k > 1.5 ? STEEL.b : STEEL.d);
+    for (let k = 0; k <= 3; k += 0.4) T(30, -k, STEEL.d);
   } },
   // a boathook: a long ash haft with an iron point and a back-curved hook
   boathook: { two: -10, draw(T) {

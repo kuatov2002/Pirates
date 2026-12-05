@@ -12,11 +12,10 @@ import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
-import playerDoc from "../../assets/actors/player.sprite.json";
-import duelistDoc from "../../assets/actors/duelist.sprite.json";
-import deckhandDoc from "../../assets/actors/deckhand.sprite.json";
-import barrelDoc from "../../assets/props/barrel.sprite.json";
-import musketeerDoc from "../../assets/actors/musketeer.sprite.json";
+
+// every baked actor and prop is picked up by name: assets/actors/<type>.sprite.json, assets/props/<name>.sprite.json
+const SPRITE_DOCS = import.meta.glob(["../../assets/actors/*.sprite.json", "../../assets/props/*.sprite.json"], { eager: true, import: "default" }) as Record<string, SpriteDoc>;
+const spriteName = (path: string) => path.split("/").pop()!.replace(".sprite.json", "");
 
 const foeAttackOf = (f: Foe, id: string): AttackDef | undefined => enemyType(f.type).attacks[id];
 
@@ -47,7 +46,7 @@ export class Presenter {
   lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
   constructor() {
-    this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc), deckhand: loadSprite(deckhandDoc as SpriteDoc), barrel: loadSprite(barrelDoc as SpriteDoc), musketeer: loadSprite(musketeerDoc as SpriteDoc) };
+    this.sprites = Object.fromEntries(Object.entries(SPRITE_DOCS).map(([path, doc]) => [spriteName(path), loadSprite(doc)]));
   }
 
   private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }

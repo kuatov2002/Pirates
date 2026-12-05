@@ -50,6 +50,13 @@ export const MUSKETEER_ATTACKS = {
   butt: a({ trail: "heavy", id: "butt", startup: 18, active: 3, recovery: 20, reach: [4, 28], height: [-38, -10], damage: 1, posture: 0, blockPosture: 22, knockback: 3.2, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
 } as const;
 
+// Hanseatic guard with a halberd: a wide two-handed sweep at chest height (parry), and a spiked lunge he leans
+// his whole weight into (unparryable: step back out of its long reach or jump it).
+export const GUARD_ATTACKS = {
+  cleave: a({ trail: "heavy", id: "cleave", startup: 30, active: 5, recovery: 26, reach: [4, 46], height: [-46, -10], damage: 2, posture: 0, blockPosture: 38, knockback: 3.6, hitstop: 7, trauma: 0.5, parryable: true, step: 0.6, heavy: true }),
+  spike: a({ trail: "thrust", tell: [30, -26], id: "spike", startup: 34, active: 5, recovery: 30, reach: [8, 56], height: [-32, -14], damage: 2, posture: 0, blockPosture: 0, knockback: 3.2, hitstop: 7, trauma: 0.5, parryable: false, step: 1.8, heavy: true }),
+} as const;
+
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;
 export type DuelistAttackId = keyof typeof DUELIST_ATTACKS;
 

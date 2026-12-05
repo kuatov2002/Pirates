@@ -17,6 +17,15 @@ function setup(type: string, gap: number) {
 
 describe("every enemy type", () => {
   for (const T of Object.values(ENEMIES)) {
+    it(`${T.id}: uses every attack against a skilled bot within two minutes`, async () => {
+      const { createBot, botInput } = await import("../src/sim/bot.ts");
+      const seen = new Set<string>();
+      for (let s = 1; s <= 4 && seen.size < Object.keys(T.attacks).length; s++) {
+        const w = createWorld(s, T.id), b = createBot("skilled", s);
+        for (let i = 0; i < 1800; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); }
+      }
+      expect([...seen].sort()).toEqual(Object.keys(T.attacks).sort());
+    });
     it(`${T.id}: telegraphs meet CLAUDE.md minimums and every attack has AI weight`, () => {
       for (const [id, d] of Object.entries(T.attacks)) {
         expect(d.startup, id).toBeGreaterThanOrEqual(d.heavy || !d.parryable ? 30 : 18);
@@ -43,12 +52,10 @@ describe("deckhand", () => {
     for (let i = 1; i <= 45; i++) { step(jumped, i >= 22 && i <= 34 ? A.jump : 0); log2.push(...jumped.events); }
     expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
   });
-  it("uses both attacks against a skilled bot", async () => {
-    const { createBot, botInput } = await import("../src/sim/bot.ts");
-    const seen = new Set<string>();
-    for (let s = 1; s <= 3; s++) { const w = createWorld(s, "deckhand"), b = createBot("skilled", s); for (let i = 0; i < 2400; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); } }
-    expect([...seen].sort()).toEqual(["poke", "sweep"]);
+  it("keeps the poke at hook length", () => {
+    expect(ENEMIES.deckhand!.ai.idealDist[0]).toBeGreaterThan(30);
   });
+
 });
 
 describe("musketeer", () => {

@@ -1,6 +1,6 @@
 import { createWorld } from "./sim/world.ts";
 import { A, type ActionName } from "./sim/actions.ts";
-import { SCENARIOS } from "./data/scenarios.ts";
+import { SCENARIOS, type Scenario } from "./data/scenarios.ts";
 import { attackLength } from "./data/attacks.ts";
 import { enemyType } from "./data/enemies.ts";
 import { startFoeAttack } from "./sim/foe.ts";
@@ -72,7 +72,8 @@ export function installDevHook(game: Game): void {
       requestAnimationFrame(grab);
     }),
     loadScenario: (id: string) => {
-      const sc = SCENARIOS[id];
+      // "duel:<type>" is a duel against any enemy type, for captures and the critic
+      const sc: Scenario | undefined = id.startsWith("duel:") ? { id, seed: 3, playerX: 150, foeX: 330, foeType: id.slice(5) } : SCENARIOS[id];
       if (!sc) throw new Error(`unknown scenario ${id}`);
       reset(sc.seed, sc.foeType);
       bot = null;

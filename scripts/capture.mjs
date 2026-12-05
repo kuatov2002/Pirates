@@ -10,6 +10,15 @@ import { CAPTURES } from "./capture-scripts.mjs";
 
 const args = process.argv.slice(2), flag = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
 const ids = (flag("scenario", "") || "").split(",").filter(Boolean);
+// "moves:<type>": every attack of an enemy type, one after another against a standing hero, for silent review
+const { ENEMIES } = await import("../src/data/enemies.ts");
+for (const id of ids) if (id.startsWith("moves:")) {
+  const T = ENEMIES[id.slice(6)];
+  if (!T) continue;
+  const steps = [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 200 + Math.max(30, Math.min(T.ai.idealDist[0], 140))]];
+  Object.keys(T.attacks).forEach((a, i) => steps.push([10 + i * 110, "foe", a]));
+  CAPTURES[id] = { scenario: `duel:${T.id}`, frames: 10 + Object.keys(T.attacks).length * 110, steps };
+}
 if (!ids.length || ids.some((i) => !CAPTURES[i])) { console.error(`--scenario one of: ${Object.keys(CAPTURES).join(", ")}`); process.exit(1); }
 const every = Number(flag("every", 2)), scale = Number(flag("scale", 3));
 
@@ -24,7 +33,7 @@ await page.goto(server.resolvedUrls.local[0]);
 await page.waitForFunction(() => window.__salt);
 
 for (const id of ids) {
-  const cap = CAPTURES[id], dir = `captures/${id}`;
+  const cap = CAPTURES[id], dir = `captures/${id.replace(/[:]/g, "-")}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   await page.evaluate((sc) => window.__salt.loadScenario(sc), cap.scenario);
@@ -47,7 +56,7 @@ for (const id of ids) {
     states.push(`${String(f).padStart(4, "0")} ${shot.info}`);
   }
   writeFileSync(`${dir}/frames.txt`, states.join("\n") + "\n");
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", `scale=iw*${scale}:ih*${scale}:flags=neighbor`, "-pix_fmt", "yuv420p", `${dir}/${id}.mp4`]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", `scale=iw*${scale}:ih*${scale}:flags=neighbor`, "-pix_fmt", "yuv420p", `${dir}/clip.mp4`]);
   // contact sheet: every Nth frame in a grid, native size
   const from = Number(flag("from", 1)), to = Math.min(cap.frames, Number(flag("to", cap.frames))), picks = [];
   for (let f = from; f <= to; f += every) picks.push(f);
