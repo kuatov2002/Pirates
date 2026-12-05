@@ -102,4 +102,65 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
     expect(appears).toBeGreaterThan(20);
     expect(inSolid).toBe(0);
   }, 120000);
+
+  // G3 pass 4: stillness is not progress. The crew must keep coming, wherever the hero stands.
+  const TYPES = ["merchant", "warship", "fireship", "cog", "ghost"] as const;
+  it("no refuge: an idle hero on any surface of 15 ships is hurt, or his yard dropped, within 60 s", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts"), { navGraph } = await import("../src/sim/nav.ts");
+    const refuges: string[] = [];
+    for (const type of TYPES) for (let seed = 5000; seed < 5003; seed++) {
+      const { level } = generateShip(seed, type), crew = shipCrew(seed, type, level.spawns!.length).join(",");
+      for (const s of navGraph(createWorld(seed, crew, level).level).S.filter((q) => q.x1 - q.x0 >= 20)) {
+        const w = createWorld(seed, crew, level), p = w.player, x = Math.round((s.x0 + s.x1) / 2);
+        let hurt = false;
+        for (let t = 0; t < 3600 && !hurt && w.phase === "fight"; t++) {
+          if (p.state === "move") { p.x = x; p.y = s.y; p.vx = 0; p.vy = 0; p.onGround = true; }
+          const hp = p.hp; step(w, 0);
+          hurt = p.hp < hp || w.events.some((e) => e.t === "yardCut"); p.hp = 4;
+        }
+        if (!hurt) refuges.push(`${type} ${seed} ${s.x0}-${s.x1}@${s.y}`);
+      }
+    }
+    expect(refuges).toEqual([]);
+  }, 120000);
+
+  it("the crew keeps coming at an idle hero at the bow: under 2% of foes stand 30 s without attacking", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    let foes = 0, idle = 0;
+    for (const type of TYPES) for (let seed = 5000; seed < 5012; seed++) {
+      const { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), p = w.player, sx = p.x, sy = p.y;
+      const stillSince = new Map<number, number>(), attacked = new Set<number>(), last = new Map<number, number>();
+      for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
+        if (p.state === "move") { p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.onGround = true; }
+        step(w, 0); p.hp = 4;
+        for (const f of w.foes) {
+          if (f.state === "attack") attacked.add(f.id);
+          const moved = Math.abs(f.x - (last.get(f.id) ?? f.x)) > 0.3 || f.state !== "move";
+          if (moved || !stillSince.has(f.id)) stillSince.set(f.id, t);
+          last.set(f.id, f.x);
+        }
+      }
+      for (const f of w.foes) if (f.state !== "dead") { foes++; if (!attacked.has(f.id) && 3600 - stillSince.get(f.id)! >= 1800) idle++; }
+    }
+    expect(idle / foes).toBeLessThan(0.02);
+  }, 120000);
+
+  it("in a skilled bot's boardings foes rarely stand inside each other and few fights stall", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts"), { createBot, botInput } = await import("../src/sim/bot.ts");
+    let frames = 0, stacked = 0, stalls = 0;
+    for (const type of TYPES) for (let seed = 9000; seed < 9006; seed++) {
+      const { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), b = createBot("skilled", seed);
+      let t = 0;
+      for (; t < 3 * 3600 && w.phase === "fight"; t++) {
+        step(w, botInput(b, w)); frames++;
+        const al = w.foes.filter((f) => f.state !== "dead" && f.onGround);
+        if (al.some((a, i) => al.some((c, j) => j > i && Math.abs(a.y - c.y) < 1 && Math.abs(a.x - c.x) < 8))) stacked++;
+      }
+      if (w.phase === "fight") stalls++;
+    }
+    expect(stacked / frames).toBeLessThan(0.02);
+    expect(stalls).toBeLessThanOrEqual(3);
+  }, 180000);
 });

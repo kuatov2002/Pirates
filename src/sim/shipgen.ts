@@ -165,10 +165,27 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)
-    spawns: [0.3, 0.5, 0.7, 0.9].map((k) => L.foeSlots[Math.min(L.foeSlots.length - 1, Math.floor(k * L.foeSlots.length))]!).filter(Boolean),
+    spawns: posts(L.foeSlots, solids),
     ship: L,
   };
   return { level, layout: L };
+
+  /** Four posts spread along the ship, each its own foe slot; with fewer slots than posts, the extra man stands a
+   * stride along the same footing (never two men on one spot: a crate step holds one body). */
+  function posts(slots: { x: number; y: number }[], sol: Solid[]): { x: number; y: number }[] {
+    const used = new Set<number>(), out: { x: number; y: number }[] = [];
+    const fits = (x: number, y: number) => !sol.some((s) => s.x0 + 2 < x + 8 && s.x1 - 2 > x - 8 && s.y0 < y - 0.5 && s.y1 > y - 40) && sol.concat(platforms.map((q) => ({ x0: q.x0, x1: q.x1, y0: q.y, y1: q.y + 1 }))).some((s) => Math.abs(s.y0 - y) < 0.5 && x >= s.x0 && x <= s.x1);
+    for (const k of [0.3, 0.5, 0.7, 0.9]) {
+      if (!slots.length) break;
+      const want = Math.min(slots.length - 1, Math.floor(k * slots.length));
+      // (never one of the first slots the spread skips: those stand by the bow, where the hero comes aboard)
+      const free = [...slots.keys()].filter((i) => !used.has(i) && i >= Math.floor(0.3 * slots.length)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+      if (free !== undefined) { used.add(free); out.push(slots[free]!); continue; }
+      const s = slots[want]!, spot = [28, -28, 56, -56].map((d) => ({ x: s.x + d, y: s.y })).find((c) => fits(c.x, c.y) && !out.some((o) => Math.abs(o.y - c.y) < 1 && Math.abs(o.x - c.x) < 26));
+      if (spot) out.push(spot);
+    }
+    return out;
+  }
 
   function place(p: Piece, ox: number, oy: number): void {
     for (const s of p.solids ?? []) solids.push({ x0: ox + s.x0, x1: ox + s.x1, y0: oy + s.y0, y1: oy + s.y1 });

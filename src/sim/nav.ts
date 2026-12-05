@@ -77,7 +77,9 @@ export function navGraph(L: Level): NavGraph {
     const out: NavEdge[] = [];
     for (const e of edges[a.id]!) {
       if (e.kind === "climb") { out.push(e); continue; }
-      const xs = e.fromLo === e.fromHi ? [e.fromLo] : [...Array(9).keys()].map((k) => Math.round(e.fromLo + ((e.fromHi - e.fromLo) * k) / 8));
+      // only where a foe's body can stand: a takeoff flush against a wall cannot be walked to (bodies stop 2 px into it)
+      const stands = (x: number) => !L.solids.some((s) => s.x0 + 2 < x + 8 && s.x1 - 2 > x - 8 && s.y0 < a.y - 0.5 && s.y1 > a.y - 40);
+      const xs = (e.fromLo === e.fromHi ? [e.fromLo] : [...Array(9).keys()].map((k) => Math.round(e.fromLo + ((e.fromHi - e.fromLo) * k) / 8))).filter(stands);
       const byLanding = new Map<number, number[]>();
       for (const x of xs) { const to = tryMove(L, S, a, S[e.to]!, e, x); if (to >= 0 && to !== a.id) byLanding.set(to, [...(byLanding.get(to) ?? []), x]); }
       for (const [to, ok] of byLanding) if (!out.some((o) => o.to === to && o.kind === e.kind && o.fromLo === Math.min(...ok))) out.push({ ...e, to, fromLo: Math.min(...ok), fromHi: Math.max(...ok), at: ok });
@@ -94,9 +96,16 @@ export interface HopPlan { x: number; lip: number; up: boolean }
 type Body = Pick<Fighter, "x" | "y" | "vx" | "vy" | "onGround">;
 
 /** Start a hop or a leap from where the body stands toward a surface (rising past `over`, if something stands between). */
+/** Where a hop from x onto a surface comes down: just inboard of the near end when it is beside him, a stride along
+ * when he is under it. */
+export function hopAim(x: number, to: Surface): number {
+  const beside = to.x1 < x - 1 || to.x0 > x + 1;
+  return beside ? (to.x1 < x ? to.x1 - NAV.inboard : to.x0 + NAV.inboard) : Math.max(to.x0 + 6, Math.min(to.x1 - 6, x + Math.sign((to.x0 + to.x1) / 2 - x) * 8));
+}
+
 export function launchHop(f: Body, to: Surface, over?: number): HopPlan {
   const lip = Math.min(to.y, over ?? to.y), rise = f.y - lip, beside = to.x1 < f.x - 1 || to.x0 > f.x + 1;
-  const x = beside ? (to.x1 < f.x ? to.x1 - NAV.inboard : to.x0 + NAV.inboard) : Math.max(to.x0 + 6, Math.min(to.x1 - 6, f.x + Math.sign((to.x0 + to.x1) / 2 - f.x) * 8));
+  const x = hopAim(f.x, to);
   const vy = Math.sqrt(2 * FEEL.gravityDown * (Math.max(0, rise) + NAV.clear)), flight = vy / FEEL.gravityDown + Math.sqrt((2 * (NAV.clear + Math.max(0, f.y - to.y < 0 ? to.y - f.y : 0))) / FEEL.gravityDown);
   const up = rise > 2 && beside;
   f.vy = -vy; f.onGround = false;
@@ -128,7 +137,10 @@ function tryMove(L: Level, S: Surface[], a: Surface, b: Surface, e: NavEdge, x: 
 
 /** The surface a body stands on (or will land on), by its feet. */
 export function surfaceOf(L: Level, g: NavGraph, x: number, y: number, onGround: boolean): Surface | undefined {
-  return surfaceAt(g.S, x, onGround ? y : groundBelow(L, x, y));
+  // a body is held up while its feet overlap the edge, so a foe stands on a surface with his middle up to a half
+  // body past its end: the nearest surface at his feet within that
+  const feet = onGround ? y : groundBelow(L, x, y);
+  return surfaceAt(g.S, x, feet) ?? g.S.filter((s) => Math.abs(s.y - feet) < 0.6 && x >= s.x0 - 8 && x <= s.x1 + 8).sort((a, b) => Math.min(Math.abs(x - a.x0), Math.abs(x - a.x1)) - Math.min(Math.abs(x - b.x0), Math.abs(x - b.x1)))[0];
 }
 
 /** The first move of the shortest route from one surface to another (fewest moves, then least walking). */

@@ -160,10 +160,13 @@ function drown(w: World): void {
 
 /** Push a body sideways, but never into a solid: bodies part in the open, a hull or a crate stops the shove. */
 /** Push a body aside, never into a solid and never off the edge it stands on; false when it would not go. */
-function shove(w: World, f: World["player"] | World["foes"][number], dx: number): boolean {
+const HELPLESS = new Set(["stagger", "hurt", "parried", "pulled"]);
+
+function shove(w: World, f: World["player"] | World["foes"][number], dx: number, crushed = false): boolean {
   const x = f.x + dx, half = f.w / 2;
   if (w.level.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < f.y - 0.5 && s.y1 > f.y - f.h)) return false;
-  if (f.onGround && groundBelow(w.level, x, f.y - 1) > f.y + 0.5) return false;
+  // (a man in control holds at an edge; one reeling, broken or out cold goes where he is pushed)
+  if (f.onGround && !crushed && !HELPLESS.has(f.state) && groundBelow(w.level, x, f.y - 1) > f.y + 0.5) return false;
   f.x = x;
   return true;
 }
@@ -173,7 +176,8 @@ function separate(w: World): void {
   const p = w.player;
   for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
     const a = w.foes[i]!, b = w.foes[j]!;
-    if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > 16) continue;
+    // two men on their feet jostle only on the same footing (crate steps are 14 px apart: neighbours, not a crowd)
+    if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > (a.onGround && b.onGround ? 4 : 16)) continue;
     const min = Math.max((a.w + b.w) / 2 + 2, 26), dx = b.x - a.x; // foes keep a body's width apart: a crowd, never a blob
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
@@ -186,11 +190,19 @@ function separate(w: World): void {
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
-    if (Math.abs(p.y - f.y) > 16) continue;
+    if (Math.abs(p.y - f.y) > (p.onGround && f.onGround ? 4 : 16)) continue;
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
     shove(w, p, -s * push * (shove(w, f, s * push) ? 1 : 2)); // a foe at an edge holds: the hero is the one moved
+  }
+  // two still standing inside each other after all that (the hero at a wall, two men squeezed against a lip): the
+  // crowd crushes the one with the edge at his back over it
+  for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
+    const a = w.foes[i]!, b = w.foes[j]!;
+    if (a.state === "dead" || b.state === "dead" || !a.onGround || !b.onGround || Math.abs(a.y - b.y) > 0.5 || Math.abs(a.x - b.x) >= 8) continue;
+    for (const [m, out] of [[a, Math.sign(a.x - b.x) || -1], [b, Math.sign(b.x - a.x) || 1]] as const)
+      if (groundBelow(w.level, m.x + out * 12, m.y - 1) > m.y + 0.5 && shove(w, m, out * 12, true)) break;
   }
 }
 

@@ -94,6 +94,9 @@ export interface FoeBrain {
   climbT: number;
   climbLost: number; // frames the hero has been off the yard this climber is going up to
   read: boolean; // an elite whose signature the hero has read: finish him and it is the hero's
+  lastMelee: number; // tick of his last blade attack: turns go round
+  queueT: number; // frames he has waited his turn at a takeoff
+  goingTo: number; // x of the takeoff his route walks him to this frame (NaN when none)
   sigNear: boolean; // this signature found the hero in its reach and he answered it as it asks
   sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
   vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it

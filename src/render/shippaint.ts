@@ -158,6 +158,17 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   }
 }
 
+/** The hull's lower outline at x (the planking polygon drawn in the hull layer): the keel, rising along the raked
+ * bow and stern to the deck; the wet skin below the waterline stops there, never a slab of dark sea under the keel. */
+function hullBottom(level: Level, x: number): number {
+  const belly = level.ship ? STYLE[level.ship.type].belly : 0, top = DECK_Y - 10, keel = DECK_Y + HOLD_FLOOR + 16;
+  const a0 = level.left - 6 - belly, a1 = level.left + 14 - belly, b0 = level.right + 6 + belly, b1 = level.right - 10 + belly;
+  if (x < a0 || x > b0) return top;
+  if (x < a1) return top + ((x - a0) / (a1 - a0)) * (keel - top);
+  if (x > b1) return top + ((b0 - x) / (b0 - b1)) * (keel - top);
+  return keel;
+}
+
 /** The sea at the waterline: behind the ship it is the open water (paintSea); here, past the hull's ends, the sea
  * stands in front, and across the hull a bright line marks where the water meets the planks, so the cutaway holds
  * stay in view. It climbs the hull at the end she is settling by. */
@@ -174,8 +185,8 @@ export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: 
   const holds = level.holds ?? [];
   for (let x = Math.max(x0, hl) - (Math.max(x0, hl) % 2); x < Math.min(x1, hr); x += 2) {
     if (holds.some((h) => x >= h.x0 && x < h.x1)) continue;
-    const top = Math.round(WATER + 1 - (x - cx) * tan);
-    ctx.fillStyle = C.sea1; ctx.fillRect(x, top, 2, level.h - top);
+    const top = Math.round(WATER + 1 - (x - cx) * tan), bottom = hullBottom(level, x + 1);
+    if (bottom > top) { ctx.fillStyle = C.sea1; ctx.fillRect(x, top, 2, bottom - top); }
   }
   ctx.globalAlpha = 1;
   for (let x = x0 - (x0 % 17); x < x1; x += 17) if (x < hl || x > hr) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
