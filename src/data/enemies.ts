@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -75,12 +75,26 @@ export const GRENADIER_AI: EnemyAI = {
   dudChance: 0.3,
 };
 
+export const NOVICE_AI: EnemyAI = {
+  openingDelay: 40, cooldown: [44, 90], afterHurtCooldown: 26, idealDist: [30, 46], attackDist: 70, farDist: 36, walkSpeed: 0.9,
+  weights: { whirl: { near: 0.4, far: 0.8 }, slam: { near: 0.6, far: 0.2 } },
+  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
+};
+
+export const OFFICER_AI: EnemyAI = {
+  openingDelay: 40, cooldown: [26, 60], afterHurtCooldown: 22, idealDist: [28, 40], attackDist: 46, farDist: 34, walkSpeed: 1.2,
+  weights: { lunge: { near: 0.25, far: 0.55 }, cut: { near: 0.35, far: 0.15 }, feint: { near: 0.4, far: 0.3 } },
+  guardReactDist: 46, guardChance: 0.55, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "lunge",
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
   musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
   "merchant-guard": { id: "merchant-guard", name_ru: "Стражник ганзы", sea: "baltic", hp: 80, w: 16, h: 42, attacks: GUARD_ATTACKS, ai: GUARD_AI },
   cook: { id: "cook", name_ru: "Кок", sea: "baltic", hp: 50, w: 16, h: 39, attacks: COOK_ATTACKS, ai: COOK_AI },
   grenadier: { id: "grenadier", name_ru: "Гренадёр", sea: "strait", hp: 50, w: 14, h: 44, attacks: GRENADIER_ATTACKS, ai: GRENADIER_AI },
+  "novice-flail": { id: "novice-flail", name_ru: "Послушник с кистенём", sea: "skerries", hp: 55, w: 14, h: 39, attacks: NOVICE_ATTACKS, ai: NOVICE_AI },
+  "marine-officer": { id: "marine-officer", name_ru: "Морской офицер", sea: "strait", hp: 70, w: 14, h: 41, attacks: OFFICER_ATTACKS, ai: OFFICER_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

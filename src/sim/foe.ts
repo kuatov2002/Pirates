@@ -92,6 +92,8 @@ export function stepFoe(w: World, f: Foe): void {
     }
     case "attack": {
       const d = attackDef(f);
+      if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into); break; } // the real blow comes now
+      if (d.rehit && f.swingHit && (f.stateT - d.startup) % d.rehit === 0) f.swingHit = false; // a whirl can catch you again
       if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
       else f.vx = approach(f.vx, 0, 0.35);
       if (f.stateT === d.startup) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "foe" });

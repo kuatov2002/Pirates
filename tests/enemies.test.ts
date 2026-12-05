@@ -215,3 +215,28 @@ describe("group combat", () => {
     expect(maxAt).toBeLessThanOrEqual(2);
   });
 });
+
+describe("marine officer", () => {
+  it("the feint turns into a delayed cut: a parry timed for the lunge is spent, a parry timed for the cut lands", () => {
+    const run = (pressAt: number) => {
+      const w = setup("marine-officer", 30), log: SimEvent[] = [];
+      w.foes[0]!.brain.passive = false;
+      force(w, "feint");
+      for (let i = 1; i <= 60; i++) { step(w, i === pressAt ? A.parry : 0); log.push(...w.events); }
+      return log;
+    };
+    // the lunge would land at 18; the feint becomes a cut at 12 whose blade lands 20 frames later (frame 32)
+    expect(run(14).some((e) => e.t === "parry")).toBe(false);
+    expect(run(27).some((e) => e.t === "parry")).toBe(true);
+  });
+});
+
+describe("novice", () => {
+  it("the whirl can hit more than once while he walks in", () => {
+    const w = setup("novice-flail", 26), log: SimEvent[] = [];
+    w.player.invuln = 0;
+    force(w, "whirl");
+    for (let i = 0; i < 90; i++) { step(w, 0); w.player.invuln = 0; log.push(...w.events); }
+    expect(log.filter((e) => e.t === "hit" && e.target === "player").length).toBeGreaterThanOrEqual(2);
+  });
+});

@@ -21,6 +21,8 @@ export interface AttackDef {
   ranged?: { speed: number; muzzle: readonly [number, number] }; // fires a ball on the first active frame instead of a hitbox
   thrown?: { kind: "kettle" | "grenade"; flight: number; hand: readonly [number, number] }; // lobs a thing that lands where the hero stood
   cutsRope?: boolean; // instead of a hitbox, parts the sling of the cargo hanging over the hero
+  rehit?: number; // a long active window that can hit again every this many frames (a whirl)
+  feint?: { at: number; into: string }; // at this windup frame the attack turns into another one (a feint)
 }
 
 const a = (d: AttackDef) => d;
@@ -71,6 +73,21 @@ export const COOK_ATTACKS = {
 export const GRENADIER_ATTACKS = {
   hanger: a({ trail: "light", id: "hanger", startup: 19, active: 3, recovery: 18, reach: [4, 28], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
   grenade: a({ thrown: { kind: "grenade", flight: 36, hand: [-4, -38] }, tell: [-10, -40], id: "grenade", startup: 32, active: 1, recovery: 28, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: false, step: 0, heavy: true }),
+} as const;
+
+// Novice with a flail: walks in behind a whirling ball (no parry: back off, jump or shoot him out of it) and
+// brings it down overhead (parry).
+export const NOVICE_ATTACKS = {
+  whirl: a({ trail: "sweep", tell: [0, -44], rehit: 14, id: "whirl", startup: 30, active: 42, recovery: 22, reach: [-10, 30], height: [-40, -14], damage: 1, posture: 0, blockPosture: 0, knockback: 2.6, hitstop: 4, trauma: 0.3, parryable: false, step: 1.1, heavy: true }),
+  slam: a({ trail: "heavy", id: "slam", startup: 30, active: 4, recovery: 26, reach: [4, 34], height: [-48, 0], damage: 2, posture: 0, blockPosture: 40, knockback: 3, hitstop: 7, trauma: 0.5, parryable: true, step: 0.5, heavy: true }),
+} as const;
+
+// Marine officer: a fencer. A quick lunge, a clean cut, and a feint that starts like the lunge and turns into a
+// delayed cut: the early parry press spends its window and the shrink catches spammers.
+export const OFFICER_ATTACKS = {
+  lunge: a({ trail: "thrust", id: "lunge", startup: 18, active: 3, recovery: 16, reach: [6, 40], height: [-34, -16], damage: 1, posture: 0, blockPosture: 18, knockback: 2.2, hitstop: 5, trauma: 0.36, parryable: true, step: 2.2, heavy: false }),
+  cut: a({ trail: "light", id: "cut", startup: 20, active: 3, recovery: 18, reach: [4, 32], height: [-42, -8], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
+  feint: a({ feint: { at: 12, into: "cut" }, id: "feint", startup: 18, active: 3, recovery: 16, reach: [6, 40], height: [-34, -16], damage: 1, posture: 0, blockPosture: 18, knockback: 2.2, hitstop: 5, trauma: 0.36, parryable: true, step: 0, heavy: false }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;

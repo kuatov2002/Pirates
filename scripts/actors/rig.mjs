@@ -329,6 +329,13 @@ export const WEAPONS = {
     haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
     for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
   } },
+  // a flail: a short haft, a chain, an iron ball with studs
+  flail: { draw(T) {
+    haft(T, -2.4, 7, STEEL.wood, STEEL.woodD, 0.7);
+    for (let i = 8; i <= 17; i += 1.6) T(i, 0, STEEL.d);
+    for (let i = 16.5; i <= 23.5; i += 0.4) for (let k = -3.5; k <= 3.5; k += 0.4) if ((i - 20) * (i - 20) + k * k <= 12) T(i, k, k < -1.5 ? STEEL.b : STEEL.dark);
+    for (const [i, k] of [[20, -4.4], [24.2, 0], [20, 4.4]]) T(i, k, STEEL.a);
+  } },
   // an iron grenade held by the body
   grenade: { across: true, draw(T) {
     for (let i = -2.2; i <= 2.2; i += 0.4) for (let k = 0.6; k <= 4.6; k += 0.4) if (i * i + (k - 2.6) * (k - 2.6) <= 4.6) T(i, k, k < 1.8 ? STEEL.d : STEEL.dark);
