@@ -1,0 +1,143 @@
+// Ship generator: a fixed skeleton per ship type, filled with hand-made modules and their variants, turned into a
+// Level. Spaces below the main deck get a hatch and a crate stair back up. Deterministic for a seed.
+import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
+import type { Level, Solid, Platform } from "../data/arena.ts";
+import { makeRng, next, int } from "./rng.ts";
+
+export const DECK_Y = 200; // main deck in world px
+const MARGIN = 40; // open water past each end of the hull
+// crates stacked into a stair: tallest against the hull wall, stepping down towards the open hold floor
+const STAIR = [{ dx: 0, w: 22, h: 42 }, { dx: 22, w: 22, h: 28 }, { dx: 44, w: 22, h: 14 }] as const;
+
+export interface Section { kind: ModuleKind; x0: number; x1: number; variant: number; below: Below; belowVariant: number; tags: Tag[] }
+export interface ShipLayout {
+  type: ShipType["id"];
+  seed: number;
+  sections: Section[];
+  hatches: { x0: number; x1: number }[];
+  foeSlots: { x: number; y: number }[];
+  entries: { kind: "yard" | "bow" | "breach"; x: number; y: number }[];
+  shrouds: { x0: number; y0: number; x1: number; y1: number }[];
+  cannons: { x: number; y: number; facing: number }[];
+  holes: { x0: number; x1: number }[]; // a ghost ship's rotten deck
+}
+export interface Ship { level: Level; layout: ShipLayout }
+
+const pick = <T,>(r: ReturnType<typeof makeRng>, list: readonly T[]): T => list[int(r, 0, list.length - 1)]!;
+
+export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
+  const r = makeRng(seed), T = SHIP_TYPES[typeId];
+  // skeleton: [bow, repeated middle, ...stern parts]
+  const head = T.skeleton[0]!, middle = [T.skeleton[1]!], tail = T.skeleton.slice(2);
+  const kinds: ModuleKind[] = [];
+  const choose = (k: ModuleKind | ModuleKind[]) => (Array.isArray(k) ? pick(r, k) : k);
+  kinds.push(choose(head));
+  const reps = int(r, T.repeat[0], T.repeat[1]);
+  let last: ModuleKind | null = null;
+  for (let i = 0; i < reps; i++) for (const k of middle) {
+    let c = choose(k);
+    if (c === last && Array.isArray(k) && k.length > 1) c = k.find((o) => o !== last) ?? c; // no two identical sections in a row
+    kinds.push(c);
+    last = c;
+  }
+  for (const k of tail) kinds.push(choose(k));
+
+  const solids: Solid[] = [], platforms: Platform[] = [];
+  const L: ShipLayout = { type: typeId, seed, sections: [], hatches: [], foeSlots: [], entries: [], shrouds: [], cannons: [], holes: [] };
+  const barrels: { x: number; y: number }[] = [], cargo: { x: number; y: number; yardY: number }[] = [], anchors: { x: number; y: number }[] = [];
+  let x = MARGIN;
+  const usedVariants = new Map<ModuleKind, number>();
+  for (const kind of kinds) {
+    const M = MODULES[kind];
+    // vary: avoid repeating the variant used last time for this kind
+    let v = int(r, 0, M.variants.length - 1);
+    if (usedVariants.get(kind) === v) v = (v + 1 + int(r, 0, M.variants.length - 2)) % M.variants.length;
+    usedVariants.set(kind, v);
+    const belowOptions = T.below[kind] ?? [null];
+    const below = pick(r, belowOptions);
+    const bt = below ? BELOW[below] : null, bv = bt ? int(r, 0, bt.variants.length - 1) : 0;
+    const sec: Section = { kind, x0: x, x1: x + M.w, variant: v, below, belowVariant: bv, tags: [...M.tags, ...(bt?.tags ?? [])] };
+    L.sections.push(sec);
+    place(M.variants[v]!, x, DECK_Y);
+    if (bt) {
+      const room = bt.variants[bv]!(M.w);
+      // the crate stair at the room's left end and the hatch above its top step
+      const stairX = x + 6;
+      for (const s of STAIR) solids.push({ x0: stairX + s.dx, x1: stairX + s.dx + s.w, y0: DECK_Y + HOLD_FLOOR - s.h, y1: DECK_Y + HOLD_FLOOR });
+      // the hatch sits over the top step and a little past it: under the deck the hero has no headroom on that step
+      const hatch = { x0: stairX - 2, x1: stairX + 40 };
+      L.hatches.push(hatch);
+      // clutter that would block the stair or the hatch column is left out
+      room.solids = (room.solids ?? []).filter((s) => s.x0 + x > stairX + 80 || s.x1 + x < stairX - 4);
+      room.platforms = (room.platforms ?? []).filter((p) => p.x0 + x > stairX + 80 || p.x1 + x < stairX - 4);
+      place(room, x, DECK_Y);
+      // deck slab with the hatch cut out, hold floor
+      solids.push({ x0: x, x1: hatch.x0, y0: DECK_Y, y1: DECK_Y + DECK_THICK }, { x0: hatch.x1, x1: x + M.w, y0: DECK_Y, y1: DECK_Y + DECK_THICK });
+      solids.push({ x0: x, x1: x + M.w, y0: DECK_Y + HOLD_FLOOR, y1: DECK_Y + HOLD_FLOOR + 12 });
+    } else {
+      solids.push({ x0: x, x1: x + M.w, y0: DECK_Y, y1: DECK_Y + HOLD_FLOOR + 12 }); // solid hull below this section
+    }
+    x += M.w;
+  }
+  const right = x;
+
+  // a ghost ship's deck is rotten through over its holds: extra holes to fall into the dark
+  if (T.brokenDeck) for (const s of L.sections) if (s.below && next(r) < 0.6) {
+    const hx = s.x0 + int(r, 90, Math.max(91, s.x1 - s.x0 - 30));
+    const hole = { x0: hx, x1: hx + 24 };
+    if (L.hatches.some((h) => hole.x0 < h.x1 + 8 && hole.x1 > h.x0 - 8)) continue;
+    L.holes.push(hole);
+    cutDeck(solids, hole);
+  }
+  // a fireship carries powder on the open deck
+  for (let i = 0; i < T.barrelsExtra; i++) {
+    const s = pick(r, L.sections.filter((q) => q.kind === "waist"));
+    if (s) barrels.push({ x: s.x0 + int(r, 14, s.x1 - s.x0 - 14), y: DECK_Y });
+  }
+
+  // template slots that landed over a hatch or hole slide to the nearest standing spot on their own deck
+  // (and a slot whose deck was cleared away for the stair drops to the surface below it)
+  const snapped = (pt: { x: number; y: number }) => {
+    const ys = [pt.y, ...new Set([...solids.map((s) => s.y0), ...platforms.map((p) => p.y)].filter((y) => y > pt.y).sort((a, b) => a - b))];
+    for (const y of ys) for (let d = 0; d < 80; d += 4) for (const sx of [pt.x + d, pt.x - d]) {
+      const onGap = Math.abs(y - DECK_Y) < 0.5 && [...L.hatches, ...L.holes].some((h) => sx > h.x0 - 8 && sx < h.x1 + 8);
+      if (!onGap && standable(sx, y)) return { x: sx, y };
+    }
+    return pt;
+  };
+  const standable = (sx: number, sy: number) =>
+    (solids.some((s) => Math.abs(s.y0 - sy) < 0.5 && sx > s.x0 + 6 && sx < s.x1 - 6) || platforms.some((p) => Math.abs(p.y - sy) < 0.5 && sx >= p.x0 + 4 && sx <= p.x1 - 4)) &&
+    !solids.some((s) => s.x0 < sx + 6 && s.x1 > sx - 6 && s.y0 < sy - 0.5 && s.y1 > sy - 38);
+  L.foeSlots = L.foeSlots.map(snapped);
+  L.entries = L.entries.map((e) => ({ ...e, ...snapped(e) }));
+
+  const level: Level = {
+    w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR,
+    platforms, solids, anchors, barrels, cargo, cannon: L.cannons[0] ? { x: L.cannons[0].x, facing: L.cannons[0].facing } : null,
+    playerStart: MARGIN + 30, foeStart: right - 60,
+  };
+  return { level, layout: L };
+
+  function place(p: Piece, ox: number, oy: number): void {
+    for (const s of p.solids ?? []) solids.push({ x0: ox + s.x0, x1: ox + s.x1, y0: oy + s.y0, y1: oy + s.y1 });
+    for (const q of p.platforms ?? []) platforms.push({ x0: ox + q.x0, x1: ox + q.x1, y: oy + q.y });
+    for (const a of p.anchors ?? []) anchors.push({ x: ox + a.x, y: oy + a.y });
+    for (const b of p.barrels ?? []) barrels.push({ x: ox + b.x, y: oy + b.y });
+    for (const c of p.cargo ?? []) cargo.push({ x: ox + c.x, y: oy + c.y, yardY: oy + c.yardY });
+    for (const f of p.foes ?? []) L.foeSlots.push({ x: ox + f.x, y: oy + f.y });
+    for (const e of p.entries ?? []) L.entries.push({ kind: e.kind, x: ox + e.x, y: oy + e.y });
+    for (const s of p.shrouds ?? []) L.shrouds.push({ x0: ox + s.x0, y0: oy + s.y0, x1: ox + s.x1, y1: oy + s.y1 });
+    if (p.cannon) L.cannons.push({ x: ox + p.cannon.x, y: oy + p.cannon.y, facing: p.cannon.facing });
+  }
+}
+
+/** Cut a gap out of the main deck slab (hatches and holes). */
+function cutDeck(solids: Solid[], gap: { x0: number; x1: number }): void {
+  for (let i = solids.length - 1; i >= 0; i--) {
+    const s = solids[i]!;
+    if (s.y0 !== DECK_Y || s.y1 !== DECK_Y + DECK_THICK || s.x1 <= gap.x0 || s.x0 >= gap.x1) continue;
+    solids.splice(i, 1);
+    if (s.x0 < gap.x0) solids.push({ ...s, x1: gap.x0 });
+    if (s.x1 > gap.x1) solids.push({ ...s, x0: gap.x1 });
+  }
+}

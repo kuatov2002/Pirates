@@ -29,13 +29,15 @@ export function integrate(w: World, f: Fighter, gravity: number, suspended = fal
   if (f.dropThrough > 0) f.dropThrough--;
 
   // solids block from the sides and from below; their tops are ground
+  // the same 2 px edge allowance as standing support, so stepping off a ledge never snags on its side
   for (const s of L.solids) {
     const overlapY = f.y > s.y0 + 0.5 && f.y - f.h < s.y1;
-    if (!overlapY || f.x + half <= s.x0 || f.x - half >= s.x1) continue;
+    if (!overlapY || f.x + half <= s.x0 + 2 || f.x - half >= s.x1 - 2) continue;
     if (prevY - f.h >= s.y1 - 0.01 && f.vy < 0) { f.y = s.y1 + f.h; f.vy = 0; continue; } // head against a deck above
     if (prevY <= s.y0 + 0.5) continue; // landing on top is handled below
-    if (prevX <= s.x0 - half + 0.5 || f.vx > 0) { f.x = s.x0 - half; f.vx = Math.min(0, f.vx); }
-    else { f.x = s.x1 + half; f.vx = Math.max(0, f.vx); }
+    // push out on the side the body came from
+    if (prevX < (s.x0 + s.x1) / 2) { f.x = s.x0 + 2 - half; f.vx = Math.min(0, f.vx); }
+    else { f.x = s.x1 - 2 + half; f.vx = Math.max(0, f.vx); }
   }
 
   const wasGround = f.onGround;
