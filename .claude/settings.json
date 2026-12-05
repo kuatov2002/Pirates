@@ -1,0 +1,6 @@
+{
+  "permissions": { "defaultMode": "auto" },
+  "hooks": {
+    "Stop": [ { "hooks": [ { "type": "command", "command": "node scripts/stop-gate.mjs" } ] } ]
+  }
+}
