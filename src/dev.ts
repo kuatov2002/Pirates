@@ -10,6 +10,7 @@ import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
 import { startRun } from "./ui/runflow.ts";
 import { openPort } from "./ui/port.ts";
+import { loadVoyage } from "./ui/save.ts";
 import { startStorm } from "./sim/storm.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
@@ -36,6 +37,8 @@ export function installDevHook(game: Game): void {
       return api.getState();
     },
     /** Hand the hero a modifier (talisman) by id, as a pickup would. */
+    /** Start again from the kept voyage, as a fresh session would (the save/continue capture). */
+    resume: () => { game.flow = loadVoyage(localStorage); game.prev.clear(); return !!game.flow; },
     give: (id: string) => { game.world.mods.push({ id, stacks: 1 }); return game.world.mods.map((m) => m.id); },
     /** Work the chain at rest as a player would: press these actions for one step, then release. */
     menu: (action: ActionName | ActionName[]) => {

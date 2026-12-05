@@ -9,6 +9,7 @@ import { drawChainMenu } from "./render/chainui.ts";
 import { startRun, stepFlow, type RunFlow } from "./ui/runflow.ts";
 import { drawChart } from "./render/chart.ts";
 import { drawPort } from "./render/port.ts";
+import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -32,13 +33,18 @@ export interface Game {
   flow: RunFlow | null; // a voyage: the chart and the ships of a run (the practice duel when null)
 }
 
-const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: new URLSearchParams(location.search).has("run") ? startRun(Number(new URLSearchParams(location.search).get("run")) || 1) : null };
+// ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
+const query = new URLSearchParams(location.search);
+const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1) : loadVoyage(localStorage) };
+let keptAs = "";
 
 /** One step of a voyage: the chart and its legs, or the ship being fought on. */
 export function runStep(g: Game, held: number): void {
   const fl = g.flow!;
   const s = stepFlow(fl, held);
   if (s) g.presenter.flowSound(s);
+  const key = voyageKey(fl);
+  if (key !== keptAs) { keptAs = key; saveVoyage(localStorage, fl); } // written only when the voyage moves on
   if (fl.world) {
     if (g.world !== fl.world) { g.world = fl.world; g.prev.clear(); }
     simStep(g, held);

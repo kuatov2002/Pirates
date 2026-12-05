@@ -61,6 +61,9 @@ export const CAPTURES = {
   "order-a": { scenario: "duel", frames: 540, steps: [[1, "set", "build.chain", ["long", "lunge", "sweep", "lead", "pommel"]], [1, "bot", "skilled", 1, true]] },
   "order-b": { scenario: "duel", frames: 320, steps: [[1, "set", "build.chain", ["lead", "pommel", "lunge", "long", "sweep"]], [1, "bot", "skilled", 1, true]] },
   // a voyage begins: the chart, a leg chosen and sailed, aboard the first ship, a skilled bot fights her crew
+  // g5.save: a leg sailed, the boarding under way, then the session "ends" and the kept voyage is taken up again:
+  // back aboard the same ship at the choice of a way aboard, the leg already paid
+  "save": { scenario: "run:3", frames: 420, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3], [300, "bot", null], [300, "resume"]] },
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },
