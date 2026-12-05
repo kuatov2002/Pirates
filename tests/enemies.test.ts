@@ -509,3 +509,48 @@ describe("critic G2 pass 3 fixes", () => {
     }
   });
 });
+
+describe("critic G2 pass 4 fixes", () => {
+  it("a musket ball leaves the muzzle and runs straight to a hero on the deck above", () => {
+    const w = createWorld(4, "musketeer"), p = w.player, f = w.foes[0]!;
+    for (let i = 0; i < 60; i++) step(w, 0);
+    p.x = 60; p.y = 200; p.onGround = true; f.x = 170; f.brain.cooldown = 9999;
+    startFoeAttack(w, f, "shot");
+    let ball: { y: number; slope?: number } | undefined, hit = false;
+    for (let i = 0; i < 80 && !hit; i++) {
+      step(w, 0); p.x = 60;
+      ball ??= w.bullets.find((b) => b.owner === f.id);
+      hit = w.events.some((e) => e.t === "hit" && e.target === "player");
+    }
+    expect(ball!.slope!).toBeLessThan(0); // rising: the line drawn is the line flown
+    expect(hit).toBe(true);
+  });
+  it("the gunner reaches a still hero anywhere: forecastle, quarterdeck, far deck", () => {
+    for (const [x, y] of [[60, 200], [430, 200], [150, 222]] as const) {
+      const w = createWorld(3, "chainshot-gunner"), p = w.player;
+      let hits = 0;
+      for (let i = 0; i < 1800 && w.phase === "fight" && !hits; i++) { if (p.state === "move") { p.x = x; if (p.y > y) p.y = y; } const hp = p.hp; step(w, 0); if (p.hp < hp) hits++; }
+      expect(hits, `${x},${y}`).toBeGreaterThan(0);
+    }
+  });
+  it("in a group the monk swings his bell, not only tolls, and tolls no more than about once in three seconds", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    let swings = 0, tolls = 0;
+    for (let s = 1; s <= 6; s++) {
+      const w = createWorld(500 + s, "monk-bell,fog-shade,novice-flail"), b = createBot("skilled", 500 + s);
+      for (let i = 0; i < 1800 && w.phase === "fight"; i++) {
+        step(w, botInput(b, w));
+        for (const f of w.foes) if (f.type === "monk-bell" && f.state === "attack" && f.stateT === 1) f.attack === "swing" ? swings++ : tolls++;
+      }
+    }
+    expect(swings).toBeGreaterThanOrEqual(6);
+    expect(tolls).toBeLessThanOrEqual((6 * 30) / 2.8);
+  });
+  it("a cook lobs at a hero up on the yard", () => {
+    const w = createWorld(2, "cook"), p = w.player, f = w.foes[0]!;
+    for (let i = 0; i < 60; i++) step(w, 0);
+    let thrown = false;
+    for (let i = 0; i < 600 && !thrown; i++) { p.x = 240; p.y = 132; p.vy = 0; p.onGround = true; step(w, 0); thrown = f.state === "attack" && f.attack === "kettle"; }
+    expect(thrown).toBe(true);
+  });
+});

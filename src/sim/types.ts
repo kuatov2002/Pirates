@@ -74,6 +74,7 @@ export interface FoeBrain {
   slingId: number; // the sling a rope-cutter is reaching for (its shadow shows from the first windup frame)
   shield: boolean; // carries an iron shield that stops blows from the front until the hook rips it away
   taken: number; // hits taken in the current stagger-free punish; the guard comes back after AI.punishHits
+  lastRanged: number; // tick this foe last started a ranged attack
 }
 
 export interface Player extends Fighter, PlayerExtra {}
@@ -82,6 +83,7 @@ export interface Foe extends Fighter { type: string; brain: FoeBrain }
 export interface Bullet {
   x: number; y: number; vx: number; life: number; owner: number;
   vy?: number; g?: number; // thrown things fall in an arc
+  slope?: number; // a ball fired up or down at another deck: px of rise per px travelled, from the muzzle to the aim
   kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt" | "roundshot" | "chainshot";
   fuse?: number; // grenades lie on the deck this long, then blow
   dud?: boolean; // wet powder: the fuse fizzles out
@@ -106,7 +108,7 @@ export type SimEvent =
   | { t: "stagger"; x: number; y: number }
   | { t: "finisher"; x: number; y: number; dir: number }
   | { t: "death"; x: number; y: number; kind: Kind }
-  | { t: "shot"; x: number; y: number; dir: number; feet: number; bolt?: boolean }
+  | { t: "shot"; x: number; y: number; dir: number; feet: number; bolt?: boolean; slope?: number }
   | { t: "bulletHit"; x: number; y: number; dir: number; target: Kind | "none" }
   | { t: "reloadStart"; x: number; y: number }
   | { t: "reloaded"; x: number; y: number }

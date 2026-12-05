@@ -121,6 +121,7 @@ export const THROWN = {
 
 export const GUN = {
   turnFrames: 30, // swinging the gun round to the other side
+  shotReach: 200, // a roundshot spends itself after this many px; beyond it the gun is no threat
   reload: 180, // frames before the hero can fire it again
   breech: 10, // how close to the breech you must stand to work it
   damage: 40,

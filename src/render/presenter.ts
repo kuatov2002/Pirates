@@ -41,7 +41,7 @@ export class Presenter {
   private inkout = 0; // impact frames: the scene goes to ink and the fighters to white for two frames
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
-  private tracers: { x0: number; x1: number; y: number; life: number }[] = [];
+  private tracers: { x0: number; x1: number; y: number; slope: number; life: number }[] = [];
   private deathFade = 0;
   private shakePhase = 0;
   private cannonKick = 0; // the deck gun rolls back on its carriage after a shot
@@ -148,7 +148,7 @@ export class Presenter {
         case "shot":
           if (e.bolt) { this.vfx.tell(e.x, e.y, false); this.snd("throw", e.x); break; } // a hex leaves the staff without powder
           this.vfx.muzzle(e.x, e.y, e.dir, e.feet);
-          this.tracers.push({ x0: e.x, x1: e.x + e.dir * 220, y: e.y, life: 4 });
+          this.tracers.push({ x0: e.x, x1: e.x + e.dir * 220, y: e.y, slope: e.slope ?? 0, life: 4 });
           this.snd("shot", e.x);
           this.shake(0.22, -e.dir);
           break;
@@ -308,7 +308,7 @@ export class Presenter {
       ctx.globalAlpha = 0.45 + 0.45 * k; ctx.fillStyle = C.ink;
       // on the planks just below the feet line, so the boots never hide it; light ticks mark its ends
       ctx.fillRect(Math.round(x) - half, gy + 1, half * 2 + 1, 3);
-      ctx.globalAlpha = 1; ctx.fillStyle = C.sea5;
+      ctx.globalAlpha = 1; ctx.fillStyle = C.wood4; // warm, so they never merge with the hero's cool rim
       ctx.fillRect(Math.round(x) - half - 1, gy + 1, 1, 3); ctx.fillRect(Math.round(x) + half + 1, gy + 1, 1, 3);
     }
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
@@ -332,7 +332,8 @@ export class Presenter {
     }
     for (const t of this.tracers) {
       ctx.fillStyle = t.life > 2 ? C.gold3 : C.gold2;
-      ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
+      if (!t.slope) ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
+      else for (let k = 0; k < Math.abs(t.x1 - t.x0); k++) ctx.fillRect(t.x0 + Math.sign(t.x1 - t.x0) * k, Math.round(t.y + k * t.slope), 1, 1);
     }
     this.vfx.draw(ctx, "front", 0, 0);
     for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);

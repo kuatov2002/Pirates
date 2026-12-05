@@ -48,6 +48,7 @@ export const TOKENS = {
   afterFinisher: 12, // foes hold their attacks this long after the hero's finisher ends
   impactGap: 40, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
   slotGap: 28, // waiting foes hold places this far apart on their own side
+  waiterRangedGap: 120, // a foe waiting for the blade token starts a ranged attack at most this often
 } as const;
 
 /** Attacks that work at range (shots, lobs, waves, gusts, cannon) use the ranged token; blades use the melee one. */

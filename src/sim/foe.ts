@@ -1,8 +1,8 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP } from "../data/combat.ts";
+import { POSTURE, HOP, GUN } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
-import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
+import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
 import { ARENA } from "../data/arena.ts";
@@ -16,7 +16,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9 },
   };
 }
 
@@ -51,8 +51,10 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
   const busy = w.foes.filter((o) => o !== f && o.state === "attack" && isRangedAttack(enemyType(o.type).attacks[o.attack]!) === ranged).length;
   if (busy >= (ranged ? TOKENS.ranged : TOKENS.melee)) return false;
   // the scheduler: this attack must not reach the hero within impactGap frames of another foe's booked impact
-  const at = impactTick(w, f, id);
-  return !w.impacts.some((i) => i.foe !== f.id && Math.abs(i.tick - at) < TOKENS.impactGap);
+  // every frame this attack can land (a whirl lands again each rehit) must keep clear of the others' booked impacts
+  const at = impactTick(w, f, id), d = enemyType(f.type).attacks[id]!, ats = [at];
+  if (d.rehit) for (let k = d.rehit; k < d.active; k += d.rehit) ats.push(at + k);
+  return !w.impacts.some((i) => i.foe !== f.id && ats.some((t) => Math.abs(i.tick - t) < TOKENS.impactGap));
 }
 
 export function startFoeAttack(w: World, f: Foe, id: string, chained = false): void {
@@ -60,7 +62,7 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false): v
   f.attack = id;
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
-  if (isRangedAttack(d)) w.rangedCalm = TOKENS.rangedCalm;
+  if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
   // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
   if (!chained) {
     const t0 = impactTick(w, f, id);
@@ -133,11 +135,14 @@ export function stepFoe(w: World, f: Foe): void {
       const waiting = myRanged ? rangedBusy : meleeBusy;
       let want = 0;
       const gusts = Object.values(T.attacks).some((d) => d.gust);
-      // gun crew: stand behind the gun; the gun shoots only from there
-      const gun = w.gun && w.gun.turn === 0 ? w.gun : null, gunX = gun ? gun.x - gun.facing * 16 : f.x, atGun = !!gun && Math.abs(f.x - gunX) < 6;
-      if (AI.gunCrew && gun) {
+      // gun crew: stand behind the gun while the hero is within its shot; it shoots only from there and is swung round
+      // on a hero behind it. A hero beyond its reach is no target: the crew leave the gun and fight with the rammer
+      const manned = AI.gunCrew && w.gun && Math.abs(p.x - w.gun.x) <= GUN.shotReach - 10 && Math.abs(p.x - w.gun.x) >= 28 && Math.abs(p.y - w.gun.y) <= 50 ? w.gun : null; // too close to the muzzle, it cannot bear
+      const gun = manned && manned.turn === 0 ? manned : null, gunX = manned ? manned.x - manned.facing * 16 : f.x, atGun = !!manned && Math.abs(f.x - gunX) < 6;
+      if (manned) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
-        if (atGun) f.facing = gun.facing as 1 | -1;
+        if (atGun) f.facing = manned.facing as 1 | -1;
+        if (gun && atGun && b.cooldown === 0 && Math.sign(p.x - gun.x) !== gun.facing) { gun.turn = GUN.turnFrames; b.cooldown = GUN.turnFrames + 10; w.events.push({ t: "gunTurn", x: gun.x, y: gun.y }); }
       } else if (waiting) {
         // wait your turn on your own side, in a rank: nearest waiter closest, each next one a slot further out
         const side = f.x >= p.x ? 1 : -1;
@@ -160,7 +165,7 @@ export function stepFoe(w: World, f: Foe): void {
       // a hero up on a low deck is no refuge: hop up onto it; a hero on the deck below: drop through to him
       const rise = f.y - p.y, under = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && f.x >= q.x0 + 4 && f.x <= q.x1 - 4);
       // a musket keeps its distance and its footing; gun crew stay with the gun and turn it on a hero above
-      const shooter = AI.gunCrew || Object.values(T.attacks).some((d) => d.ranged);
+      const shooter = !!manned || Object.values(T.attacks).some((d) => d.ranged), lobber = Object.values(T.attacks).some((d) => d.thrown);
       if (!waiting && !shooter && f.onGround && p.onGround && rise > 16 && rise <= HOP.maxRise && dist < HOP.reach && under) {
         setState(f, "hop", HOP.frames); f.vy = -Math.sqrt(2 * FEEL.gravityDown * (rise + 6)); f.vx = Math.sign(dx) * 0.8; f.onGround = false;
         w.events.push({ t: "dodge", x: f.x, y: f.y });
@@ -183,11 +188,13 @@ export function stepFoe(w: World, f: Foe): void {
         // no gun on this deck: he fights with the rammer
         if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
         else if (gun && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
-      } else if ((sameLevel || (shooter && dist > AI.farDist)) && b.cooldown === 0 && dist <= AI.attackDist) { // a gun reaches a hero on another deck
-        const id = choose(w, f, dist);
+      } else if ((sameLevel || ((shooter || lobber) && dist > AI.farDist)) && b.cooldown === 0 && dist <= AI.attackDist) { // a gun or a lob reaches a hero on another deck
+        const id = choose(w, f, dist), d = T.attacks[id]!;
         // a lob is never thrown into a melee the hero is already fighting: two threats at once read as one blur
-        const crowded = T.attacks[id]!.thrown && w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.x - p.x) < 34);
-        if (!crowded && tokenFree(w, f, id)) startFoeAttack(w, f, id);
+        const crowded = d.thrown && w.foes.some((o) => o !== f && o.state !== "dead" && Math.abs(o.x - p.x) < 34);
+        // waiting his turn at the blade, a foe may throw in from range now and then, not every time the shot token frees
+        const pestering = meleeBusy && isRangedAttack(d) && w.tick - b.lastRanged < TOKENS.waiterRangedGap;
+        if (!crowded && !pestering && tokenFree(w, f, id)) startFoeAttack(w, f, id);
       }
       break;
     }
@@ -208,9 +215,11 @@ export function stepFoe(w: World, f: Foe): void {
       else f.vx = approach(f.vx, 0, 0.35);
       if (f.stateT === d.startup) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "foe" });
       if (d.ranged && f.stateT === d.startup) {
-        const mx = f.x + f.facing * d.ranged.muzzle[0];
-        w.bullets.push({ x: mx, y: b.aimY, vx: f.facing * d.ranged.speed, life: 40, owner: f.id });
-        w.events.push({ t: "shot", x: mx, y: f.y + d.ranged.muzzle[1], dir: f.facing, feet: f.y });
+        // the ball leaves the muzzle and runs straight to the aim point: up or down to another deck, the line you see
+        const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1];
+        const slope = Math.max(-0.4, Math.min(0.4, (b.aimY - my) / Math.max(24, Math.abs(p.x - mx))));
+        w.bullets.push({ x: mx, y: my, vx: f.facing * d.ranged.speed, life: 40, owner: f.id, slope });
+        w.events.push({ t: "shot", x: mx, y: my, dir: f.facing, feet: f.y, slope });
         f.vx = -f.facing * 1.2;
       } else if (d.thrown && f.stateT === d.startup) {
         // a lob that lands where the hero stands now: flight time is fixed, so the arc is solved for that
@@ -219,8 +228,9 @@ export function stepFoe(w: World, f: Foe): void {
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
       } else if (d.cannon && f.stateT === d.startup && w.gun) {
-        const gun = w.gun, mx = gun.x + gun.facing * 22, my = gun.y - 10, aimY = gun.y + d.cannon.y;
-        w.bullets.push({ x: mx, y: Math.max(my, aimY), vx: gun.facing * d.cannon.speed, life: d.cannon.kind === "roundshot" ? Math.round(200 / d.cannon.speed) : 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY < my ? aimY : undefined });
+        // laid for the deck the hero stands on: the ball leaves the muzzle and rises or dips to that height
+        const gun = w.gun, mx = gun.x + gun.facing * 22, my = gun.y - 10, deck = p.onGround ? p.y : groundBelow(w.level, p.x, p.y), aimY = deck + d.cannon.y;
+        w.bullets.push({ x: mx, y: my, vx: gun.facing * d.cannon.speed, life: d.cannon.kind === "roundshot" ? Math.round(GUN.shotReach / d.cannon.speed) : 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY });
         w.events.push({ t: "cannon", x: mx, y: my, dir: gun.facing });
       } else if (d.gust && f.stateT === d.startup) {
         w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });

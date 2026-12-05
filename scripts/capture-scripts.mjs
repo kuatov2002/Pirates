@@ -27,6 +27,9 @@ export const CAPTURES = {
   "yard-drop": { scenario: "duel:deckhand,cook", frames: 120, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.0.x", 222], [1, "set", "foes.1.x", 262], [1, "set", "player.x", 150], [1, "set", "player.facing", -1], [12, "press", ["light"], 1]] },
   "yard-shot": { scenario: "duel:deckhand", frames: 110, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 240], [1, "set", "player.x", 60], [1, "set", "player.facing", 1], [8, "press", ["shoot"], 1]] },
   "yard-witch": { scenario: "duel:storm-witch", frames: 150, steps: [[1, "set", "player.x", 240], [1, "set", "foes.0.x", 120], [1, "set", "foes.0.brain.cooldown", 0]] },
+  // a gunman firing up at a hero on the forecastle: the flash, the tracer and the ball share one rising line
+  "musket-up": { scenario: "duel:musketeer", frames: 70, steps: [[1, "set", "player.x", 60], [1, "set", "player.y", 200], [1, "set", "foes.0.x", 170], [1, "set", "foes.0.brain.cooldown", 9999], [10, "foe", "shot"]] },
+  "gunner-up": { scenario: "duel:chainshot-gunner", frames: 260, steps: [[1, "set", "player.x", 60], [1, "set", "player.y", 200]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },

@@ -55,7 +55,8 @@ export function botInput(b: Bot, w: World): number {
       // keep clear until the thing has actually arrived, or the next step walks you back into it
       else if (ans === "back") hold(b, react, from, Math.max(20, arrive + 6 - react));
       // a lob only hurts where it lands: step in under its arc (towards the thrower) rather than back into a corner
-      else if (ans === "move") hold(b, react, d.thrown ? to : from, d.thrown ? 16 : Math.max(20, arrive + 6 - react));
+      // the throw is aimed at the release, so step only once it has left the hand
+      else if (ans === "move") hold(b, d.thrown ? d.startup + Math.ceil(react / 2) : react, d.thrown ? to : from, d.thrown ? 16 : Math.max(20, arrive + 6 - react));
       else if (ans === "brace") hold(b, Math.max(react, arrive - 10), A.parry, 16);
       else if (ans === "stay" && p.loaded && next(b.rng) < pr.usePistol) hold(b, react, A.shoot, 1);
     } else {
@@ -67,17 +68,21 @@ export function botInput(b: Bot, w: World): number {
       hold(b, at, A.parry, b.policy === "newbie" ? 2 : 3);
     }
   }
+  // hazards first, even with an answer queued: step out of a scalding puddle, out from under a cut sling or a sagging yard
+  const puddle = w.hazards.find((h) => Math.abs(h.x - p.x) <= h.half + 4 && Math.abs(h.y - p.y) < 4);
+  const falling = w.cargo.find((c) => (c.state === "cut" || c.state === "falling") && Math.abs(c.x - p.x) < 20);
+  const yard = w.yards.find((yd) => (yd.state === "cut" || yd.state === "falling") && p.x > yd.x0 - 6 && p.x < yd.x1 + 6 && p.y > yd.y);
+  const danger = puddle ?? falling;
+  if (b.policy !== "newbie" && (danger || yard)) {
+    const dir = yard ? (p.x - yard.x0 < yard.x1 - p.x ? A.left : A.right) : p.x >= danger!.x ? A.right : A.left;
+    return (out & ~(A.left | A.right)) | dir;
+  }
   if (b.plan.length) return out;
 
   if (b.policy === "newbie" && dist < 60 && --b.mashIn <= 0) {
     b.mashIn = int(b.rng, 4, 9);
     out |= next(b.rng) < 0.6 ? A.parry : A.light;
   }
-  // hazards first: step out of a scalding puddle, out from under a cut sling
-  const puddle = w.hazards.find((h) => Math.abs(h.x - p.x) <= h.half + 4 && Math.abs(h.y - p.y) < 4);
-  const falling = w.cargo.find((c) => (c.state === "cut" || c.state === "falling") && Math.abs(c.x - p.x) < 20);
-  const danger = puddle ?? falling;
-  if (danger && b.policy !== "newbie") return out | (p.x >= danger.x ? A.right : A.left);
   // open windows: finish a broken guard, punish recovery, otherwise keep a fencing distance and press
   if (f.state === "stagger") return dist > 26 ? toward : w.tick % 2 ? A.light : 0;
   const recovering = f.state === "parried" || f.state === "hurt" || f.state === "pulled" ||

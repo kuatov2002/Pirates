@@ -192,9 +192,10 @@ export function stepBullets(w: World): void {
     }
     for (let s = 0; s < steps && b.life > 0; s++) {
       b.x += dx;
+      if (b.slope) b.y += Math.abs(dx) * b.slope;
       // a ball, a hex or chain-shot crossing a halyard parts it (lobs fly over the rigging's lower run)
       if (b.kind !== "grenade" && b.kind !== "kettle" && b.kind !== "wave") for (const yd of w.yards) if (yd.state === "up" && halyardDist(yd, b.x, b.y) <= 2.5) cutYard(w, yd);
-      if (b.climbTo !== undefined && b.y > b.climbTo) b.y = Math.max(b.climbTo, b.y - 0.75);
+      if (b.climbTo !== undefined && b.y !== b.climbTo) b.y += Math.max(-0.75, Math.min(0.75, b.climbTo - b.y));
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;
         b.y += (b.vy ?? 0) / steps;
