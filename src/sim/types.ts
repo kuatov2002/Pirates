@@ -188,7 +188,7 @@ export interface World {
   rng: Rng;
   prevHeld: number;
   mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
-  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[] }; // the run's build: blade chain, trophy techniques
+  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[] }; // the run's build: blade chain, trophy techniques
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

@@ -24,14 +24,14 @@ export interface RunFlow {
   port: Port | null; // on the quay
   goldGained: number;
 }
-export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell";
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink";
 export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
 
 export function startRun(seed: number): RunFlow {
-  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0 };
+  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [], tattoos: [] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0 };
 }
 
 /** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */

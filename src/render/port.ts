@@ -15,6 +15,7 @@ function pixels(ctx: CanvasRenderingContext2D, rows: readonly string[], pal: Rec
 }
 const BARREL = ["..###..", ".#www#.", "#wwwww#", "#ooooo#", "#wwwww#", "#ooooo#", "#wwwww#", ".#www#.", "..###.."];
 const SURGEON = ["...#...", "..#s#..", ".##s##.", "#sssss#", ".##s##.", "..#s#..", "...#...", ".......", "......."];
+const NEEDLE = [".......#.", "......#s#", ".....#s#.", "....#s#..", "...#s#...", "..#r#....", ".#rrr#...", "#rrrrr#..", ".#####..."];
 const SLOT = ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"];
 
 function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: number) {
@@ -22,6 +23,7 @@ function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: number) 
   else if (w.kind === "talisman") pixels(ctx, TALISMAN_ICONS[w.id] ?? [], ICON_COLORS, x + 1, y + 1);
   else if (w.kind === "stores") pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, x + 2, y + 1);
   else if (w.kind === "surgeon") pixels(ctx, SURGEON, { "#": C.ink, s: C.red2 }, x + 2, y + 2);
+  else if (w.kind === "tattoo") pixels(ctx, NEEDLE, { "#": C.ink, s: C.steel3, r: C.red1 }, x + 1, y + 1);
   else pixels(ctx, SLOT, { "#": C.gold1 }, x + 1, y + 1);
 }
 
@@ -48,7 +50,7 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
   for (let y = QUAY_Y + 6; y < H; y += 8) for (let x = ((y >> 3) % 2) * 12; x < W; x += 24) { ctx.fillStyle = C.steel0; ctx.fillRect(x, y, 23, 1); ctx.fillRect(x, y - 7, 1, 7); }
   ctx.fillStyle = C.steel2; ctx.fillRect(0, QUAY_Y, W, 1);
   // three stalls: awning stripes, a counter, the wares on crates
-  const perStall = [[0, 1, 2], [3, 4], [5, 6]];
+  const perStall = [[0, 1, 2], [3, 4], [5, 6, 7]];
   STALL_X.forEach((sx, k) => {
     for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? C.steel3 : k === 1 ? C.green1 : k === 2 ? C.wood3 : C.red1; ctx.fillRect(sx - 54 + i * 12, 118, 12, 10); }
     ctx.fillStyle = C.wood0; ctx.fillRect(sx - 52, 128, 2, QUAY_Y - 128); ctx.fillRect(sx + 50, 128, 2, QUAY_Y - 128);
@@ -74,6 +76,17 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
   ctx.fillStyle = C.wood2; for (let i = 0; i < 6; i++) ctx.fillRect(gx - 8 + i * 3, QUAY_Y - 2 + i * 3, 10, 2);
   ctx.fillStyle = C.ink; ctx.fillRect(gx + 6, QUAY_Y + 20, 16, 3); ctx.fillStyle = C.red2; ctx.fillRect(gx + 12, QUAY_Y + 10, 4, 3); ctx.fillStyle = C.ink; ctx.fillRect(gx + 11, QUAY_Y + 10, 1, 10);
   if (p.cursor === PLANK(p)) corners(ctx, gx - 10, QUAY_Y - 6, 34, 30, tick);
+  // the tattooist at work: the hero's chain laid out on the quay, the slot to take the ink under the cursor
+  if (p.inking !== null) {
+    const chain = fl.build.chain, n = chain.length, x0 = Math.round(W / 2 - (n * 24) / 2), y = QUAY_Y + 30;
+    ctx.globalAlpha = 0.6; ctx.fillStyle = C.sea0; ctx.fillRect(0, QUAY_Y + 20, W, 40); ctx.globalAlpha = 1;
+    chain.forEach((s, i) => {
+      const x = x0 + i * 24;
+      ctx.fillStyle = fl.build.tattoos.includes(i) ? C.red1 : C.wood2; ctx.fillRect(x, y, 19, 19); ctx.fillStyle = C.ink; ctx.fillRect(x + 2, y + 2, 15, 15);
+      if (s) pixels(ctx, ICONS[s], COLORS, x + 4, y + 4);
+      if (i === p.inking) corners(ctx, x - 2, y - 2, 22, 22, tick);
+    });
+  }
   // the purse, the stores, the hero's health
   for (let i = 0; i < run.gold && i < 30; i++) coin(ctx, 9 + i * 6, 30, true);
   for (let i = 0; i < 4; i++) { const x = 10 + i * 10, y = 10, full = i < run.hp; ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1); ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1); }

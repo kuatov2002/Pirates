@@ -1,0 +1,9 @@
+# G4 feel review, pass 1
+
+Verdict: FAIL. Responsiveness 4, Readability 4, Weight 4, Parry 4, Cause-and-effect 3, Want-another-run 2.
+Good: techniques have their own poses and a modifier glints; chain presses fire the next slot with no drop; the pause chain has no text; an elite's gold rim is clear before the read; the take moment works (white frame, bell, HUD icon); each talisman shows its effect in the world.
+Blocker B1: g4.order-gate is not met: order B is a rotation of A (same loop, only the opener differs; keen lands on the sweep in both); numbers equal within noise; the recordings show the same fight. Fix: two orders that are not rotations and change what the modifier shapes (A sweep long lunge pommel, B pommel lead light3 sweep); a bot policy per chain; a pass bar (hit distance >= 10 px apart, trips or guard breaks 2x).
+Major M1: trophies trivialise fights (no cost or cooldown): heavy+up mashing with whirl/toll/gust/cleave loses 0 hp vs duelist and guard; gust wins a trio 100% unhurt; toll locks 3-man groups for 60 s. Fix: one charge per trophy refilled by a perfect parry or a finisher; toll knockdown immunity 90 f per foe; gust one overboard per foe.
+Major M2: the read moment is unclear: dim and lit gold rims look alike at 1 px; the unparryable read fires 36 f late (at the attack's end). Fix: fire the read when the active window passes the hero; a read elite gets a 2 px white-gold rim and rising embers, the unread rim a duller ochre.
+Major M3: the chain screen hides a wrap-around modifier (a modifier in the last slot shapes the first technique; no bracket drawn). Fix: draw the bracket over the end of the rail to slot 1.
+Minor: one sound for all six talismans; a trophy at the foot of the shrouds climbs instead; trophies replace each other with no choice; order-gate.md has an unlabeled row.

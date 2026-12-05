@@ -49,3 +49,28 @@ describe("the port (g5.port)", () => {
     expect(stepPort(fl, p, A.light)).toBe("leave");
   });
 });
+
+describe("the tattooist (g5.tattooist)", () => {
+  it("a tattoo inks the chosen slot; the blow in that slot lands 40% harder, whatever blow is put there", async () => {
+    const { createWorld, step } = await import("../src/sim/world.ts");
+    const { CHAIN, TECHNIQUES } = await import("../src/data/chain.ts");
+    const { attackDef } = await import("../src/sim/combat.ts");
+    const { fl, p } = quay(10);
+    const t = p.wares.findIndex((w) => w?.kind === "tattoo");
+    go(fl, p, t);
+    expect(stepPort(fl, p, A.light)).toBe("buy");
+    expect(p.inking).toBe(0);
+    stepPort(fl, p, A.right);
+    expect(stepPort(fl, p, A.light)).toBe("ink");
+    expect(fl.build.tattoos).toEqual([1]);
+    // in a fight: the second slot's blow is inked
+    const w = createWorld(1, "duelist");
+    w.foes[0]!.x = 460; w.foes[0]!.brain.passive = true;
+    w.build = fl.build;
+    step(w, A.light); for (let i = 0; i < 14; i++) step(w, 0);
+    step(w, A.light);
+    for (let i = 0; i < 8 && w.player.attack !== "light2"; i++) step(w, 0);
+    expect(attackDef(w.player).damage).toBe(Math.round(TECHNIQUES.light2.attack.damage * CHAIN.tattoo));
+    expect(w.player.chainMods).toContain("tattoo");
+  });
+});

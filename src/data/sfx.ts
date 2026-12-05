@@ -58,6 +58,8 @@ export const SFX = {
   // not enough in the purse, or no room for it: a flat wooden knock
   refuse: [0.4, 0, 140, 0, 0.02, 0.08, 1, 1, -2, 0, 0, 0, 0, 1, 0, 0, 0, 0.4, 0.02],
   // the harbour bell: one clear stroke
+  // the tattooist's needle: a quick buzzing tap-tap-tap
+  ink: [0.4, 0, 1800, 0, 0.12, 0.05, 4, 0.4, 0, 0, 0, 0, 0.03, 4, 0, 0, 0, 0.6, 0.02],
   bell: [0.7, 0, 520, 0, 0.2, 0.9, 0, 1.2, 0, 0, 0, 0, 0, 0, 3, 0, 0.1, 0.5, 0.2],
   hunger: [0.6, 0.2, 60, 0.05, 0.2, 0.3, 2, 1.4, -0.6, 0, 0, 0, 0, 3, 6, 0.2, 0, 0.5, 0.1, 0.5],
   loot: [0.7, 0, 520, 0, 0.04, 0.25, 0, 1.6, 0, 0, 260, 0.06, 0, 0, 0, 0, 0.05, 0.6, 0.04],

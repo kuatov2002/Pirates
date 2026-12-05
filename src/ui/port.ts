@@ -10,10 +10,11 @@ import type { RunFlow } from "./runflow.ts";
 
 export type Ware =
   | { kind: "tech"; id: TechId } | { kind: "chainMod"; id: ChainModId } | { kind: "slot" }
-  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" };
-export interface Port { wares: (Ware | null)[]; cursor: number; restocks: number } // null: sold
+  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" } | { kind: "tattoo" };
+// null: sold; inking: the tattooist's needle is out, the hero choosing which slot of his chain takes the ink
+export interface Port { wares: (Ware | null)[]; cursor: number; restocks: number; inking: number | null }
 export const PORT = {
-  price: { tech: 3, chainMod: 2, slot: 5, talisman: 4, stores: 1, surgeon: 2 } as Record<Ware["kind"], number>,
+  price: { tech: 3, chainMod: 2, slot: 5, talisman: 4, stores: 1, surgeon: 2, tattoo: 4 } as Record<Ware["kind"], number>,
   restock: 1, // a coin for the bell
   stores: 3, // barrels a coin buys
 };
@@ -25,11 +26,11 @@ function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
   return [
     { kind: "tech", id: pick(TECHS) }, { kind: "chainMod", id: pick(CMODS) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(CMODS) },
     charms.length ? { kind: "talisman", id: pick(charms) } : null, charms.length > 1 ? { kind: "talisman", id: pick(charms) } : null,
-    { kind: "stores" }, { kind: "surgeon" },
+    { kind: "stores" }, { kind: "surgeon" }, { kind: "tattoo" },
   ];
 }
 
-export function openPort(fl: RunFlow): Port { return { wares: stock(fl.run.rng, fl), cursor: 0, restocks: 0 }; }
+export function openPort(fl: RunFlow): Port { return { wares: stock(fl.run.rng, fl), cursor: 0, restocks: 0, inking: null }; }
 
 /** The quay's stops in order: the wares, then the bell, then the gangplank. */
 export const stops = (p: Port) => p.wares.length + 2;
@@ -42,6 +43,7 @@ export function usable(fl: RunFlow, w: Ware): boolean {
   if (w.kind === "tech" || w.kind === "chainMod") return fl.build.chain.some((s) => s === null);
   if (w.kind === "talisman") return !fl.mods.some((m) => m.id === w.id);
   if (w.kind === "surgeon") return fl.run.hp < 4;
+  if (w.kind === "tattoo") return fl.build.tattoos.length < fl.build.chain.length;
   return true;
 }
 
@@ -54,11 +56,20 @@ function apply(fl: RunFlow, w: Ware): void {
   if (w.kind === "surgeon") fl.run.hp = 4;
 }
 
-export type PortSound = "uiMove" | "buy" | "refuse" | "bell" | null;
+export type PortSound = "uiMove" | "buy" | "refuse" | "bell" | "ink" | null;
 
 /** One step on the quay. Returns the sound, and "leave" when the hero walks down the gangplank. */
 export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "leave" {
   const dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
+  if (p.inking !== null) {
+    // the needle is out: left and right choose the slot, light puts the ink on it (a slot is inked once)
+    const n = fl.build.chain.length;
+    if (dir) { p.inking = (p.inking + dir + n) % n; return "uiMove"; }
+    if (!(pressed & (A.light | A.jump))) return null;
+    if (fl.build.tattoos.includes(p.inking)) return "refuse";
+    fl.build.tattoos.push(p.inking); p.inking = null;
+    return "ink";
+  }
   if (dir) { p.cursor = (p.cursor + dir + stops(p)) % stops(p); return "uiMove"; }
   if (!(pressed & (A.light | A.jump))) return null;
   if (p.cursor === PLANK(p)) return "leave";
@@ -69,5 +80,6 @@ export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "le
   const w = p.wares[p.cursor];
   if (!w || fl.run.gold < price(w) || !usable(fl, w)) return "refuse";
   fl.run.gold -= price(w); apply(fl, w); p.wares[p.cursor] = null;
+  if (w.kind === "tattoo") p.inking = fl.build.tattoos.length === 0 ? 0 : [...Array(fl.build.chain.length).keys()].find((i) => !fl.build.tattoos.includes(i)) ?? 0;
   return "buy";
 }

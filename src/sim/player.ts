@@ -2,7 +2,7 @@ import { A } from "./actions.ts";
 import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
-import { nextInChain, techniqueDef } from "../data/chain.ts";
+import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
 import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
@@ -77,7 +77,10 @@ function fire(w: World, p: Player, action: number, held: number): void {
     p.chainIx = n.next;
     p.chainEnd = n.wrapped;
     p.comboGrace = 0;
-    startAttack(w, p, n.tech, held, { def: techniqueDef(n.tech, n.mods), mods: n.mods });
+    // the ink is on the slot: whatever blow sits in a tattooed slot lands harder
+    const slot = (n.next - 1 + w.build.chain.length) % w.build.chain.length, inked = w.build.tattoos.includes(slot);
+    const base = techniqueDef(n.tech, n.mods), def = inked ? { ...base, damage: Math.round(base.damage * CHAIN.tattoo), posture: Math.round(base.posture * CHAIN.tattoo) } : base;
+    startAttack(w, p, n.tech, held, { def, mods: inked ? [...n.mods, "tattoo"] : n.mods });
     return;
   }
   if (action === A.heavy) {

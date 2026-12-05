@@ -24,6 +24,7 @@ export const CHAIN_MODS: Record<ChainModId, { name_ru: string; apply: (d: Attack
 };
 
 export const CHAIN = {
+  tattoo: 1.4, // a blow taken from a tattooed slot: this much more damage and posture (the ink is on the slot, not the blow)
   minSlots: 4,
   maxSlots: 6,
   start: ["light1", "light2", "light3", null] as Slot[], // the boarder's own three-cut combo, one slot free
