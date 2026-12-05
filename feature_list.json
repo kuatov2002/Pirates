@@ -120,7 +120,7 @@
       "silhouette test of actors against background",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.run",
@@ -132,7 +132,7 @@
       "sound: footsteps on planks",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.jump",
@@ -144,7 +144,7 @@
       "sound: jump and land",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.coyote",
@@ -187,7 +187,7 @@
       "sound per swing and per hit",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.heavy",
@@ -199,7 +199,7 @@
       "sound",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.parry-perfect",
@@ -211,7 +211,7 @@
       "sound",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.block",
@@ -222,7 +222,7 @@
       "capture side by side with perfect parry",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.posture-player",
@@ -233,7 +233,7 @@
       "capture guard break",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.posture-enemy",
@@ -244,7 +244,7 @@
       "HUD shows enemy posture diegetically above head",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.finisher",
@@ -256,7 +256,7 @@
       "sound",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.pistol",
@@ -268,7 +268,7 @@
       "sound",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.hook",
@@ -279,7 +279,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.hook-pull",
@@ -290,7 +290,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.player-death",
@@ -301,7 +301,7 @@
       "sound",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.instant-restart",
@@ -311,7 +311,7 @@
       "sim/browser test: restart input -> new world in <60 frames",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.hitstop",
@@ -343,7 +343,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.pixelfx",
@@ -377,7 +377,7 @@
       "12 fps review",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.duelist",
@@ -388,7 +388,7 @@
       "captures per attack",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.duelist-ai",
@@ -399,7 +399,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.telegraph",
@@ -410,7 +410,7 @@
       "silent capture readable",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.hit-reaction",
@@ -420,7 +420,7 @@
       "frame-by-frame capture shows pose by f4",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.hud",
@@ -430,7 +430,7 @@
       "screenshot review vs UI bans",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.gamepad",
@@ -481,7 +481,7 @@
       "DECISIONS entries for every changed number",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.parry-review",
@@ -491,7 +491,7 @@
       "PNG strips for perfect, block, late, early",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.sakurai-tegotae",
@@ -511,7 +511,7 @@
       "docs/reviews/G1/critic.md and self.md",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g2.enemy.deckhand",

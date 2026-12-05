@@ -27,6 +27,22 @@ describe("CLAUDE.md starting ranges", () => {
   });
 });
 
+describe("critic pass 3 fixes", () => {
+  it("a blocked swing rebounds (no more active frames), and the next swing is not marked blocked", () => {
+    const w = createWorld(1), f = w.foes[0]!; w.player.x = 200; f.x = 226; f.brain.cooldown = 9999; f.facing = -1;
+    f.attack = "slash"; setState(f, "attack", 41);
+    for (let i = 0; i < 26; i++) step(w, A.parry);
+    expect(f.state).toBe("guardhit"); expect(f.blocked).toBe(true);
+    for (let i = 0; i < 20; i++) step(w, 0);
+    f.attack = "slash"; setState(f, "attack", 41);
+    expect(f.blocked).toBe(false);
+    let hit = false;
+    for (let i = 0; i < 25; i++) { step(w, 0); if (w.events.some((e) => e.t === "hit" && e.target === "player")) hit = true; }
+    expect(hit).toBe(true);
+    expect(f.blocked).toBe(false);
+  });
+});
+
 describe("critic pass 2 fixes", () => {
   it("a hit during heavy recovery always shows a hurt reaction (armour covers late windup only)", () => {
     for (const id of ["overhead", "thrust"] as const) {

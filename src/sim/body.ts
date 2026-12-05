@@ -10,6 +10,7 @@ export function setState(f: Fighter, state: Fighter["state"], len = 0): void {
   f.stateT = 0;
   f.stateLen = len;
   f.swingHit = false;
+  f.blocked = false;
 }
 
 /** Integrate one frame: gravity (unless suspended), walls, deck and one-way platforms. Emits land events. */

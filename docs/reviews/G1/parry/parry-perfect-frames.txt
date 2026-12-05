@@ -1,70 +1,70 @@
-0001 1 P:move/1 hp4 pos0 | F:move/1 pos0 hp100 | 
-0002 2 P:move/2 hp4 pos0 | F:move/2 pos0 hp100 | 
-0003 3 P:move/3 hp4 pos0 | F:move/3 pos0 hp100 | 
-0004 4 P:move/4 hp4 pos0 | F:move/4 pos0 hp100 | 
-0005 5 P:move/5 hp4 pos0 | F:move/5 pos0 hp100 | 
-0006 6 P:move/6 hp4 pos0 | F:move/6 pos0 hp100 | 
-0007 7 P:move/7 hp4 pos0 | F:move/7 pos0 hp100 | 
-0008 8 P:move/8 hp4 pos0 | F:move/8 pos0 hp100 | 
-0009 9 P:move/9 hp4 pos0 | F:move/9 pos0 hp100 | 
-0010 10 P:move/10 hp4 pos0 | F:attack/1 pos0 hp100 | 
-0011 11 P:move/11 hp4 pos0 | F:attack/2 pos0 hp100 | 
-0012 12 P:move/12 hp4 pos0 | F:attack/3 pos0 hp100 | 
-0013 13 P:move/13 hp4 pos0 | F:attack/4 pos0 hp100 | 
-0014 14 P:move/14 hp4 pos0 | F:attack/5 pos0 hp100 | 
-0015 15 P:move/15 hp4 pos0 | F:attack/6 pos0 hp100 | 
-0016 16 P:move/16 hp4 pos0 | F:attack/7 pos0 hp100 | 
-0017 17 P:move/17 hp4 pos0 | F:attack/8 pos0 hp100 | 
-0018 18 P:move/18 hp4 pos0 | F:attack/9 pos0 hp100 | 
-0019 19 P:move/19 hp4 pos0 | F:attack/10 pos0 hp100 | 
-0020 20 P:move/20 hp4 pos0 | F:attack/11 pos0 hp100 | 
-0021 21 P:move/21 hp4 pos0 | F:attack/12 pos0 hp100 | 
-0022 22 P:move/22 hp4 pos0 | F:attack/13 pos0 hp100 | 
-0023 23 P:move/23 hp4 pos0 | F:attack/14 pos0 hp100 | 
-0024 24 P:parry/0 hp4 pos0 | F:attack/15 pos0 hp100 | parryPress
-0025 25 P:parry/1 hp4 pos0 | F:attack/16 pos0 hp100 | 
-0026 26 P:parry/2 hp4 pos0 | F:attack/17 pos0 hp100 | 
-0027 27 P:parry/3 hp4 pos0 | F:attack/18 pos0 hp100 | 
-0028 28 P:parry/4 hp4 pos0 | F:attack/19 pos0 hp100 | 
-0029 29 P:deflect/0 freeze9 hp4 pos3 | F:parried/0 freeze9 pos24 hp100 | strike,parry
-0030 30 P:deflect/0 freeze8 hp4 pos3 | F:parried/0 freeze8 pos24 hp100 | 
-0031 31 P:deflect/0 freeze7 hp4 pos3 | F:parried/0 freeze7 pos24 hp100 | 
-0032 32 P:deflect/0 freeze6 hp4 pos3 | F:parried/0 freeze6 pos24 hp100 | 
-0033 33 P:deflect/0 freeze5 hp4 pos3 | F:parried/0 freeze5 pos24 hp100 | 
-0034 34 P:deflect/0 freeze4 hp4 pos3 | F:parried/0 freeze4 pos24 hp100 | 
-0035 35 P:deflect/0 freeze3 hp4 pos3 | F:parried/0 freeze3 pos24 hp100 | 
-0036 36 P:deflect/0 freeze2 hp4 pos3 | F:parried/0 freeze2 pos24 hp100 | 
-0037 37 P:deflect/0 freeze1 hp4 pos3 | F:parried/0 freeze1 pos24 hp100 | 
-0038 38 P:deflect/0 hp4 pos3 | F:parried/0 pos24 hp100 | 
-0039 39 P:deflect/1 hp4 pos3 | F:parried/1 pos24 hp100 | 
-0040 40 P:deflect/2 hp4 pos3 | F:parried/2 pos24 hp100 | 
-0041 41 P:deflect/3 hp4 pos3 | F:parried/3 pos24 hp100 | 
-0042 42 P:deflect/4 hp4 pos3 | F:parried/4 pos24 hp100 | 
-0043 43 P:deflect/5 hp4 pos3 | F:parried/5 pos24 hp100 | 
-0044 44 P:deflect/6 hp4 pos3 | F:parried/6 pos24 hp100 | 
-0045 45 P:deflect/7 hp4 pos3 | F:parried/7 pos24 hp100 | 
-0046 46 P:deflect/8 hp4 pos3 | F:parried/8 pos24 hp100 | 
-0047 47 P:deflect/9 hp4 pos3 | F:parried/9 pos24 hp100 | 
-0048 48 P:deflect/10 hp4 pos3 | F:parried/10 pos24 hp100 | 
-0049 49 P:deflect/11 hp4 pos3 | F:parried/11 pos24 hp100 | 
-0050 50 P:move/0 hp4 pos3 | F:parried/12 pos24 hp100 | 
-0051 51 P:move/1 hp4 pos3 | F:parried/13 pos24 hp100 | 
-0052 52 P:move/2 hp4 pos3 | F:parried/14 pos24 hp100 | 
-0053 53 P:move/3 hp4 pos3 | F:parried/15 pos24 hp100 | 
-0054 54 P:move/4 hp4 pos3 | F:parried/16 pos24 hp100 | 
-0055 55 P:move/5 hp4 pos3 | F:parried/17 pos24 hp100 | 
-0056 56 P:move/6 hp4 pos3 | F:parried/18 pos24 hp100 | 
-0057 57 P:move/7 hp4 pos3 | F:parried/19 pos24 hp100 | 
-0058 58 P:move/8 hp4 pos3 | F:parried/20 pos24 hp100 | 
-0059 59 P:move/9 hp4 pos3 | F:parried/21 pos24 hp100 | 
-0060 60 P:move/10 hp4 pos3 | F:parried/22 pos24 hp100 | 
-0061 61 P:move/11 hp4 pos3 | F:parried/23 pos24 hp100 | 
-0062 62 P:move/12 hp4 pos3 | F:move/0 pos24 hp100 | 
-0063 63 P:move/13 hp4 pos3 | F:move/1 pos24 hp100 | 
-0064 64 P:move/14 hp4 pos3 | F:move/2 pos24 hp100 | 
-0065 65 P:move/15 hp4 pos3 | F:move/3 pos24 hp100 | 
-0066 66 P:move/16 hp4 pos3 | F:move/4 pos24 hp100 | 
-0067 67 P:move/17 hp4 pos3 | F:move/5 pos24 hp100 | 
-0068 68 P:move/18 hp4 pos3 | F:move/6 pos24 hp100 | 
-0069 69 P:move/19 hp4 pos3 | F:move/7 pos24 hp100 | 
-0070 70 P:move/20 hp4 pos3 | F:move/8 pos24 hp100 | 
+0001 1 P:move/1 hp4 pos0 | F:move/1 pos0 hp70 | 
+0002 2 P:move/2 hp4 pos0 | F:move/2 pos0 hp70 | 
+0003 3 P:move/3 hp4 pos0 | F:move/3 pos0 hp70 | 
+0004 4 P:move/4 hp4 pos0 | F:move/4 pos0 hp70 | 
+0005 5 P:move/5 hp4 pos0 | F:move/5 pos0 hp70 | 
+0006 6 P:move/6 hp4 pos0 | F:move/6 pos0 hp70 | 
+0007 7 P:move/7 hp4 pos0 | F:move/7 pos0 hp70 | 
+0008 8 P:move/8 hp4 pos0 | F:move/8 pos0 hp70 | 
+0009 9 P:move/9 hp4 pos0 | F:move/9 pos0 hp70 | 
+0010 10 P:move/10 hp4 pos0 | F:attack/1 pos0 hp70 | 
+0011 11 P:move/11 hp4 pos0 | F:attack/2 pos0 hp70 | 
+0012 12 P:move/12 hp4 pos0 | F:attack/3 pos0 hp70 | 
+0013 13 P:move/13 hp4 pos0 | F:attack/4 pos0 hp70 | 
+0014 14 P:move/14 hp4 pos0 | F:attack/5 pos0 hp70 | 
+0015 15 P:move/15 hp4 pos0 | F:attack/6 pos0 hp70 | 
+0016 16 P:move/16 hp4 pos0 | F:attack/7 pos0 hp70 | 
+0017 17 P:move/17 hp4 pos0 | F:attack/8 pos0 hp70 | 
+0018 18 P:move/18 hp4 pos0 | F:attack/9 pos0 hp70 | 
+0019 19 P:move/19 hp4 pos0 | F:attack/10 pos0 hp70 | 
+0020 20 P:move/20 hp4 pos0 | F:attack/11 pos0 hp70 | 
+0021 21 P:move/21 hp4 pos0 | F:attack/12 pos0 hp70 | 
+0022 22 P:move/22 hp4 pos0 | F:attack/13 pos0 hp70 | 
+0023 23 P:move/23 hp4 pos0 | F:attack/14 pos0 hp70 | 
+0024 24 P:parry/0 hp4 pos0 | F:attack/15 pos0 hp70 | parryPress
+0025 25 P:parry/1 hp4 pos0 | F:attack/16 pos0 hp70 | 
+0026 26 P:parry/2 hp4 pos0 | F:attack/17 pos0 hp70 | 
+0027 27 P:parry/3 hp4 pos0 | F:attack/18 pos0 hp70 | 
+0028 28 P:parry/4 hp4 pos0 | F:attack/19 pos0 hp70 | 
+0029 29 P:deflect/0 freeze9 hp4 pos3 | F:parried/0 freeze9 pos18 hp70 | strike,parry
+0030 30 P:deflect/0 freeze8 hp4 pos3 | F:parried/0 freeze8 pos18 hp70 | 
+0031 31 P:deflect/0 freeze7 hp4 pos3 | F:parried/0 freeze7 pos18 hp70 | 
+0032 32 P:deflect/0 freeze6 hp4 pos3 | F:parried/0 freeze6 pos18 hp70 | 
+0033 33 P:deflect/0 freeze5 hp4 pos3 | F:parried/0 freeze5 pos18 hp70 | 
+0034 34 P:deflect/0 freeze4 hp4 pos3 | F:parried/0 freeze4 pos18 hp70 | 
+0035 35 P:deflect/0 freeze3 hp4 pos3 | F:parried/0 freeze3 pos18 hp70 | 
+0036 36 P:deflect/0 freeze2 hp4 pos3 | F:parried/0 freeze2 pos18 hp70 | 
+0037 37 P:deflect/0 freeze1 hp4 pos3 | F:parried/0 freeze1 pos18 hp70 | 
+0038 38 P:deflect/0 hp4 pos3 | F:parried/0 pos18 hp70 | 
+0039 39 P:deflect/1 hp4 pos3 | F:parried/1 pos18 hp70 | 
+0040 40 P:deflect/2 hp4 pos3 | F:parried/2 pos18 hp70 | 
+0041 41 P:deflect/3 hp4 pos3 | F:parried/3 pos18 hp70 | 
+0042 42 P:deflect/4 hp4 pos3 | F:parried/4 pos18 hp70 | 
+0043 43 P:deflect/5 hp4 pos3 | F:parried/5 pos18 hp70 | 
+0044 44 P:deflect/6 hp4 pos3 | F:parried/6 pos18 hp70 | 
+0045 45 P:deflect/7 hp4 pos3 | F:parried/7 pos18 hp70 | 
+0046 46 P:deflect/8 hp4 pos3 | F:parried/8 pos18 hp70 | 
+0047 47 P:deflect/9 hp4 pos3 | F:parried/9 pos18 hp70 | 
+0048 48 P:deflect/10 hp4 pos3 | F:parried/10 pos18 hp70 | 
+0049 49 P:deflect/11 hp4 pos3 | F:parried/11 pos18 hp70 | 
+0050 50 P:move/0 hp4 pos3 | F:parried/12 pos18 hp70 | 
+0051 51 P:move/1 hp4 pos3 | F:parried/13 pos18 hp70 | 
+0052 52 P:move/2 hp4 pos3 | F:parried/14 pos18 hp70 | 
+0053 53 P:move/3 hp4 pos3 | F:parried/15 pos18 hp70 | 
+0054 54 P:move/4 hp4 pos3 | F:parried/16 pos18 hp70 | 
+0055 55 P:move/5 hp4 pos3 | F:parried/17 pos18 hp70 | 
+0056 56 P:move/6 hp4 pos3 | F:parried/18 pos18 hp70 | 
+0057 57 P:move/7 hp4 pos3 | F:parried/19 pos18 hp70 | 
+0058 58 P:move/8 hp4 pos3 | F:parried/20 pos18 hp70 | 
+0059 59 P:move/9 hp4 pos3 | F:parried/21 pos18 hp70 | 
+0060 60 P:move/10 hp4 pos3 | F:parried/22 pos18 hp70 | 
+0061 61 P:move/11 hp4 pos3 | F:parried/23 pos18 hp70 | 
+0062 62 P:move/12 hp4 pos3 | F:move/0 pos18 hp70 | 
+0063 63 P:move/13 hp4 pos3 | F:move/1 pos18 hp70 | 
+0064 64 P:move/14 hp4 pos3 | F:move/2 pos18 hp70 | 
+0065 65 P:move/15 hp4 pos3 | F:move/3 pos18 hp70 | 
+0066 66 P:move/16 hp4 pos3 | F:move/4 pos18 hp70 | 
+0067 67 P:move/17 hp4 pos3 | F:move/5 pos18 hp70 | 
+0068 68 P:move/18 hp4 pos3 | F:move/6 pos18 hp70 | 
+0069 69 P:move/19 hp4 pos3 | F:move/7 pos18 hp70 | 
+0070 70 P:move/20 hp4 pos3 | F:move/8 pos18 hp70 | 

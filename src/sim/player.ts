@@ -14,7 +14,7 @@ const COMBO_GRACE = 24;
 export function createPlayer(x: number, y: number): Player {
   return {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
-    hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false,
+    hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
     combo: 0, comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,

@@ -61,6 +61,10 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "player" });
     } else {
       setState(p, "blockhit", 10);
+      // the blocked blade rebounds off the guard instead of finishing its arc through the hero
+      setState(foe, "guardhit", 12);
+      foe.blocked = true;
+      foe.vx = -dir * 1.5;
       w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "player" });
     }
     return;

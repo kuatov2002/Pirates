@@ -31,7 +31,6 @@ export class Presenter {
   private whiteColor: string = C.gold3; // gold for your triumphs, red for your wounds
   private inkout = 0; // impact frames: the scene goes to ink and the fighters to white for two frames
   private landedAt = new Map<number, number>();
-  private blockedAt = new Map<number, number>(); // foe id -> attack frame its swing was blocked on
   private telegraphs = new Map<number, Telegraph>();
   private tracers: { x0: number; x1: number; y: number; life: number }[] = [];
   private deathFade = 0;
@@ -88,7 +87,6 @@ export class Presenter {
         }
         case "block":
           this.vfx.block(e.x, e.y, e.target === "player" ? w.player.y : e.y + 24);
-          if (e.target === "player") for (const f of w.foes) if (f.state === "attack") this.blockedAt.set(f.id, f.stateT);
           this.snd("block", e.x, e.heavy ? 1.3 : 1);
           this.shake(e.heavy ? 0.3 : 0.18, e.dir);
           break;
@@ -122,7 +120,7 @@ export class Presenter {
         case "hookThrow": this.snd("hookThrow", e.x); break;
         case "hookAttach": this.snd("hookAttach", e.x); this.shake(0.1); break;
         case "dodge": this.snd("dodge", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
-        case "bodyFall": this.snd("bodyFall", e.x); this.vfx.dust(e.x, e.y, 0, 12); this.vfx.dust(e.x + 10, e.y, 1, 6); this.shake(0.22); break;
+        case "bodyFall": this.snd("bodyFall", e.x); this.vfx.dust(e.x - 16, e.y, -1, 8); this.vfx.dust(e.x + 16, e.y, 1, 8); this.shake(0.22); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -167,7 +165,9 @@ export class Presenter {
   private foeTag(w: World, f: Foe): [string, number] {
     switch (f.state) {
       // a swing caught on the hero's guard holds the locked-blades pose through the block freeze
-      case "attack": return f.freeze > 0 && this.blockedAt.get(f.id) === f.stateT ? [f.attack === "overhead" ? "clashhigh" : "clash", 0] : [f.attack, f.stateT];
+      case "attack": return [f.attack, f.stateT];
+      // a swing caught on the hero's guard: locked blades through the freeze, then the rebound
+      case "guardhit": return f.blocked && f.freeze > 0 ? [f.attack === "overhead" ? "clashhigh" : "clash", 0] : [f.blocked ? "parried" : "guardhit", f.stateT];
       case "pulled": return ["hurt", f.stateT];
       // through the clash freeze the parried swing holds its strike frame, so the blades visibly meet
       case "parried": {

@@ -29,6 +29,7 @@ export interface Fighter {
   stateLen: number; // planned length of the state (0 = open ended)
   attack: string; // current attack id when state is attack/finisher
   swingHit: boolean; // the current swing already connected
+  blocked: boolean; // the current rebound comes from a swing stopped on a guard (drawn as locked blades in the freeze)
   freeze: number; // hitstop frames left: this actor does not advance
   invuln: number;
   flash: number;

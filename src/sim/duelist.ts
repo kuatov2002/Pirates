@@ -10,7 +10,7 @@ import type { Foe, World } from "./types.ts";
 export function createDuelist(id: number, x: number, y: number): Foe {
   return {
     id, kind: "duelist", x, y, vx: 0, vy: 0, w: 14, h: 40, onGround: true, dropThrough: 0, facing: -1,
-    hp: HEALTH.duelist, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false,
+    hp: HEALTH.duelist, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
     brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0 },
   };
@@ -87,11 +87,14 @@ export function stepDuelist(w: World, f: Foe): void {
       break;
     case "guardhit":
       f.vx = approach(f.vx, 0, 0.3);
-      if (ends) setState(f, b.riposte ? "move" : "guard", b.riposte ? 0 : AI.guardFrames);
+      if (ends) {
+        if (f.blocked || b.riposte) setState(f, "move"); // a rebound from the hero's guard returns to footwork
+        else setState(f, "guard", AI.guardFrames);
+      }
       break;
     case "hurt":
       // the punish is over: the guard comes up early enough to be seen before the next blow lands
-      if (b.taken >= AI.punishHits && f.stateT >= 5 && !b.passive) { setState(f, "guard", AI.guardFrames); f.facing = dx >= 0 ? 1 : -1; break; }
+      if (b.taken >= AI.punishHits && f.stateT >= 4 && !b.passive) { setState(f, "guard", AI.guardFrames); f.facing = dx >= 0 ? 1 : -1; break; }
       f.vx = approach(f.vx, 0, 0.3);
       if (ends) { setState(f, "move"); if (b.cooldown < AI.afterHurtCooldown) b.cooldown = AI.afterHurtCooldown; }
       break;

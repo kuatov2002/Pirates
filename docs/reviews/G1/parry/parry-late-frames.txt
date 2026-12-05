@@ -1,70 +1,70 @@
-0001 1 P:move/1 hp4 pos0 | F:move/1 pos0 hp100 | 
-0002 2 P:move/2 hp4 pos0 | F:move/2 pos0 hp100 | 
-0003 3 P:move/3 hp4 pos0 | F:move/3 pos0 hp100 | 
-0004 4 P:move/4 hp4 pos0 | F:move/4 pos0 hp100 | 
-0005 5 P:move/5 hp4 pos0 | F:move/5 pos0 hp100 | 
-0006 6 P:move/6 hp4 pos0 | F:move/6 pos0 hp100 | 
-0007 7 P:move/7 hp4 pos0 | F:move/7 pos0 hp100 | 
-0008 8 P:move/8 hp4 pos0 | F:move/8 pos0 hp100 | 
-0009 9 P:move/9 hp4 pos0 | F:move/9 pos0 hp100 | 
-0010 10 P:move/10 hp4 pos0 | F:attack/1 pos0 hp100 | 
-0011 11 P:move/11 hp4 pos0 | F:attack/2 pos0 hp100 | 
-0012 12 P:move/12 hp4 pos0 | F:attack/3 pos0 hp100 | 
-0013 13 P:move/13 hp4 pos0 | F:attack/4 pos0 hp100 | 
-0014 14 P:move/14 hp4 pos0 | F:attack/5 pos0 hp100 | 
-0015 15 P:move/15 hp4 pos0 | F:attack/6 pos0 hp100 | 
-0016 16 P:move/16 hp4 pos0 | F:attack/7 pos0 hp100 | 
-0017 17 P:move/17 hp4 pos0 | F:attack/8 pos0 hp100 | 
-0018 18 P:move/18 hp4 pos0 | F:attack/9 pos0 hp100 | 
-0019 19 P:move/19 hp4 pos0 | F:attack/10 pos0 hp100 | 
-0020 20 P:move/20 hp4 pos0 | F:attack/11 pos0 hp100 | 
-0021 21 P:move/21 hp4 pos0 | F:attack/12 pos0 hp100 | 
-0022 22 P:move/22 hp4 pos0 | F:attack/13 pos0 hp100 | 
-0023 23 P:move/23 hp4 pos0 | F:attack/14 pos0 hp100 | 
-0024 24 P:move/24 hp4 pos0 | F:attack/15 pos0 hp100 | 
-0025 25 P:move/25 hp4 pos0 | F:attack/16 pos0 hp100 | 
-0026 26 P:move/26 hp4 pos0 | F:attack/17 pos0 hp100 | 
-0027 27 P:move/27 hp4 pos0 | F:attack/18 pos0 hp100 | 
-0028 28 P:move/28 hp4 pos0 | F:attack/19 pos0 hp100 | 
-0029 29 P:hurt/0 freeze7 hp3 pos0 | F:attack/20 freeze7 pos0 hp100 | strike,hit
-0030 30 P:hurt/0 freeze6 hp3 pos0 | F:attack/20 freeze6 pos0 hp100 | 
-0031 31 P:hurt/0 freeze5 hp3 pos0 | F:attack/20 freeze5 pos0 hp100 | 
-0032 32 P:hurt/0 freeze4 hp3 pos0 | F:attack/20 freeze4 pos0 hp100 | 
-0033 33 P:hurt/0 freeze3 hp3 pos0 | F:attack/20 freeze3 pos0 hp100 | 
-0034 34 P:hurt/0 freeze2 hp3 pos0 | F:attack/20 freeze2 pos0 hp100 | 
-0035 35 P:hurt/0 freeze1 hp3 pos0 | F:attack/20 freeze1 pos0 hp100 | 
-0036 36 P:hurt/0 hp3 pos0 | F:attack/20 pos0 hp100 | 
-0037 37 P:hurt/1 hp3 pos0 | F:attack/21 pos0 hp100 | 
-0038 38 P:hurt/2 hp3 pos0 | F:attack/22 pos0 hp100 | 
-0039 39 P:hurt/3 hp3 pos0 | F:attack/23 pos0 hp100 | 
-0040 40 P:hurt/4 hp3 pos0 | F:attack/24 pos0 hp100 | land
-0041 41 P:hurt/5 hp3 pos0 | F:attack/25 pos0 hp100 | 
-0042 42 P:hurt/6 hp3 pos0 | F:attack/26 pos0 hp100 | 
-0043 43 P:hurt/7 hp3 pos0 | F:attack/27 pos0 hp100 | 
-0044 44 P:hurt/8 hp3 pos0 | F:attack/28 pos0 hp100 | 
-0045 45 P:hurt/9 hp3 pos0 | F:attack/29 pos0 hp100 | 
-0046 46 P:hurt/10 hp3 pos0 | F:attack/30 pos0 hp100 | 
-0047 47 P:hurt/11 hp3 pos0 | F:attack/31 pos0 hp100 | 
-0048 48 P:hurt/12 hp3 pos0 | F:attack/32 pos0 hp100 | 
-0049 49 P:hurt/13 hp3 pos0 | F:attack/33 pos0 hp100 | 
-0050 50 P:hurt/14 hp3 pos0 | F:attack/34 pos0 hp100 | 
-0051 51 P:hurt/15 hp3 pos0 | F:attack/35 pos0 hp100 | 
-0052 52 P:hurt/16 hp3 pos0 | F:attack/36 pos0 hp100 | 
-0053 53 P:hurt/17 hp3 pos0 | F:attack/37 pos0 hp100 | 
-0054 54 P:hurt/18 hp3 pos0 | F:attack/38 pos0 hp100 | 
-0055 55 P:hurt/19 hp3 pos0 | F:attack/39 pos0 hp100 | 
-0056 56 P:hurt/20 hp3 pos0 | F:attack/40 pos0 hp100 | 
-0057 57 P:hurt/21 hp3 pos0 | F:move/0 pos0 hp100 | 
-0058 58 P:move/0 hp3 pos0 | F:move/1 pos0 hp100 | 
-0059 59 P:move/1 hp3 pos0 | F:move/2 pos0 hp100 | 
-0060 60 P:move/2 hp3 pos0 | F:move/3 pos0 hp100 | 
-0061 61 P:move/3 hp3 pos0 | F:move/4 pos0 hp100 | 
-0062 62 P:move/4 hp3 pos0 | F:move/5 pos0 hp100 | 
-0063 63 P:move/5 hp3 pos0 | F:move/6 pos0 hp100 | 
-0064 64 P:move/6 hp3 pos0 | F:move/7 pos0 hp100 | 
-0065 65 P:move/7 hp3 pos0 | F:move/8 pos0 hp100 | 
-0066 66 P:move/8 hp3 pos0 | F:move/9 pos0 hp100 | 
-0067 67 P:move/9 hp3 pos0 | F:attack/0 pos0 hp100 | telegraph
-0068 68 P:move/10 hp3 pos0 | F:attack/1 pos0 hp100 | 
-0069 69 P:move/11 hp3 pos0 | F:attack/2 pos0 hp100 | 
-0070 70 P:move/12 hp3 pos0 | F:attack/3 pos0 hp100 | 
+0001 1 P:move/1 hp4 pos0 | F:move/1 pos0 hp70 | 
+0002 2 P:move/2 hp4 pos0 | F:move/2 pos0 hp70 | 
+0003 3 P:move/3 hp4 pos0 | F:move/3 pos0 hp70 | 
+0004 4 P:move/4 hp4 pos0 | F:move/4 pos0 hp70 | 
+0005 5 P:move/5 hp4 pos0 | F:move/5 pos0 hp70 | 
+0006 6 P:move/6 hp4 pos0 | F:move/6 pos0 hp70 | 
+0007 7 P:move/7 hp4 pos0 | F:move/7 pos0 hp70 | 
+0008 8 P:move/8 hp4 pos0 | F:move/8 pos0 hp70 | 
+0009 9 P:move/9 hp4 pos0 | F:move/9 pos0 hp70 | 
+0010 10 P:move/10 hp4 pos0 | F:attack/1 pos0 hp70 | 
+0011 11 P:move/11 hp4 pos0 | F:attack/2 pos0 hp70 | 
+0012 12 P:move/12 hp4 pos0 | F:attack/3 pos0 hp70 | 
+0013 13 P:move/13 hp4 pos0 | F:attack/4 pos0 hp70 | 
+0014 14 P:move/14 hp4 pos0 | F:attack/5 pos0 hp70 | 
+0015 15 P:move/15 hp4 pos0 | F:attack/6 pos0 hp70 | 
+0016 16 P:move/16 hp4 pos0 | F:attack/7 pos0 hp70 | 
+0017 17 P:move/17 hp4 pos0 | F:attack/8 pos0 hp70 | 
+0018 18 P:move/18 hp4 pos0 | F:attack/9 pos0 hp70 | 
+0019 19 P:move/19 hp4 pos0 | F:attack/10 pos0 hp70 | 
+0020 20 P:move/20 hp4 pos0 | F:attack/11 pos0 hp70 | 
+0021 21 P:move/21 hp4 pos0 | F:attack/12 pos0 hp70 | 
+0022 22 P:move/22 hp4 pos0 | F:attack/13 pos0 hp70 | 
+0023 23 P:move/23 hp4 pos0 | F:attack/14 pos0 hp70 | 
+0024 24 P:move/24 hp4 pos0 | F:attack/15 pos0 hp70 | 
+0025 25 P:move/25 hp4 pos0 | F:attack/16 pos0 hp70 | 
+0026 26 P:move/26 hp4 pos0 | F:attack/17 pos0 hp70 | 
+0027 27 P:move/27 hp4 pos0 | F:attack/18 pos0 hp70 | 
+0028 28 P:move/28 hp4 pos0 | F:attack/19 pos0 hp70 | 
+0029 29 P:hurt/0 freeze7 hp3 pos0 | F:attack/20 freeze7 pos0 hp70 | strike,hit
+0030 30 P:hurt/0 freeze6 hp3 pos0 | F:attack/20 freeze6 pos0 hp70 | 
+0031 31 P:hurt/0 freeze5 hp3 pos0 | F:attack/20 freeze5 pos0 hp70 | 
+0032 32 P:hurt/0 freeze4 hp3 pos0 | F:attack/20 freeze4 pos0 hp70 | 
+0033 33 P:hurt/0 freeze3 hp3 pos0 | F:attack/20 freeze3 pos0 hp70 | 
+0034 34 P:hurt/0 freeze2 hp3 pos0 | F:attack/20 freeze2 pos0 hp70 | 
+0035 35 P:hurt/0 freeze1 hp3 pos0 | F:attack/20 freeze1 pos0 hp70 | 
+0036 36 P:hurt/0 hp3 pos0 | F:attack/20 pos0 hp70 | 
+0037 37 P:hurt/1 hp3 pos0 | F:attack/21 pos0 hp70 | 
+0038 38 P:hurt/2 hp3 pos0 | F:attack/22 pos0 hp70 | 
+0039 39 P:hurt/3 hp3 pos0 | F:attack/23 pos0 hp70 | 
+0040 40 P:hurt/4 hp3 pos0 | F:attack/24 pos0 hp70 | land
+0041 41 P:hurt/5 hp3 pos0 | F:attack/25 pos0 hp70 | 
+0042 42 P:hurt/6 hp3 pos0 | F:attack/26 pos0 hp70 | 
+0043 43 P:hurt/7 hp3 pos0 | F:attack/27 pos0 hp70 | 
+0044 44 P:hurt/8 hp3 pos0 | F:attack/28 pos0 hp70 | 
+0045 45 P:hurt/9 hp3 pos0 | F:attack/29 pos0 hp70 | 
+0046 46 P:hurt/10 hp3 pos0 | F:attack/30 pos0 hp70 | 
+0047 47 P:hurt/11 hp3 pos0 | F:attack/31 pos0 hp70 | 
+0048 48 P:hurt/12 hp3 pos0 | F:attack/32 pos0 hp70 | 
+0049 49 P:hurt/13 hp3 pos0 | F:attack/33 pos0 hp70 | 
+0050 50 P:hurt/14 hp3 pos0 | F:attack/34 pos0 hp70 | 
+0051 51 P:hurt/15 hp3 pos0 | F:attack/35 pos0 hp70 | 
+0052 52 P:hurt/16 hp3 pos0 | F:attack/36 pos0 hp70 | 
+0053 53 P:hurt/17 hp3 pos0 | F:attack/37 pos0 hp70 | 
+0054 54 P:hurt/18 hp3 pos0 | F:attack/38 pos0 hp70 | 
+0055 55 P:hurt/19 hp3 pos0 | F:attack/39 pos0 hp70 | 
+0056 56 P:hurt/20 hp3 pos0 | F:attack/40 pos0 hp70 | 
+0057 57 P:hurt/21 hp3 pos0 | F:move/0 pos0 hp70 | 
+0058 58 P:move/0 hp3 pos0 | F:move/1 pos0 hp70 | 
+0059 59 P:move/1 hp3 pos0 | F:move/2 pos0 hp70 | 
+0060 60 P:move/2 hp3 pos0 | F:move/3 pos0 hp70 | 
+0061 61 P:move/3 hp3 pos0 | F:move/4 pos0 hp70 | 
+0062 62 P:move/4 hp3 pos0 | F:move/5 pos0 hp70 | 
+0063 63 P:move/5 hp3 pos0 | F:move/6 pos0 hp70 | 
+0064 64 P:move/6 hp3 pos0 | F:move/7 pos0 hp70 | 
+0065 65 P:move/7 hp3 pos0 | F:move/8 pos0 hp70 | 
+0066 66 P:move/8 hp3 pos0 | F:move/9 pos0 hp70 | 
+0067 67 P:move/9 hp3 pos0 | F:attack/0 pos0 hp70 | telegraph
+0068 68 P:move/10 hp3 pos0 | F:attack/1 pos0 hp70 | 
+0069 69 P:move/11 hp3 pos0 | F:attack/2 pos0 hp70 | 
+0070 70 P:move/12 hp3 pos0 | F:attack/3 pos0 hp70 | 

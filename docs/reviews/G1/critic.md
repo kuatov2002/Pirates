@@ -31,3 +31,9 @@ Major: guard on the third punish hit snaps up on the impact frame (ai-duel 0144-
 Major: a block freeze shows the duellist's strike pose cutting under the cutlass to the shins (parry-block 0029-0032). Use a blocked/clash hold.
 Major: fights always one shape, HP decorative: 1.0 stagger per win, ~5 hits (50/100 HP). Make HP a real kill path or drop the strip.
 Minor: overhead parry reuses the slash clash pose; finisher landing dust weak and the thud is the footstep land SFX; finisher freeze about 16 frames (slow-mo starts with freeze1 still held); thrust hot point reads as a glowing eye; close-range body overlap; light3 hitstop now equals light1.
+
+# G1 feel review, pass 3 (HEAD 9a5fa1f)
+
+Verdict: PASS. Responsiveness 4, Readability of threats 4, Weight of hits 4, Parry satisfaction 4, Cause-and-effect clarity 4, Want-another-run 4 (under D022, accepted on condition that G2 re-scores it with no single-enemy allowance).
+Evidence: probe of 1,200 bot duels, 0 of 4,225 hits in attack-past-startup without reaction; guard up 7-9 frames before the third hit over 489 punish strings; HP at 15-25 when guard breaks, HP opens the finisher in 6% skilled / 17% heavy-punisher wins; parry-perfect 0029-0038 clash hold; frame data exact.
+Major (not blocking): blockedAt map never cleared, so after one block later unblocked slashes draw the clash pose during the hit (7.6% of hits on newbie). Major: after the block freeze the blade continues through the hero (parry-block 0033-0035). Minor: guard lead minimum 7 not 8; finisher landing dust hidden behind the body; body never lies flat; finisher still image 17 frames; mash read never triggered by bots.
