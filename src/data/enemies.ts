@@ -34,6 +34,9 @@ export interface EnemyType {
   ai: EnemyAI;
 }
 
+// Group combat: at most this many foes commit to an attack at once; the rest circle at a distance.
+export const TOKENS = { attackers: 2, waitDist: 20 } as const;
+
 export const DUELIST_AI: EnemyAI = {
   openingDelay: 60, cooldown: [34, 80], afterHurtCooldown: 26, idealDist: [24, 34], attackDist: 44, farDist: 34, walkSpeed: 1.1,
   weights: { slash: { near: 0.5, far: 0.25 }, overhead: { near: 0.35, far: 0.2 }, thrust: { near: 0.15, far: 0.55 } },

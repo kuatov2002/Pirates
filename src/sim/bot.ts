@@ -25,7 +25,11 @@ const hold = (b: Bot, at: number, mask: number, frames: number) => {
 };
 
 export function botInput(b: Bot, w: World): number {
-  const pr = PROFILES[b.policy], p = w.player, f = w.foes[0];
+  const pr = PROFILES[b.policy], p = w.player;
+  // in a group: answer the nearest foe that is swinging, otherwise fence the nearest one
+  const alive = w.foes.filter((o) => o.state !== "dead");
+  const by = (list: typeof alive) => list.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
+  const f = by(alive.filter((o) => o.state === "attack")) ?? by(alive);
   if (w.phase === "dead") return w.phaseT > 40 && w.phaseT % 2 ? A.jump : 0;
   let out = b.plan.shift() ?? 0;
   if (!f || f.state === "dead" || p.state === "dead") return out;

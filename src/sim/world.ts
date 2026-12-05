@@ -14,20 +14,33 @@ export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
 
 const WIN_PAUSE = 100; // frames between a finished duellist and the next one stepping onto the deck
 
+/** The arena's enemies for this duel: one per listed type, spread back from the given x. */
+function spawnGroup(w: World, x: number): World["foes"] {
+  const types = w.duelType.split(",");
+  const dir = x > 240 ? -1 : 1;
+  return types.map((t, i) => createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), ARENA.floorY));
+}
+
 export function createWorld(seed: number, foeType = "duelist"): World {
+  const w = createWorldShell(seed, foeType);
+  w.foes = spawnGroup(w, ARENA.foeStart);
+  return w;
+}
+
+function createWorldShell(seed: number, foeType: string): World {
   return {
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(ARENA.playerStart, ARENA.floorY),
-    foes: [createFoe(foeType, 2, ARENA.foeStart, ARENA.floorY)],
-    bullets: [], barrels: createBarrels(), cargo: createCargo(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, slowAcc: 0, nextId: 3, duels: 0,
+    foes: [],
+    bullets: [], barrels: createBarrels(), cargo: createCargo(), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, slowAcc: 0, nextId: 2, duels: 0,
   };
 }
 
 /** Reset the duel in place: same PRNG stream continues, so a session replays exactly from its input log. */
 function restart(w: World): void {
   w.player = createPlayer(ARENA.playerStart, ARENA.floorY);
-  w.foes = [createFoe(w.duelType, w.nextId++, ARENA.foeStart, ARENA.floorY)];
+  w.foes = spawnGroup(w, ARENA.foeStart);
   w.bullets = [];
   w.barrels = createBarrels();
   w.cargo = createCargo();
@@ -53,9 +66,17 @@ function overboard(w: World): void {
   }
 }
 
-/** Keep two grounded bodies from walking through each other. */
+/** Keep grounded bodies from walking through each other: hero against foes, and foes against each other. */
 function separate(w: World): void {
   const p = w.player;
+  for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
+    const a = w.foes[i]!, b = w.foes[j]!;
+    if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > 16) continue;
+    const min = (a.w + b.w) / 2 + 2, dx = b.x - a.x;
+    if (Math.abs(dx) >= min) continue;
+    const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
+    a.x -= s * push; b.x += s * push;
+  }
   for (const f of w.foes) {
     if (f.state === "dead" || p.state === "dead" || p.state === "zip") continue;
     if (Math.abs(p.y - f.y) > 16) continue;
@@ -76,7 +97,7 @@ export function step(w: World, held: number): void {
 
   if (w.phase === "dead" && w.phaseT > DEATH.restartDelay && pressed & (A.jump | A.light | A.parry)) { restart(w); return; }
   if (w.phase === "won" && w.phaseT > WIN_PAUSE) {
-    w.foes = [createFoe(w.duelType, w.nextId++, w.player.x < 240 ? ARENA.right - 40 : ARENA.left + 40, ARENA.floorY)];
+    w.foes = spawnGroup(w, w.player.x < 240 ? ARENA.right - 40 : ARENA.left + 40);
     w.phase = "fight";
     w.phaseT = 0;
   }

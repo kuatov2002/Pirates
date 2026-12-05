@@ -197,3 +197,21 @@ describe("overboard", () => {
     expect(w.player.over).toBe(false);
   });
 });
+
+describe("group combat", () => {
+  it("never more than two foes commit to an attack at once", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    let maxAt = 0, attacks = 0;
+    for (let s = 1; s <= 3; s++) {
+      const w = createWorld(s, "deckhand,duelist,cook,merchant-guard,grenadier"), b = createBot("skilled", s);
+      expect(w.foes.length).toBe(5);
+      for (let i = 0; i < 3600 && w.phase !== "dead"; i++) {
+        step(w, botInput(b, w));
+        maxAt = Math.max(maxAt, w.foes.filter((f) => f.state === "attack").length);
+        attacks += w.events.filter((e) => e.t === "telegraph").length;
+      }
+    }
+    expect(attacks).toBeGreaterThan(10);
+    expect(maxAt).toBeLessThanOrEqual(2);
+  });
+});

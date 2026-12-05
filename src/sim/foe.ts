@@ -1,7 +1,7 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
 import { POSTURE } from "../data/combat.ts";
-import { enemyType } from "../data/enemies.ts";
+import { enemyType, TOKENS } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope } from "./props.ts";
@@ -74,16 +74,20 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "guard", AI.guardFrames);
         break;
       }
+      // attack tokens: when two others are already committed, hang back at the edge of reach and wait
+      const attackers = w.foes.filter((o) => o !== f && o.state === "attack").length;
+      const waiting = attackers >= TOKENS.attackers;
       let want = 0;
-      if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
+      if (waiting && dist < AI.idealDist[1] + TOKENS.waitDist) want = -Math.sign(dx) * 0.7;
+      else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
       else if (dist > AI.idealDist[1]) want = Math.sign(dx);
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
       f.vx = approach(f.vx, want * AI.walkSpeed, FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < 64) : undefined;
-      if (sling && b.cooldown === 0 && p.onGround) { startFoeAttack(w, f, AI.ropeCutter!); break; }
-      if (sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
+      if (sling && b.cooldown === 0 && p.onGround && !waiting) { startFoeAttack(w, f, AI.ropeCutter!); break; }
+      if (!waiting && sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
       break;
     }
     case "attack": {

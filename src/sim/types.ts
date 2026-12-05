@@ -140,5 +140,5 @@ export interface World {
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session
-  duelType: string; // enemy type the arena keeps sending
+  duelType: string; // enemy types the arena keeps sending, comma separated (a group when there is more than one)
 }

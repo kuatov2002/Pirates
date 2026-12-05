@@ -698,7 +698,7 @@
       "sim test with 5 enemies",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g2.overboard",
