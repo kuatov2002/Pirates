@@ -50,7 +50,7 @@ export function simStep(g: Game, held: number): void {
 
 export function render(g: Game, alpha: number): void {
   g.presenter.draw(ctx, g.world, g.prev, alpha);
-  if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0);
+  if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies });
 }
 
 let acc = 0;

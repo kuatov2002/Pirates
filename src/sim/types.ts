@@ -49,6 +49,7 @@ export interface PlayerExtra {
   jumpHeld: boolean;
   loaded: boolean;
   hook: Hook | null;
+  recoilUntil: number; // "Отдача": until this tick the next blow knocks back three times as hard
   chainIx: number; // the slot of the blade chain the next light press starts from
   chainDef: import("../data/attacks.ts").AttackDef | null; // the technique swinging now, as its chain modifiers shaped it
   chainMods: string[]; // the modifiers that shaped it (for the glint and the ring that show them)
@@ -150,6 +151,7 @@ export type SimEvent =
   | { t: "breach"; x: number; y: number; strong: boolean }
   | { t: "uiMove"; index: number }
   | { t: "trip"; x: number; y: number }
+  | { t: "talisman"; id: string; x: number; y: number }
   | { t: "read"; x: number; y: number; trophy: string }
   | { t: "trophy"; x: number; y: number; trophy: string }
   | { t: "board"; kind: EntryKind; x: number; y: number }

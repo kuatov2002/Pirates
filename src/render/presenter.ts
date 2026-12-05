@@ -18,6 +18,7 @@ import { groundBelow } from "../sim/body.ts";
 import { waterAt } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import type { TrophyId } from "../data/trophies.ts";
+import { TROPHY_ICONS } from "./icons.ts";
 
 // every baked actor and prop is picked up by name: assets/actors/<type>.sprite.json, assets/props/<name>.sprite.json
 const SPRITE_DOCS = import.meta.glob(["../../assets/actors/*.sprite.json", "../../assets/props/*.sprite.json"], { eager: true, import: "default" }) as Record<string, SpriteDoc>;
@@ -28,15 +29,6 @@ const foeAttackOf = (f: Foe, id: string): AttackDef | undefined => enemyType(f.t
 export interface Settings { shake: number; flash: number }
 
 interface Telegraph { tick: number; unparryable: boolean; id: number }
-
-// 9x9 icons of the trophy techniques: # steel, o gold or brass, w wood
-const TROPHY_ICONS: Record<TrophyId, readonly string[]> = {
-  thrust: [".........", ".........", ".........", "o.......#", "oo######.", "o.......#", ".........", ".........", "........."],
-  whirl: ["...ooo...", "..o...o..", ".o.....o.", ".o..w..o.", ".o...w.##", "..o...###", "...ooo.##", ".........", "........."],
-  toll: ["....w....", "...ooo...", "..ooooo..", "..ooooo..", ".ooooooo.", "ooooooooo", "....o....", "#.#...#.#", "........."],
-  gust: [".........", ".#####...", "......#..", ".####..#.", ".....#.#.", ".###..#..", "....#....", ".........", "........."],
-  cleave: ["....##...", "...####..", "..######.", "...#w###.", "....w##..", "....w....", "....w....", "....w....", "....o...."],
-};
 
 // 9x9 pixel icons for the ways aboard: # outline, o metal or wood (gold when chosen), x the dark of a hole
 const ENTRY_ICONS: Record<"yard" | "bow" | "breach", readonly string[]> = {
@@ -164,6 +156,7 @@ export class Presenter {
           // a technique shaped by a chain modifier rings and glints on the blade as it winds up
           if (e.mods?.length) { this.snd("temper", e.x, 0.6 + 0.2 * e.mods.length); this.vfx.tell(e.x - e.facing * 4, e.y - 34, false); }
           break;
+        case "talisman": this.snd("talisman", e.x); this.vfx.tell(e.x, e.y, false); break;
         case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
         case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;

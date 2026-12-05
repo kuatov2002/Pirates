@@ -7,6 +7,8 @@ import { isChainMod } from "../data/chain.ts";
 import type { ChainMenu } from "../ui/chainmenu.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
+import { TROPHY_ICONS, TALISMAN_ICONS, ICON_COLORS } from "./icons.ts";
+import type { TrophyId } from "../data/trophies.ts";
 
 // # ink, s blade light, b blade shade, g hilt gold, d gold dark, w wood, r rope/grey, o lead, k spark
 const ICONS: Record<TechId | ChainModId, readonly string[]> = {
@@ -28,7 +30,7 @@ function icon(ctx: CanvasRenderingContext2D, id: TechId | ChainModId, x: number,
   ICONS[id].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = COLORS[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i, y + j, 1, 1); } } });
 }
 
-export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slot[], m: ChainMenu, next: number, tick: number): void {
+export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slot[], m: ChainMenu, next: number, tick: number, carried: { talismans: readonly string[]; trophies: readonly TrophyId[] } = { talismans: [], trophies: [] }): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.62; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   const n = chain.length, total = n * SLOT + (n - 1) * GAP, x0 = Math.round((W - total) / 2), y0 = Math.round(H / 2 - SLOT / 2);
@@ -59,5 +61,14 @@ export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slo
         ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + dx, cy, 1, 1); ctx.fillRect(cx + 2 * dx, cy, 1, 1); ctx.fillRect(cx, cy + dy, 1, 1); ctx.fillRect(cx, cy + 2 * dy, 1, 1);
       }
     }
+  });
+  // under the chain, what else the hero carries: trophy techniques on the left, talismans after a gap
+  const small = [...carried.trophies.map((t) => TROPHY_ICONS[t]), null, ...carried.talismans.map((t) => TALISMAN_ICONS[t])].filter((x, i, a) => x !== null || (i > 0 && i < a.length - 1));
+  const sx0 = Math.round(W / 2 - (small.length * 14) / 2), sy = y0 + SLOT + 22;
+  small.forEach((ic, i) => {
+    if (!ic) return;
+    const x = sx0 + i * 14;
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 2, sy - 2, 13, 13); ctx.fillStyle = C.wood1; ctx.fillRect(x - 2, sy - 2, 13, 1);
+    ic.forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = ICON_COLORS[row[k]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + k, sy + j, 1, 1); } } });
   });
 }

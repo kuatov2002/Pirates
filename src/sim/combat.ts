@@ -150,7 +150,10 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "foe" }); }
     return;
   }
-  hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback, at, d.heavy, d.hitstop);
+  // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
+  const recoil = w.tick < p.recoilUntil ? 3 : 1;
+  if (recoil > 1) p.recoilUntil = -1;
+  hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
   // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
   if (d.trip && foe.state === "hurt") { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }

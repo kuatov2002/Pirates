@@ -48,6 +48,8 @@ export const SFX = {
   uiPick: [0.4, 0, 380, 0, 0.02, 0.06, 1, 1, 6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   uiDrop: [0.45, 0, 260, 0, 0.02, 0.08, 1, 1, -6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   // a signature read: a clear rising two-note chime, the blade's lesson learned
+  // a talisman at work: a small silver chime
+  talisman: [0.4, 0, 1500, 0, 0.03, 0.25, 0, 1.8, 0, 0, -400, 0.06, 0, 0, 0, 0, 0.04, 0.5, 0.05],
   read: [0.5, 0, 660, 0.01, 0.06, 0.3, 0, 1.4, 0, 0, 330, 0.08, 0, 0, 0, 0, 0.05, 0.6, 0.04],
   // a trophy taken over the body: a deep bell and a bright ring together
   trophy: [0.9, 0, 220, 0, 0.12, 0.7, 0, 1.2, 0, 0, 440, 0.1, 0, 0, 2, 0, 0.08, 0.6, 0.1],
@@ -86,5 +88,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", read: "read", trophy: "trophy", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", read: "read", trophy: "trophy", talisman: "talisman", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
 };

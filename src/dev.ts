@@ -28,6 +28,8 @@ export function installDevHook(game: Game): void {
       render(game, 1);
       return api.getState();
     },
+    /** Hand the hero a modifier (talisman) by id, as a pickup would. */
+    give: (id: string) => { game.world.mods.push({ id, stacks: 1 }); return game.world.mods.map((m) => m.id); },
     /** Work the chain at rest as a player would: press these actions for one step, then release. */
     menu: (action: ActionName | ActionName[]) => {
       const mask = (Array.isArray(action) ? action : [action]).reduce((m, a) => m | A[a], 0);
