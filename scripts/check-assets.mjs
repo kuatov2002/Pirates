@@ -1,7 +1,7 @@
 // Every sprite under assets/ parses as cosprite/sprite@1, uses only the STYLE palette, and is referenced by the manifest.
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
-const root = "assets";
+const root = process.argv[2] ?? "assets";
 const problems = [];
 const files = [];
 const walk = (d) => { if (!existsSync(d)) return; for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : f.endsWith(".sprite.json") && files.push(p); } };

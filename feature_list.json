@@ -98,7 +98,7 @@
       "palette swatch PNG in docs/",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.sprite-pipeline",
@@ -109,7 +109,7 @@
       "unit test: atlas frame rects match sprite sizes",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.deck-arena",
@@ -154,7 +154,7 @@
       "sim test: jump on frame 5 after leaving ledge succeeds, frame 8 fails",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.jump-buffer",
@@ -164,7 +164,7 @@
       "sim test: press 6 f before landing jumps on touchdown",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.action-buffer",
@@ -175,7 +175,7 @@
       "sim test: press during hitstop fires after hitstop",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.light-combo",
@@ -322,7 +322,7 @@
       "sim test: uninvolved actors keep moving",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.shake",
@@ -333,7 +333,7 @@
       "settings scale later in G9",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.flash",
@@ -354,7 +354,7 @@
       "draw cost < 2 ms per frame with 10 effects",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.audio-zzfx",
@@ -451,7 +451,7 @@
       "unit test: camera offsets are integers",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.capture",
@@ -461,7 +461,7 @@
       "captures/<name>/0000.png.. and .webm exist",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.frame-data",
@@ -471,7 +471,7 @@
       "scripts/frame-data output in docs/reviews/G1/frame-data.md",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.feel-tuning",
@@ -501,7 +501,7 @@
       "file exists with principle/fix pairs",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g1.gate",
