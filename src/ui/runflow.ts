@@ -73,7 +73,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       // the stores of the taken ship come aboard; the hero sails on with the wounds he took
       run.hp = w.player.hp;
       const node = run.seas[run.sea]!.nodes[run.at]!;
-      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1);
+      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse; // and the coins he gathered from her chest
       fl.world = null;
       leaveNode(run, { provisions: loot, gold: coins });
       fl.cursor = 0; fl.gained = loot; fl.goldGained = coins; fl.gainedT = NEW_STORES_FRAMES;

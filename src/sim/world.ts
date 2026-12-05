@@ -8,7 +8,7 @@ import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
-import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
+import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
 import { dispatchHooks } from "./mods.ts";
 import { stepStorm } from "./storm.ts";
@@ -48,7 +48,7 @@ function createWorldShell(seed: number, foeType: string, base: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
-    bullets: [], barrels: createBarrels(level), gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
+    bullets: [], barrels: createBarrels(level), chests: createChests(level), coins: [], purse: 0, gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: !level.ship, // a ship is taken once: no fresh crew
   };
 }
 
@@ -58,6 +58,7 @@ function restart(w: World): void {
   w.foes = spawnGroup(w, w.level.foeStart);
   w.bullets = [];
   w.barrels = createBarrels(w.level);
+  w.chests = createChests(w.level); w.coins = []; w.purse = 0;
   w.cargo = createCargo(w.level);
   if (w.yards.some((y) => y.state !== "up")) w.level = liveLevel(w.base); // the dropped yards are rigged again
   w.yards = createYards(w.level);
@@ -231,6 +232,7 @@ export function step(w: World, held: number): void {
   for (const f of w.foes) stepFoe(w, f);
   stepBullets(w);
   stepBarrels(w);
+  stepChests(w);
   stepCargo(w);
   stepYards(w);
   stepFloods(w);

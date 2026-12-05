@@ -71,6 +71,19 @@ export const HOOK = {
   hangFrames: 10,
 } as const;
 
+/** Chests in the hold (GDD: sources, chests in the hold with a flooding risk). The lock takes a few blows; the last
+ * springs the hull plank the chest was wedged against, so the hold starts to fill while the coins are gathered. */
+export const CHEST = {
+  chance: 0.7, // a ship with a hold carries a chest this often
+  blows: 3, // blade strokes on the lock
+  coins: [4, 7] as const, // spilled when it springs
+  leak: 0.07, // px a frame the hold fills through the sprung plank (about 15 s for a hold), faster than a barrel's hole
+  hitstop: 3, // frames the blade sticks in the lock
+  pickup: 10, // px: walking this close takes a coin
+  settle: 24, // frames a spilled coin is in the air before it can be picked up: they are gathered, not caught
+  sink: 0.35, // px a frame a coin settles through water
+};
+
 export const BARREL = {
   radius: 46,
   damagePlayer: 2,

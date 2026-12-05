@@ -177,6 +177,10 @@ export class Presenter {
         case "scrape": this.snd("scrape", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 2); break;
         case "barrelRoll": this.snd("barrelRoll", e.x, Math.min(1, 0.4 + e.speed / 2)); break;
         case "barrelThud": this.snd("barrelThud", e.x); this.vfx.dust(e.x, e.y, 0, 4); break;
+        // the blade rings on the lock in sparks; the last blow throws the lid and splinters the plank behind it
+        case "chestHit": this.snd("chestHit", e.x, e.blows > 0 ? 0.85 : 1); this.vfx.block(e.x, e.y, e.y + 8); this.shake(0.2); break;
+        case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
+        case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
@@ -342,6 +346,9 @@ export class Presenter {
     this.drawCargo(ctx, w);
     const gun = w.gun;
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
+    // chests in the holds (a struck lid jumps), and the coins they spilled, spinning where they lie
+    for (const c of w.chests) drawSprite(ctx, this.sprites.chest!, c.open ? 1 : 0, c.x + (c.shake > 4 ? (c.shake % 2 ? 1 : -1) : 0), c.y, 1);
+    for (const k of w.coins) if (!k.taken) drawSprite(ctx, this.sprites.coin!, [0, 1, 2, 1][((k.t >> 3) + k.spin) % 4]!, Math.round(k.x), Math.round(k.y), 1);
     for (const b of w.barrels) {
       if (!b.alive) continue;
       // a rolling barrel lies on its side, its staves and hoops turning with the distance it has rolled

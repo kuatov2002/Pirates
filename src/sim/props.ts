@@ -1,11 +1,12 @@
 // Things on deck that fighters use: powder barrels. A shot or a blast sets one off; the blast hurts everyone near
 // it and sets off neighbouring barrels a few frames later, so a careless line of powder goes up in sequence.
 import type { Level } from "../data/arena.ts";
-import { BARREL, CARGO, YARD, HEEL } from "../data/combat.ts";
+import { BARREL, CARGO, YARD, HEEL, CHEST } from "../data/combat.ts";
 import { groundBelow, approach } from "./body.ts";
 import { breachAt, inMagazine, floodAt } from "./water.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
-import type { World, Barrel, Cargo, Yard } from "./types.ts";
+import type { World, Barrel, Cargo, Yard, Chest, Player } from "./types.ts";
+import { next, int } from "./rng.ts";
 
 export function createBarrels(level: Level): Barrel[] {
   return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0, vx: 0, vy: 0, roll: 0 }));
@@ -152,5 +153,54 @@ export function stepYards(w: World): void {
     if (crush(p)) { yd.crushed.push(p.id); if (p.invuln === 0) hurtPlayer(w, p, YARD.damagePlayer, Math.sign(p.x - (yd.x0 + yd.x1) / 2 || 1) * 2.5, { x: p.x, y: p.y - 34 }, true); }
     for (const f of w.foes) if (crush(f)) { yd.crushed.push(f.id); hurtFoe(w, f, YARD.damageFoe, YARD.postureFoe, Math.sign(f.x - (yd.x0 + yd.x1) / 2 || 1) * 2.5, { x: f.x, y: f.y - 34 }, true, 10); }
     if (yd.y >= land) { yd.state = "down"; w.events.push({ t: "yardLand", x: (yd.x0 + yd.x1) / 2, y: land, x0: yd.x0, x1: yd.x1 }); }
+  }
+}
+
+export function createChests(level: Level): Chest[] {
+  return (level.chests ?? []).map((c) => ({ x: c.x, y: c.y, blows: CHEST.blows, open: false, shake: 0, lastSwing: -1 }));
+}
+
+/** The hero's blade on a chest's lock: each stroke (once per swing) knocks a blow off it and sticks for a moment; the
+ * last springs the lid and the hull plank behind it, so the hold starts to fill, and spills the coins. */
+export function strikeChests(w: World, p: Player, d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
+  const swing = p.swings;
+  for (const c of w.chests) {
+    if (c.open || c.lastSwing === swing) continue;
+    const rel = (c.x - p.x) * p.facing;
+    if (rel < d.reach[0] - 9 || rel > d.reach[1] + 9 || p.y + d.height[0] > c.y || p.y + d.height[1] < c.y - 14) continue;
+    c.lastSwing = swing; c.blows--; c.shake = 8;
+    p.freeze = Math.max(p.freeze, CHEST.hitstop);
+    w.events.push({ t: "chestHit", x: c.x, y: c.y - 8, blows: c.blows });
+    if (c.blows > 0) continue;
+    c.open = true;
+    w.events.push({ t: "chestOpen", x: c.x, y: c.y - 10 });
+    const fl = floodAt(w, c.x, c.y - 2);
+    if (fl && fl.rate < CHEST.leak) { fl.rate = CHEST.leak; fl.breachX = c.x; w.events.push({ t: "breach", x: c.x, y: c.y - 8, strong: false }); }
+    const n = int(w.rng, CHEST.coins[0], CHEST.coins[1]);
+    for (let i = 0; i < n; i++) w.coins.push({ x: c.x, y: c.y - 12, vx: (next(w.rng) < 0.5 ? -1 : 1) * (1.2 + next(w.rng) * 2.2), vy: -2.5 - next(w.rng) * 2, taken: false, t: 0, spin: int(w.rng, 0, 3) });
+  }
+}
+
+/** Coins arc out, bounce once off the planks, settle slowly under water, and go to whoever walks over them. */
+export function stepChests(w: World): void {
+  for (const c of w.chests) if (c.shake > 0) c.shake--;
+  const p = w.player, L = w.level;
+  for (const k of w.coins) {
+    if (k.taken) continue;
+    k.t++;
+    const fl = floodAt(w, k.x, k.y - 1), wet = !!fl && k.y > fl.level;
+    k.vy = wet ? Math.min(k.vy + 0.1, CHEST.sink) : k.vy + 0.25;
+    if (wet) k.vx *= 0.9;
+    let nx = k.x + k.vx;
+    if (fl) nx = Math.max(fl.x0 + 3, Math.min(fl.x1 - 3, nx)); // the hold's ends hold them in
+    if (L.solids.some((s) => nx > s.x0 && nx < s.x1 && k.y > s.y0 + 1 && k.y - 3 < s.y1)) { k.vx = -k.vx * 0.5; nx = k.x; }
+    k.x = nx;
+    const ground = groundBelow(L, k.x, k.y - 1);
+    if (k.vy > 0 && k.y + k.vy >= ground) { k.y = ground; k.vy = Math.abs(k.vy) > 1.5 && !wet ? -k.vy * 0.35 : 0; k.vx *= 0.6; }
+    else k.y += k.vy;
+    if (p.state !== "dead" && k.t > CHEST.settle && Math.abs(k.x - p.x) < CHEST.pickup && k.y <= p.y + 2 && k.y >= p.y - p.h) {
+      k.taken = true; w.purse++;
+      w.events.push({ t: "coin", x: k.x, y: k.y });
+    }
   }
 }

@@ -3,6 +3,7 @@
 import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, WATERLINE, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
 import type { Level, Solid, Platform, YardDef } from "../data/arena.ts";
 import { makeRng, next, int } from "./rng.ts";
+import { CHEST } from "../data/combat.ts";
 
 export const DECK_Y = 200; // main deck in world px
 const MARGIN = 40; // open water past each end of the hull
@@ -148,10 +149,19 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     if (last && last.x1 === s.x0) last.x1 = s.x1;
     else holds.push({ x0: s.x0, x1: s.x1, top: DECK_Y + DECK_THICK, floor: DECK_Y + HOLD_FLOOR });
   }
+  // a sea chest in one hold, wedged against the hull at an end (or further in), clear of stairs and crates
+  const chests: { x: number; y: number }[] = [];
+  if (holds.length && next(r) < CHEST.chance) {
+    const h = pick(r, holds), floor = h.floor;
+    const clear = (x: number) => !solids.some((s) => x + 9 > s.x0 && x - 9 < s.x1 && s.y0 < floor - 0.5 && s.y1 > floor - 14);
+    const ends = next(r) < 0.5 ? [h.x0 + 12, h.x1 - 12] : [h.x1 - 12, h.x0 + 12];
+    const x = [...ends, ...[0.25, 0.5, 0.75].map((k) => Math.round(h.x0 + (h.x1 - h.x0) * k))].find(clear);
+    if (x !== undefined) chests.push({ x, y: floor });
+  }
 
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,
-    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
+    platforms, solids, anchors, barrels, cargo, yards, shrouds: L.shrouds, holds, chests, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)

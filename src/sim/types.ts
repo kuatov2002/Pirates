@@ -29,6 +29,7 @@ export interface Fighter {
   stateLen: number; // planned length of the state (0 = open ended)
   attack: string; // current attack id when state is attack/finisher
   swingHit: boolean; // the current swing already connected
+  swings: number; // swings started: names the current one (hitstop stops stateT, not the tick)
   blocked: boolean; // the current rebound comes from a swing stopped on a guard (drawn as locked blades in the freeze)
   freeze: number; // hitstop frames left: this actor does not advance
   invuln: number;
@@ -116,6 +117,10 @@ export interface Bullet {
 export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number; roll: number } // roll: px rolled (turns its staves)
+/** A chest in the hold: `blows` left on its lock; once sprung it lies open. `shake` frames of a struck lid. */
+export interface Chest { x: number; y: number; blows: number; open: boolean; shake: number; lastSwing: number }
+/** A coin spilled from a chest: it arcs, lands, sinks slowly under water, and is the hero's when he walks over it. */
+export interface Coin { x: number; y: number; vx: number; vy: number; taken: boolean; t: number; spin: number } // t: frames since it spilled; spin: where its turning starts
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
 export type SimEvent =
@@ -158,6 +163,9 @@ export type SimEvent =
   | { t: "breach"; x: number; y: number; strong: boolean }
   | { t: "uiMove"; index: number }
   | { t: "trip"; x: number; y: number }
+  | { t: "chestHit"; x: number; y: number; blows: number }
+  | { t: "chestOpen"; x: number; y: number }
+  | { t: "coin"; x: number; y: number }
   | { t: "scrape"; x: number; y: number }
   | { t: "flicker"; x: number }
   | { t: "lightning"; x: number; y: number }
@@ -198,6 +206,9 @@ export interface World {
   foes: Foe[];
   bullets: Bullet[];
   barrels: Barrel[];
+  chests: Chest[];
+  coins: Coin[];
+  purse: number; // coins picked up aboard this ship: they come away with the loot
   gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
   cargo: Cargo[];
   yards: Yard[];

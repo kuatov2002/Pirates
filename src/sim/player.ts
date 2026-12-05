@@ -7,7 +7,7 @@ import { TROPHIES } from "../data/trophies.ts";
 import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
-import { cutRope, cutYard, halyardDist } from "./props.ts";
+import { cutRope, cutYard, halyardDist, strikeChests } from "./props.ts";
 import { wetDepth, deckDrift } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
 import { CARGO, YARD } from "../data/combat.ts";
@@ -19,7 +19,7 @@ const COMBO_GRACE = 24;
 export function createPlayer(x: number, y: number): Player {
   return {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
-    hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
+    hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
@@ -49,7 +49,7 @@ function accepts(p: Player, action: number): boolean {
 function startAttack(w: World, p: Player, id: PlayerAttackId, held: number, chained: { def: AttackDef; mods: string[] } | null = null): void {
   const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
   if (dir) p.facing = dir as 1 | -1;
-  p.attack = id;
+  p.attack = id; p.swings++;
   p.chainDef = chained?.def ?? null;
   p.chainMods = chained?.mods ?? [];
   const d = chained?.def ?? PLAYER_ATTACKS[id];
@@ -339,6 +339,8 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
     case "finisher": {
       const d = attackDef(p);
       if (p.stateT <= d.startup + d.active) p.vx = p.onGround ? p.facing * d.step : p.vx;
+      // a shut chest stops the step: he hacks at the lock, he does not walk through it
+      if (p.onGround && w.chests.some((c) => !c.open && Math.abs(c.y - p.y) < 4 && (c.x - p.x) * p.facing > 0 && (c.x - p.x) * p.facing < 20)) p.vx = 0;
       if (p.onGround) keepOnLedge(w, p);
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
@@ -356,7 +358,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
         }
       }
       if (!d.waves && !d.gust) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
-      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); }
+      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); strikeChests(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (ends) {
         if (p.attack === "finisher") { p.invuln = Math.max(p.invuln, TOKENS.afterFinisher); w.calm = TOKENS.afterFinisher; }

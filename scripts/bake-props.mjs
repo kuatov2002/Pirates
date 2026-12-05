@@ -92,4 +92,17 @@ writeFileSync("assets/props/chainshot.sprite.json", JSON.stringify(sprite(14, 10
   ["111...........", "1231..........", "12221.........", ".111.4.4......", "......4.4.....", "........4.4...", ".........4.111", ".........12321", "..........1221", "...........11."],
   ["...........111", "..........1321", ".........12221", "......4.4.111.", "....4.4.......", "..4.4.........", "111...........", "12321.........", "1221..........", ".11..........."],
 ], { x: 7, y: 5 }, [{ name: "idle", from: 0, to: 1, direction: "forward" }])));
-console.log("props: barrel, kettle, grenade, crate, cannon, roundshot, chainshot");
+// a sea chest wedged in the hold: oak, two iron bands, a brass lock plate; frame 1 is sprung open, the lid thrown back
+// and the coins heaped inside (1 ink, 2 wood0, 3 wood1, 4 wood2, 5 wood3, 6 steel0, 7 steel1, 8 gold0, 9 gold1, a gold2, b gold3)
+const band = "1" + "7".repeat(16) + "1", side = "15" + "4".repeat(13) + "331";
+const body = ["1".repeat(18), "15" + "4".repeat(5) + "8aa8" + "4".repeat(4) + "331", "15" + "4".repeat(5) + "8198" + "4".repeat(4) + "331", "15" + "4".repeat(5) + "8998" + "4".repeat(4) + "331", band, side, "14" + "3".repeat(13) + "321", "1" + "2".repeat(16) + "1", "." + "1".repeat(16) + "."];
+const chestShut = ["..11111111111111..", ".1" + "5".repeat(14) + "41", "15" + "4".repeat(13) + "331", band, "1" + "3".repeat(16) + "1", ...body];
+const chestOpen = ["..11111111111111..", ".1" + "3".repeat(14) + "1.", ".1" + "2".repeat(14) + "1.", "1baaa9aabaaaa9aa91", "1" + "9a".repeat(8) + "1", ...body.map((r, i) => (i === 2 ? "15" + "4".repeat(5) + "8998" + "4".repeat(4) + "331" : r))];
+for (const r of [...chestShut, ...chestOpen]) if (r.length !== 18) throw new Error(`chest row ${r} is ${r.length} wide`);
+const woodGold = ["#140f1c", "#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#3e3e50", "#6e7290", "#6c4c14", "#c89428", "#f8d24a", "#fff6c0"];
+writeFileSync("assets/props/chest.sprite.json", JSON.stringify(sprite(18, 14, woodGold, [chestShut, chestOpen], { x: 9, y: 14 },
+  [{ name: "shut", from: 0, to: 0, direction: "forward" }, { name: "open", from: 1, to: 1, direction: "forward" }])));
+// a coin spinning: face, turning, edge (same palette)
+const coin = [[".11.", "1ab1", "1a91", ".11."], [".11.", ".ab1", ".a91", ".11."], ["..1.", "..a.", "..9.", "..1."]];
+writeFileSync("assets/props/coin.sprite.json", JSON.stringify(sprite(4, 4, woodGold, coin, { x: 2, y: 4 }, [{ name: "spin", from: 0, to: 2, direction: "pingpong" }])));
+console.log("props: barrel, kettle, grenade, crate, cannon, roundshot, chainshot, chest, coin");

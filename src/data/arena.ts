@@ -19,6 +19,7 @@ export interface Level {
   anchors: readonly Anchor[];
   barrels: readonly { x: number; y: number }[];
   cargo: readonly { x: number; y: number; yardY: number }[]; // a crate slung under a yard at yardY, hanging at y
+  chests?: readonly { x: number; y: number }[]; // a sea chest standing on a hold's floor against the hull
   cannon: { x: number; y?: number; facing: number } | null;
   yards?: readonly YardDef[];
   seaY?: number; // the sea's surface along the hull (default: OVERBOARD.seaY, the duel deck's)
