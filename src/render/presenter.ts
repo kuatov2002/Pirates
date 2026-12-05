@@ -12,9 +12,10 @@ import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
-import { paintShip, SAIL } from "./shippaint.ts";
+import { paintShip, SAIL, paintSea, paintWaterline } from "./shippaint.ts";
 import type { Level } from "../data/arena.ts";
 import { groundBelow } from "../sim/body.ts";
+import { waterAt } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 
 // every baked actor and prop is picked up by name: assets/actors/<type>.sprite.json, assets/props/<name>.sprite.json
@@ -165,6 +166,7 @@ export class Presenter {
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "breach": this.snd("breach", e.x); this.vfx.splash(e.x, e.y); this.vfx.splinters(e.x, e.y); this.shake(e.strong ? 0.6 : 0.35); break;
+        case "groan": this.snd("groan", e.x); this.shake(0.5, e.dir); break;
         case "flood": this.snd("flood", e.x, 0.6); break;
         case "swim": this.snd("swim", e.x, 0.8); this.vfx.splash(e.x, e.y + 6); break;
         case "gasp": this.snd("gasp", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
@@ -269,7 +271,10 @@ export class Presenter {
     ctx.fillStyle = C.sky;
     ctx.fillRect(0, 0, W, H);
     ctx.setTransform(1, 0, 0, 1, ox, oy);
+    // a generated ship sits on a live sea, so the horizon and the waterline can tilt as she settles by one end
+    if (w.level.ship) paintSea(ctx, w.level, -ox, -ox + ctx.canvas.width, w.heel.angle);
     ctx.drawImage(this.backdrop, 0, 0);
+    if (w.level.ship) paintWaterline(ctx, w.level, -ox, -ox + ctx.canvas.width, w.heel.angle, w.tick);
     if (!w.level.ship) drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
     // scalding water on the planks: a pale sheet that steams, thinning as it cools
@@ -414,29 +419,33 @@ export class Presenter {
    * breach while it rises, and bubbles from anyone holding his breath under it. */
   private drawWater(ctx: CanvasRenderingContext2D, w: World) {
     for (const fl of w.floods) {
-      if (fl.level >= fl.floor - 0.5) continue;
-      const y = Math.round(fl.level), h = fl.floor - y;
-      ctx.globalAlpha = 0.5; ctx.fillStyle = C.sea2; ctx.fillRect(fl.x0, y, fl.x1 - fl.x0, h);
-      ctx.globalAlpha = 0.35; ctx.fillStyle = C.sea3; ctx.fillRect(fl.x0, y + 1, fl.x1 - fl.x0, Math.min(6, h));
-      ctx.globalAlpha = 1; ctx.fillStyle = C.sea5;
-      for (let x = fl.x0; x < fl.x1; x++) ctx.fillRect(x, y + ((x + (w.tick >> 3)) % 13 < 5 ? 0 : 1), 1, 1); // the surface, never still
-      ctx.fillStyle = C.sea4;
-      for (let x = fl.x0 + ((w.tick >> 2) % 9); x < fl.x1; x += 9) ctx.fillRect(x, y + 3 + (x % 3), 3, 1);
+      if (fl.level >= fl.floor - 0.5 && w.heel.angle === 0) continue;
+      // the water stands level in the world, so on a heeling deck it pools at the low end
+      const at = (x: number) => Math.round(waterAt(w, fl, x));
+      for (let x = fl.x0; x < fl.x1; x++) {
+        const sy = at(x), h = fl.floor - sy;
+        if (h <= 0) continue;
+        ctx.globalAlpha = 0.5; ctx.fillStyle = C.sea2; ctx.fillRect(x, sy, 1, h);
+        ctx.globalAlpha = 0.35; ctx.fillStyle = C.sea3; ctx.fillRect(x, sy + 1, 1, Math.min(6, h));
+        ctx.globalAlpha = 1; ctx.fillStyle = C.sea5; ctx.fillRect(x, sy + ((x + (w.tick >> 3)) % 13 < 5 ? 0 : 1), 1, 1); // the surface, never still
+        if ((x - fl.x0 - ((w.tick >> 2) % 9)) % 9 === 0 && h > 4) { ctx.fillStyle = C.sea4; ctx.fillRect(x, sy + 3 + (x % 3), 3, 1); }
+      }
       if (fl.rate > 0 && fl.level > fl.top) {
         // the sea coming in through the stove-in planks low on the hull: a fan of spray over a churned patch
         const bx = fl.breachX, by = fl.floor - 8, side = bx - fl.x0 < fl.x1 - bx ? 1 : -1;
         ctx.fillStyle = C.ink; ctx.fillRect(bx - 3, by - 3, 7, 6);
         for (let k = 0; k < 10; k++) {
           const t = ((w.tick * 3 + k * 17) % 30) / 30, sx = bx + side * (2 + t * 26 + (k % 3) * 2), sy = by - 2 + t * t * 10 - (k % 4);
-          if (sy < y) continue;
+          if (sy < at(sx)) continue;
           ctx.fillStyle = k % 3 ? C.sea5 : C.sea4; ctx.fillRect(Math.round(sx), Math.round(sy), 2, 1);
         }
       }
       for (const f of [w.player, ...w.foes]) {
-        if (f.state === "dead" || f.x < fl.x0 || f.x > fl.x1 || f.y - f.h <= y + 2) continue;
+        const fy = at(f.x);
+        if (f.state === "dead" || f.x < fl.x0 || f.x > fl.x1 || f.y - f.h <= fy + 2) continue;
         // the less air he has, the more he lets go
         const n = f.breath < FLOOD.breath * 0.3 ? 3 : 1;
-        for (let k = 0; k < n; k++) { const t = ((w.tick + k * 11 + f.id * 7) % 24) / 24, by = f.y - f.h + 4 - t * Math.min(20, f.y - f.h - y); if (by > y) { ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(f.x + f.facing * 3 + Math.sin(t * 6 + k) * 2), Math.round(by), 1, 1); } }
+        for (let k = 0; k < n; k++) { const t = ((w.tick + k * 11 + f.id * 7) % 24) / 24, by = f.y - f.h + 4 - t * Math.min(20, f.y - f.h - fy); if (by > fy) { ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(f.x + f.facing * 3 + Math.sin(t * 6 + k) * 2), Math.round(by), 1, 1); } }
       }
     }
   }

@@ -1,14 +1,14 @@
 // Things on deck that fighters use: powder barrels. A shot or a blast sets one off; the blast hurts everyone near
 // it and sets off neighbouring barrels a few frames later, so a careless line of powder goes up in sequence.
 import type { Level } from "../data/arena.ts";
-import { BARREL, CARGO, YARD } from "../data/combat.ts";
-import { groundBelow } from "./body.ts";
-import { breachAt, inMagazine } from "./water.ts";
+import { BARREL, CARGO, YARD, HEEL } from "../data/combat.ts";
+import { groundBelow, approach } from "./body.ts";
+import { breachAt, inMagazine, floodAt } from "./water.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
 import type { World, Barrel, Cargo, Yard } from "./types.ts";
 
 export function createBarrels(level: Level): Barrel[] {
-  return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0 }));
+  return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0, vx: 0, vy: 0 }));
 }
 
 export function ignite(b: Barrel, frames: number): void {
@@ -16,11 +16,35 @@ export function ignite(b: Barrel, frames: number): void {
 }
 
 export function stepBarrels(w: World): void {
+  slideBarrels(w);
   for (const b of w.barrels) {
     if (!b.alive || b.fuse === 0) continue;
     if (--b.fuse > 0) continue;
     b.alive = false;
     explodeAt(w, b.x, b.y - 9);
+  }
+}
+
+/** On a heeling deck the loose barrels roll downhill: they stop against a wall, drop off a deck's edge, go over a
+ * low rail into the sea, and shove whoever they roll into. */
+function slideBarrels(w: World): void {
+  const s = w.heel.angle / HEEL.max, L = w.level;
+  if (s === 0) return;
+  for (const b of w.barrels) {
+    if (!b.alive) continue;
+    b.vx = approach(b.vx, s * HEEL.barrelDrift, HEEL.barrelAccel);
+    const nx = b.x + b.vx;
+    const wall = L.solids.some((q) => nx + 6 > q.x0 && nx - 6 < q.x1 && q.y0 < b.y - 1 && q.y1 > b.y - 16);
+    if (wall) b.vx = 0;
+    else if (nx < L.left + 6 || nx > L.right - 6) {
+      const low = (nx < L.left + 6 ? L.rails?.left : L.rails?.right) ?? "low";
+      // on the open deck (not shut in a hold) a low rail lets it over the side
+      if (low === "low" && !floodAt(w, b.x, b.y)) { b.alive = false; w.events.push({ t: "seaSplash", x: nx, y: b.y, kind: "foe" }); continue; }
+      b.vx = 0;
+    } else b.x = nx;
+    const g = groundBelow(L, b.x, b.y - 2);
+    if (g > b.y + 0.5) { b.vy = Math.min(b.vy + 0.5, 6); b.y = Math.min(g, b.y + b.vy); } else { b.y = g; b.vy = 0; }
+    for (const f of [w.player, ...w.foes]) if (f.state !== "dead" && Math.abs(f.x - b.x) < 10 && Math.abs(f.y - b.y) < 6 && Math.abs(b.vx) > 0.5) { f.vx += b.vx * 0.6; b.vx *= 0.4; }
   }
 }
 

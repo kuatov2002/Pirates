@@ -98,7 +98,7 @@ export interface Bullet {
 }
 export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
-export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
+export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number }
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
 export type SimEvent =
@@ -139,6 +139,7 @@ export type SimEvent =
   | { t: "cargoLand"; x: number; y: number }
   | { t: "climbStep"; x: number; y: number }
   | { t: "breach"; x: number; y: number; strong: boolean }
+  | { t: "groan"; x: number; y: number; dir: number }
   | { t: "flood"; x: number; y: number }
   | { t: "swim"; x: number; y: number }
   | { t: "gasp"; x: number; y: number; kind: Kind }
@@ -167,6 +168,7 @@ export interface World {
   cargo: Cargo[];
   yards: Yard[];
   floods: Flood[]; // the compartments below deck, each with its water line
+  heel: { angle: number; target: number }; // the deck's slope in rad, + when the right end is down (a ship settling by a flooded end)
   base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back
   events: SimEvent[];
   phase: Phase;

@@ -41,15 +41,7 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   cv.width = level.w;
   cv.height = level.h;
   const ctx = cv.getContext("2d")!;
-  // sky and sea in calm bands, as on the duel deck
-  rect(ctx, C.sky, 0, 0, level.w, 110);
-  for (let i = 0; i < 6; i++) if (i % 2 === 0) rect(ctx, C.sea5, 0, 104 + i, level.w, 1);
-  rect(ctx, C.sea5, 0, 110, level.w, 40);
-  rect(ctx, C.sea3, 0, 150, level.w, 20);
-  rect(ctx, C.sea4, 0, 150, level.w, 1);
-  rect(ctx, C.sea2, 0, 170, level.w, level.h - 170);
-  // far sails on the horizon
-  for (let x = 120; x < level.w; x += 260) { rect(ctx, C.sea1, x, 146, 30, 4); rect(ctx, C.sea2, x + 8, 128, 12, 16); }
+  // sky, sea and the waterline are drawn live (paintSea, paintWaterline): when the ship settles by one end they tilt
 
   const deckTop = DECK_Y, holdFloor = DECK_Y + HOLD_FLOOR, x0 = level.left, x1 = level.right;
   const st = STYLE[L.type];
@@ -77,10 +69,6 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
     for (let x = s.x0 + 10; x < s.x1; x += 24) rect(ctx, C.ink, x, deckTop + DECK_THICK, 2, HOLD_FLOOR - DECK_THICK);
     rect(ctx, C.ink, s.x0, deckTop + DECK_THICK, s.x1 - s.x0, 2);
   }
-  // waterline over the hull's lower edge
-  rect(ctx, C.sea3, 0, WATER, level.w, 2);
-  rect(ctx, C.sea2, 0, WATER + 2, level.w, level.h - WATER - 2);
-  for (let x = 0; x < level.w; x += 17) rect(ctx, C.sea4, x, WATER + 6 + ((x * 3) % 9), 6, 1);
 
   // masts behind everything that stands on deck: a pole from the deck to above the top yard, sails under yards
   for (const s of L.sections) if (s.kind === "mast") {
@@ -139,4 +127,32 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   }
   for (const a of level.anchors) if (!onYard(level, a.x, a.x, a.y)) { rect(ctx, C.gold1, a.x - 2, a.y - 3, 5, 1); rect(ctx, C.gold1, a.x - 2, a.y - 2, 1, 3); rect(ctx, C.gold1, a.x + 2, a.y - 2, 1, 3); rect(ctx, C.gold2, a.x - 1, a.y - 3, 2, 1); }
   return cv;
+}
+
+/** A band that runs level across the world: on screen it tilts against a ship settling by one end. */
+function band(ctx: CanvasRenderingContext2D, c: string, x0: number, x1: number, y: number, h: number, cx: number, tan: number) {
+  ctx.fillStyle = c;
+  if (tan === 0) { ctx.fillRect(x0, y, x1 - x0, h); return; }
+  for (let x = x0; x < x1; x += 2) ctx.fillRect(x, Math.round(y - (x - cx) * tan), 2, h);
+}
+
+/** Sky and open sea behind the ship, over the visible span x0..x1. The horizon tilts with the ship's list. */
+export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, angle: number): void {
+  const tan = Math.tan(angle), cx = (level.left + level.right) / 2, pad = Math.ceil(Math.abs(tan) * level.w) + 4;
+  ctx.fillStyle = C.sky; ctx.fillRect(x0, -pad, x1 - x0, 110 + pad * 2);
+  for (let i = 0; i < 6; i += 2) band(ctx, C.sea5, x0, x1, 104 + i, 1, cx, tan);
+  band(ctx, C.sea5, x0, x1, 110, 40, cx, tan);
+  band(ctx, C.sea3, x0, x1, 150, 20, cx, tan);
+  band(ctx, C.sea4, x0, x1, 150, 1, cx, tan);
+  band(ctx, C.sea2, x0, x1, 170, level.h - 170 + pad, cx, tan);
+  // far sails on the horizon
+  for (let x = 120; x < level.w; x += 260) if (x + 30 > x0 && x < x1) { const dy = Math.round(-(x - cx) * tan); rect(ctx, C.sea1, x, 146 + dy, 30, 4); rect(ctx, C.sea2, x + 8, 128 + dy, 12, 16); }
+}
+
+/** The sea over the hull's lower edge, in front of it: it climbs the hull at the end she is settling by. */
+export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, angle: number, tick: number): void {
+  const tan = Math.tan(angle), cx = (level.left + level.right) / 2;
+  band(ctx, C.sea3, x0, x1, WATER, 2, cx, tan);
+  band(ctx, C.sea2, x0, x1, WATER + 2, level.h - WATER + Math.ceil(Math.abs(tan) * level.w), cx, tan);
+  for (let x = x0 - (x0 % 17); x < x1; x += 17) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
 }

@@ -6,7 +6,7 @@ import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist } from "./props.ts";
-import { wetDepth } from "./water.ts";
+import { wetDepth, deckDrift } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
@@ -257,7 +257,7 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
   const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
   if (dir !== 0 && speedScale === 1) p.facing = dir as 1 | -1;
   const accel = p.onGround ? (dir !== 0 ? FEEL.groundAccel : FEEL.groundDecel) : (dir !== 0 ? FEEL.airAccel : FEEL.airDecel);
-  p.vx = approach(p.vx, dir * FEEL.runSpeed * speedScale, accel);
+  p.vx = approach(p.vx, dir * FEEL.runSpeed * speedScale + (p.onGround ? deckDrift(w) : 0), accel); // a sloping deck carries you downhill
   if (!canJump) return;
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (p.jumpBuffer > 0 && p.coyote > 0) {

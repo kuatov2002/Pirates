@@ -5,7 +5,7 @@ import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
-import { wetDepth, swimming } from "./water.ts";
+import { wetDepth, swimming, deckDrift } from "./water.ts";
 import { ARENA } from "../data/arena.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import { next, range } from "./rng.ts";
@@ -197,7 +197,7 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false;
         break;
       }
-      f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1), FEEL.groundAccel * 0.6);
+      f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;

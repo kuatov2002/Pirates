@@ -9,7 +9,7 @@ import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
-import { createFloods, stepFloods, breathe } from "./water.ts";
+import { createFloods, stepFloods, breathe, stepHeel } from "./water.ts";
 import type { World, Foe } from "./types.ts";
 import { enemyType } from "../data/enemies.ts";
 
@@ -37,7 +37,7 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
 function createWorldShell(seed: number, foeType: string, base: Level): World {
   const level = liveLevel(base);
   return {
-    level, base, yards: createYards(level), floods: createFloods(level),
+    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 },
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
@@ -56,6 +56,7 @@ function restart(w: World): void {
   if (w.yards.some((y) => y.state !== "up")) w.level = liveLevel(w.base); // the dropped yards are rigged again
   w.yards = createYards(w.level);
   w.floods = createFloods(w.level);
+  w.heel = { angle: 0, target: 0 };
   w.hazards = [];
   w.gun = w.level.cannon ? { x: w.level.cannon.x, y: w.level.cannon.y ?? w.level.floorY, facing: w.level.cannon.facing, turn: 0, reload: 0 } : null;
   w.phase = "fight";
@@ -173,6 +174,7 @@ export function step(w: World, held: number): void {
   stepCargo(w);
   stepYards(w);
   stepFloods(w);
+  stepHeel(w);
   drown(w);
   stepHazards(w);
   if (w.gun) { if (w.gun.reload > 0) w.gun.reload--; if (w.gun.turn > 0 && --w.gun.turn === 0) w.gun.facing = -w.gun.facing; }

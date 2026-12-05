@@ -110,6 +110,14 @@ export const FLOOD = {
   gurgleEvery: 45, // the rising water is heard this often
 } as const;
 
+export const HEEL = {
+  max: 0.07, // rad (about 4 degrees): how far a ship settles by the breached end after her magazine goes up
+  rate: 0.0005, // rad a frame it settles at (about 2.5 s to the full list)
+  drift: 0.7, // px a frame a fighter standing on the deck at the full list slides downhill
+  barrelDrift: 1.6, // a loose barrel rolls faster
+  barrelAccel: 0.04,
+} as const;
+
 export const YARD = {
   warn: 30, // frames the cut yard sags and its shadow darkens before it drops
   damagePlayer: 2,
