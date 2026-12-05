@@ -58,6 +58,7 @@ export class Presenter {
   private flickerX = 0; private flickerT = 0; private boltX = 0; private boltY = 0; private boltT = 0;
   private hudTrophies: readonly TrophyId[] = [];
   private hudCharged: readonly boolean[] = [];
+  private hudOffer: TrophyId | null = null;
   private tracers: { x0: number; x1: number; y: number; slope: number; life: number }[] = [];
   private deathFade = 0;
   private shakePhase = 0;
@@ -422,7 +423,7 @@ export class Presenter {
     for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged;
+    this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged; this.hudOffer = w.build.offer ?? null;
     if (this.trophyFlash > 0) this.trophyFlash--;
     this.drawHud(ctx, p);
     if (this.deathFade > 0) {
@@ -738,15 +739,23 @@ export class Presenter {
     ctx.fillStyle = p.loaded ? C.wood3 : C.wood0;
     ctx.fillRect(x, y + 2, 3, 4);
     if (p.loaded) { ctx.fillStyle = C.gold2; ctx.fillRect(x, y + 5, 3, 1); }
-    // the trophy techniques taken: up to two small icons, the newest first; a new one glints for a moment
-    this.hudTrophies.forEach((id, i) => {
-      const tx = x + 18 + i * 13, ty = 4;
-      const spent = this.hudCharged[i] === false;
+    // the trophy techniques taken: up to two small icons, the up slot first; a new one glints for a moment. A third,
+    // taken with both full, hangs beside them, bobbing in a pulsing frame, until a throw puts it in a slot
+    const icon = (id: TrophyId, tx: number, ty: number, rim: string) => {
       ctx.fillStyle = C.ink; ctx.fillRect(tx - 1, ty - 1, 11, 11);
-      if (spent) ctx.globalAlpha = 0.35; // used: dim until a perfect parry or a finisher charges it
-      ctx.fillStyle = i === 0 && this.trophyFlash > 0 && (this.trophyFlash >> 2) % 2 ? C.gold3 : C.gold1; ctx.fillRect(tx - 1, ty - 1, 11, 1); ctx.fillRect(tx - 1, ty + 9, 11, 1);
+      ctx.fillStyle = rim; ctx.fillRect(tx - 1, ty - 1, 11, 1); ctx.fillRect(tx - 1, ty + 9, 11, 1);
       TROPHY_ICONS[id].forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = row[k]; if (c !== ".") { ctx.fillStyle = c === "#" ? C.steel3 : c === "o" ? C.gold2 : C.wood3; ctx.fillRect(tx + k, ty + j, 1, 1); } } });
+    };
+    const glint = this.trophyFlash > 0 && (this.trophyFlash >> 2) % 2 === 1;
+    this.hudTrophies.forEach((id, i) => {
+      if (this.hudCharged[i] === false) ctx.globalAlpha = 0.35; // used: dim until a perfect parry or a finisher charges it
+      icon(id, x + 18 + i * 13, 4, glint && !this.hudOffer && i === this.hudTrophies.length - 1 ? C.gold3 : C.gold1);
       ctx.globalAlpha = 1;
     });
+    if (this.hudOffer) {
+      const ox = x + 18 + this.hudTrophies.length * 13 + 3, bob = (this.frameTicks >> 4) % 2;
+      icon(this.hudOffer, ox, 4 + bob, (this.frameTicks >> 3) % 2 || glint ? C.gold3 : C.gold2);
+      ctx.fillStyle = C.gold3; ctx.fillRect(ox - 1, 4 + bob - 1, 1, 11); ctx.fillRect(ox + 9, 4 + bob - 1, 1, 11); // a whole frame: it is not his yet
+    }
   }
 }

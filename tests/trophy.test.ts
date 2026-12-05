@@ -44,18 +44,39 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     expect(f.brain.read).toBe(true);
   });
 
-  it("finishing a read elite takes his signature; a third trophy pushes out the oldest", () => {
+  it("finishing a read elite takes his signature into a free slot; a third is held until a throw chooses its slot", () => {
     const { w, f } = eliteDuel("duelist", 22);
     f.brain.read = true;
     breakAndFinish(w);
     expect(w.build.trophies).toEqual(["thrust"]);
     expect(w.events.some((e) => e.t === "trophy") || w.build.trophies.length === 1).toBe(true);
-    w.build.trophies = ["whirl", "thrust"];
     const v = eliteDuel("monk-bell", 22);
     v.w.build.trophies = ["whirl", "thrust"];
     v.f.brain.read = true;
     breakAndFinish(v.w);
-    expect(v.w.build.trophies).toEqual(["toll", "whirl"]);
+    expect(v.w.build.trophies).toEqual(["whirl", "thrust"]); // nothing pushed out unasked
+    expect(v.w.build.offer).toBe("toll");
+    for (let i = 0; i < 200 && v.w.player.state !== "move"; i++) step(v.w, 0);
+    v.w.build.charged = [false, false];
+    for (let i = 0; i < 8 && v.w.player.state !== "attack"; i++) step(v.w, i === 0 ? A.heavy | A.down : A.down); // thrown from the down slot: it replaces the thrust there, charged, and goes off
+    expect(v.w.build.trophies).toEqual(["whirl", "toll"]);
+    expect(v.w.build.offer).toBeNull();
+    expect(v.w.player.attack).toBe(TROPHIES.toll.attack);
+  });
+
+  it("at the foot of the shrouds, heavy+up throws the trophy; up held alone still climbs", () => {
+    const w = createWorld(1, "duelist"), p = w.player;
+    for (const o of w.foes) { o.brain.passive = true; o.x = 420; }
+    p.x = 156; w.build.trophies = ["cleave"];
+    step(w, 0);
+    step(w, A.up); step(w, A.up); step(w, A.up | A.heavy); // the chord, up a little ahead of heavy
+    expect(p.attack).toBe(TROPHIES.cleave.attack);
+    const v = createWorld(1, "duelist");
+    for (const o of v.foes) { o.brain.passive = true; o.x = 420; }
+    v.player.x = 156; v.build.trophies = ["cleave"];
+    step(v, 0);
+    for (let i = 0; i < 12; i++) step(v, A.up);
+    expect(v.player.state).toBe("climb");
   });
 
   it("an unread elite, finished, gives nothing", () => {

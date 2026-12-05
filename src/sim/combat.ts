@@ -212,10 +212,12 @@ export function rechargeTrophies(w: World): void {
 
 function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir: number): void {
   rechargeTrophies(w);
-  // finishing a read elite takes his signature: the newest trophy first, the oldest pushed out past two
+  // finishing a read elite takes his signature: into the free slot (up, then down); with both full it is held as an
+  // offer, and the hero chooses the slot it replaces by throwing it (heavy+up or heavy+down)
   const t = trophyOf(foe.type);
-  if (foe.brain.read && t) {
-    w.build.trophies = [t, ...w.build.trophies.filter((x) => x !== t)].slice(0, TROPHY_SLOTS);
+  if (foe.brain.read && t && !w.build.trophies.includes(t)) {
+    if (w.build.trophies.length < TROPHY_SLOTS) { w.build.trophies.push(t); w.build.charged[w.build.trophies.length - 1] = true; }
+    else w.build.offer = t;
     w.events.push({ t: "trophy", x: foe.x, y: foe.y - foe.h, trophy: t });
   }
   foe.hp = 0;

@@ -59,14 +59,14 @@ export function installDevHook(game: Game): void {
       game.world.events.push({ t: "telegraph", id: f.id, attack, x: f.x, y: f.y, unparryable: !enemyType(f.type).attacks[attack]!.parryable, facing: f.facing });
       game.presenter.consume(game.world);
     },
-    set: (path: string, value: number | string) => {
+    set: (path: string, value: number | string | readonly unknown[]) => {
       const keys = path.split(".");
       let o: Record<string, unknown> = game.world as unknown as Record<string, unknown>;
       for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>;
       o[keys[keys.length - 1]!] = value;
     },
     /** Let a scripted player drive (null to stop). */
-    bot: (policy: Policy | null, seed = 1) => { bot = policy ? createBot(policy, seed) : null; },
+    bot: (policy: Policy | null, seed = 1, readsChain = false) => { bot = policy ? createBot(policy, seed, readsChain ? { readsChain } : undefined) : null; },
     /** Average ms per frame for VFX update + both draw passes with n live hit effects. */
     vfxBench: (n = 10, frames = 60) => {
       const v = game.presenter.vfx, cv = document.createElement("canvas");

@@ -50,6 +50,7 @@ export interface PlayerExtra {
   loaded: boolean;
   hook: Hook | null;
   recoilUntil: number; // "Отдача": until this tick the next blow knocks back three times as hard
+  upFor: number; // frames up has been held
   chainIx: number; // the slot of the blade chain the next light press starts from
   chainDef: import("../data/attacks.ts").AttackDef | null; // the technique swinging now, as its chain modifiers shaped it
   chainMods: string[]; // the modifiers that shaped it (for the glint and the ring that show them)
@@ -190,7 +191,7 @@ export interface World {
   rng: Rng;
   prevHeld: number;
   mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
-  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[]; charged: boolean[] }; // charged: each trophy slot's one use, refilled by a perfect parry or a finisher // the run's build: blade chain, trophy techniques
+  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[]; charged: boolean[]; offer?: import("../data/trophies.ts").TrophyId | null }; // charged: each trophy slot's one use, refilled by a perfect parry or a finisher; offer: a third trophy taken with both slots full, held until heavy+up or heavy+down puts it in that slot // the run's build: blade chain, trophy techniques
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

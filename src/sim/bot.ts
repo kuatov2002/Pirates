@@ -5,11 +5,13 @@ import { enemyType } from "../data/enemies.ts";
 import { impactTick } from "./foe.ts";
 import { makeRng, next, int, type Rng } from "./rng.ts";
 import type { World } from "./types.ts";
+import { nextInChain, techniqueDef } from "../data/chain.ts";
 
 export type Policy = "newbie" | "skilled" | "expert";
 
 // jumpLead: frames before an unparryable lands that the jump goes; a newbie's is as sloppy as his parry
-export interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number }
+// readsChain: fences at the reach of the next blow in the chain (a player who knows his row) instead of one fixed band
+export interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number; readsChain?: boolean }
 const PROFILES: Record<Policy, Profile> = {
   newbie: { reaction: [14, 26], parryLead: [-4, 20], jumpLead: [-2, 24], aggression: 0.5, usePistol: 0.1, jumpThrust: 0.15 },
   skilled: { reaction: [9, 16], parryLead: [-3, 17], jumpLead: [9, 16], aggression: 0.35, usePistol: 0.4, jumpThrust: 0.65 },
@@ -85,15 +87,23 @@ export function botInput(b: Bot, w: World): number {
     b.mashIn = int(b.rng, 4, 9);
     out |= next(b.rng) < 0.6 ? A.parry : A.light;
   }
+  // the fencing band: a fixed one, or from the reach of the blow the next press will throw
+  let far = 34, near = 20;
+  if (pr.readsChain) {
+    const n = nextInChain(w.build.chain, p.state === "attack" || p.comboGrace > 0 ? p.chainIx : 0), reach = techniqueDef(n.tech, n.mods).reach[1];
+    // the blade reaches the foe's body (half his width past the tip); bodies are kept a stride apart anyway
+    far = reach + f.w / 2 - 4; near = Math.max((p.w + f.w) / 2 + 10, far - 14);
+  }
   // open windows: finish a broken guard, punish recovery, otherwise keep a fencing distance and press
-  if (f.state === "stagger") return dist > 26 ? toward : w.tick % 2 ? A.light : 0;
+  if (f.state === "stagger") return dist > (pr.readsChain ? far : 26) ? toward : w.tick % 2 ? A.light : 0;
   const recovering = f.state === "parried" || f.state === "hurt" || f.state === "pulled" ||
     (f.state === "attack" && f.stateT > (enemyType(f.type).attacks[f.attack]?.startup ?? 99) + 4);
-  if (recovering && dist < 34) return out | (w.tick % 6 === 0 ? A.light : 0);
-  if (dist > 34) out |= toward;
-  else if (dist < 20) out |= away;
+  if (recovering && dist < far) return out | (w.tick % 6 === 0 ? A.light : 0);
+  if (dist > far) out |= toward;
+  else if (dist < near) out |= away;
   // press a foe that is only waiting: light strings, a heavy into a raised guard
-  else if ((f.state === "move" || f.state === "guard") && w.tick % 12 === 0 && next(b.rng) < pr.aggression) hold(b, 0, f.state === "guard" || next(b.rng) < 0.2 ? A.heavy : A.light, 1);
+  // (one who knows his row pokes as the foe walks into the reach of his next blow, twice as often)
+  else if ((f.state === "move" || f.state === "guard") && w.tick % (pr.readsChain ? 6 : 12) === 0 && next(b.rng) < pr.aggression) hold(b, 0, f.state === "guard" || next(b.rng) < 0.2 ? A.heavy : A.light, 1);
   if (dist > 90 && p.loaded && next(b.rng) < pr.usePistol * 0.02) hold(b, 0, A.shoot, 1);
   return out;
 }

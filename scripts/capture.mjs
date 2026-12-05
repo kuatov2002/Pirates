@@ -41,11 +41,11 @@ for (const id of ids) {
   for (let f = 1; f <= cap.frames; f++) {
     const shot = await page.evaluate(({ f, steps }) => {
       const s = window.__salt;
-      for (const [at, op, a, b] of steps) {
+      for (const [at, op, a, b, c] of steps) {
         if (op === "press" && at === f) s.press(a, b);
         if (op === "foe" && at === f) s.forceFoe(a);
         if (op === "set" && at === f) s.set(a, b);
-        if (op === "bot" && at === f) s.bot(a, b);
+        if (op === "bot" && at === f) s.bot(a, b, c);
         if (op === "menu" && at === f) s.menu(a);
         if (op === "give" && at === f) s.give(a);
       }
