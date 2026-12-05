@@ -68,15 +68,27 @@ describe("[Такелаж] yards come down", () => {
     expect(p.hp).toBe(4);
   });
 
-  it("the witch brings the yard down on a hero standing under it; the hero who stays is crushed", () => {
+  it("a deckhand at the pin brings the yard down on a hero under it; the hero who stays is crushed", () => {
+    const w = createWorld(2, "deckhand"), p = w.player, f = w.foes[0]!;
+    run(w, 2);
+    p.x = 240; f.x = 140; f.brain.cooldown = 0;
+    let target = -1;
+    for (let i = 0; i < 60 && target < 0; i++) { step(w, 0); p.x = 240; if (f.state === "attack" && f.attack === "hookcut") target = f.brain.slingId; }
+    expect(target).toBe(w.yards[0]!.id);
+    for (let i = 0; i < 140 && w.yards[0]!.state !== "down"; i++) { step(w, 0); p.x = 240; }
+    expect(w.yards[0]!.warn).toBe(YARD.foeWarn);
+    expect(p.hp).toBe(4 - YARD.damagePlayer);
+  });
+
+  it("the witch never drops a yard from across the deck, and no cutter drops one on a hero still reeling", () => {
     const w = createWorld(2, "storm-witch"), p = w.player, f = w.foes[0]!;
     run(w, 2);
-    p.x = 240; f.x = 120; f.brain.cooldown = 0;
-    let target = -1;
-    for (let i = 0; i < 40 && target < 0; i++) { step(w, 0); p.x = 240; if (f.state === "attack" && f.attack === "hexcut") target = f.brain.slingId; }
-    expect(target).toBe(w.yards[0]!.id);
-    for (let i = 0; i < 120 && w.yards[0]!.state !== "down"; i++) { step(w, 0); p.x = 240; }
-    expect(p.hp).toBe(4 - YARD.damagePlayer);
+    for (let i = 0; i < 400; i++) { step(w, 0); p.x = 240; f.x = 120; }
+    expect(w.yards[0]!.state).toBe("up");
+    const v = createWorld(2, "deckhand"), q = v.player, g = v.foes[0]!;
+    run(v, 2);
+    for (let i = 0; i < 200; i++) { step(v, 0); q.x = 240; g.x = 140; q.invuln = 30; }
+    expect(v.yards[0]!.state).toBe("up");
   });
 
   it("a restart rigs the dropped yard again", () => {

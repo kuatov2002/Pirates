@@ -72,7 +72,7 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
     }
     return;
   }
-  hurtPlayer(w, p, d.damage, dir * d.knockback, at, d.heavy);
+  hurtPlayer(w, p, d.damage, dir * d.knockback, at, d.heavy || d.damage >= 2); // half the hero's health lands like a heavy
   freeze(foe, HURT.playerHitstop);
 }
 
@@ -193,8 +193,9 @@ export function stepBullets(w: World): void {
     for (let s = 0; s < steps && b.life > 0; s++) {
       b.x += dx;
       if (b.slope) b.y += Math.abs(dx) * b.slope;
-      // a ball, a hex or chain-shot crossing a halyard parts it (lobs fly over the rigging's lower run)
-      if (b.kind !== "grenade" && b.kind !== "kettle" && b.kind !== "wave") for (const yd of w.yards) if (yd.state === "up" && halyardDist(yd, b.x, b.y) <= 2.5) cutYard(w, yd);
+      // the hero's ball or a gun's shot crossing a halyard parts it; a foe's musket or hex does not, so a yard never
+      // comes down by a stray nobody meant
+      if (mine || b.kind === "roundshot" || b.kind === "chainshot") for (const yd of w.yards) if (yd.state === "up" && halyardDist(yd, b.x, b.y) <= 2.5) cutYard(w, yd);
       if (b.climbTo !== undefined && b.y !== b.climbTo) b.y += Math.max(-0.75, Math.min(0.75, b.climbTo - b.y));
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;

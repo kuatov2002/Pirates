@@ -554,3 +554,27 @@ describe("critic G2 pass 4 fixes", () => {
     expect(thrown).toBe(true);
   });
 });
+
+describe("critic G2 pass 5 fixes", () => {
+  it("the gunner works his gun: a cannon shot in at least 80% of skilled fights", async () => {
+    const { createBot, botInput } = await import("../src/sim/bot.ts");
+    let fired = 0;
+    for (let s = 1; s <= 20; s++) {
+      const w = createWorld(500 + s, "chainshot-gunner"), b = createBot("skilled", 500 + s);
+      let shot = false;
+      for (let i = 0; i < 7200 && w.phase === "fight" && !shot; i++) { step(w, botInput(b, w)); shot = w.events.some((e) => e.t === "cannon"); }
+      if (shot) fired++;
+    }
+    expect(fired).toBeGreaterThanOrEqual(16);
+  });
+  it("a musket shot flies the line laid at the start of the aim, and that line is what is drawn", () => {
+    const w = createWorld(4, "musketeer"), p = w.player, f = w.foes[0]!;
+    for (let i = 0; i < 60; i++) step(w, 0);
+    p.x = 60; p.y = 200; p.onGround = true; f.x = 170; f.brain.cooldown = 9999;
+    startFoeAttack(w, f, "shot");
+    const laid = f.brain.aimSlope;
+    expect(laid).toBeLessThan(-0.05);
+    for (let i = 0; i < 50; i++) { step(w, A.right); if (w.bullets.some((b) => b.owner === f.id)) break; }
+    expect(w.bullets.find((b) => b.owner === f.id)!.slope).toBe(laid);
+  });
+});

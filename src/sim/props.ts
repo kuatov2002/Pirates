@@ -72,7 +72,7 @@ export function liveLevel(base: Level): Level {
 }
 
 export function createYards(level: Level): Yard[] {
-  return (level.yards ?? []).map((d, i) => ({ id: 300 + i, ...d, y0: d.y, vy: 0, state: "up", t: 0, crushed: [] }));
+  return (level.yards ?? []).map((d, i) => ({ id: 300 + i, ...d, y0: d.y, vy: 0, state: "up", t: 0, warn: YARD.warn, crushed: [] }));
 }
 
 /** An up yard whose span is over (x, y): the one a hero standing there would be crushed by. */
@@ -88,16 +88,17 @@ export function halyardDist(yd: Yard, x: number, y: number): number {
 }
 
 /** Part the halyard: the yard sags on its lifts for a moment, its shadow on the deck darkening, then drops. */
-export function cutYard(w: World, yd: Yard): void {
+export function cutYard(w: World, yd: Yard, warn: number = YARD.warn): void {
   if (yd.state !== "up") return;
   yd.state = "cut";
   yd.t = 0;
+  yd.warn = warn;
   w.events.push({ t: "yardCut", x: yd.pinX, y: yd.pinY, x0: yd.x0, x1: yd.x1 });
 }
 
 export function stepYards(w: World): void {
   for (const yd of w.yards) {
-    if (yd.state === "cut" && ++yd.t >= YARD.warn) {
+    if (yd.state === "cut" && ++yd.t >= yd.warn) {
       yd.state = "falling";
       // its platform and the hook rings on it go with it; whoever stood on it falls too, and so do its slung crates
       const L = w.level as { platforms: Level["platforms"]; anchors: Level["anchors"] };

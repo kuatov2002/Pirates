@@ -79,6 +79,9 @@ export interface FoeBrain {
   shield: boolean; // carries an iron shield that stops blows from the front until the hook rips it away
   taken: number; // hits taken in the current stagger-free punish; the guard comes back after AI.punishHits
   lastRanged: number; // tick this foe last started a ranged attack
+  offGun: number; // frames the hero has been out of the gun's reach (gun crew)
+  aimSlope: number; // the line a musket is laid along at the start of its aim: the ball flies exactly that line
+  pressIn: boolean; // after a ranged attack is answered, this foe takes the next blade turn
 }
 
 export interface Player extends Fighter, PlayerExtra {}
@@ -93,7 +96,7 @@ export interface Bullet {
   dud?: boolean; // wet powder: the fuse fizzles out
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
 }
-export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; crushed: number[] }
+export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }

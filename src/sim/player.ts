@@ -174,9 +174,9 @@ function cutSlings(w: World, p: Player, d: { reach: readonly [number, number]; h
     const y0 = p.y + d.height[0], y1 = p.y + d.height[1];
     if (rel >= d.reach[0] - 4 && rel <= d.reach[1] && y0 < ropeBottom && y1 > ropeTop) cutRope(w, c);
   }
-  // the blade through a halyard where it runs down to its pin
+  // the blade through a halyard where it runs down to its pin (aloft it is out of reach of a swing)
   for (const yd of w.yards) {
-    if (yd.state !== "up") continue;
+    if (yd.state !== "up" || Math.abs(p.x - yd.pinX) > 34 || Math.abs(p.y - (yd.pinY + 18)) > 26) continue;
     let near = 1e9;
     for (const r of [d.reach[0], (d.reach[0] + d.reach[1]) / 2, d.reach[1]]) for (const h of [d.height[0], (d.height[0] + d.height[1]) / 2, d.height[1]]) near = Math.min(near, halyardDist(yd, p.x + p.facing * r, p.y + h));
     if (near <= YARD.pinReach) cutYard(w, yd);

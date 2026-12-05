@@ -10,7 +10,8 @@ import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
 import { createFloods, stepFloods, breathe } from "./water.ts";
-import type { World } from "./types.ts";
+import type { World, Foe } from "./types.ts";
+import { enemyType } from "../data/enemies.ts";
 
 export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
 
@@ -19,10 +20,12 @@ const WIN_PAUSE = 100; // frames between a finished duellist and the next one st
 /** The arena's enemies for this duel: one per listed type, spread back from the given x. */
 function spawnGroup(w: World, x: number): World["foes"] {
   const types = w.duelType.split(",");
+  // gun crew start at the breech of the deck gun, if there is one
+  const crew = (f: Foe) => { const g = w.level.cannon; if (g && enemyType(f.type).ai.gunCrew) { f.x = g.x - g.facing * 16; f.y = g.y ?? w.level.floorY; f.facing = g.facing as 1 | -1; } return f; };
   // a generated ship puts each enemy on one of its slots
-  if (w.level.spawns?.length) return types.map((t, i) => { const s = w.level.spawns![i % w.level.spawns!.length]!; return createFoe(t.trim(), w.nextId++, s.x, s.y); });
+  if (w.level.spawns?.length) return types.map((t, i) => { const s = w.level.spawns![i % w.level.spawns!.length]!; return crew(createFoe(t.trim(), w.nextId++, s.x, s.y)); });
   const dir = x > 240 ? -1 : 1;
-  return types.map((t, i) => createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), w.level.floorY));
+  return types.map((t, i) => crew(createFoe(t.trim(), w.nextId++, x - dir * i * 26 * (i % 2 ? -1 : 1) + (i > 0 ? dir * 10 : 0), w.level.floorY)));
 }
 
 export function createWorld(seed: number, foeType = "duelist", level: Level = DECK_ARENA): World {

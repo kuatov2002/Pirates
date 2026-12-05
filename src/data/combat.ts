@@ -116,6 +116,7 @@ export const YARD = {
   damageFoe: 40,
   postureFoe: 80,
   pinReach: 10, // a blade or ball this close to the halyard line parts it
+  foeWarn: 40, // a yard a foe cuts sags longer: the hero needs the time to read whose blow it is
   foeReact: 12, // frames before a foe under a sagging yard reads its shadow and runs for the nearer end
 } as const;
 
@@ -135,6 +136,7 @@ export const THROWN = {
 export const GUN = {
   turnFrames: 30, // swinging the gun round to the other side
   shotReach: 200, // a roundshot spends itself after this many px; beyond it the gun is no threat
+  leaveAfter: 90, // the crew leave the gun only after the hero has kept out of its reach this long and is not coming on
   reload: 180, // frames before the hero can fire it again
   breech: 10, // how close to the breech you must stand to work it
   damage: 40,

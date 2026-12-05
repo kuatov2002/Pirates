@@ -73,7 +73,7 @@ export const GUARD_ATTACKS = {
 
 // Ship's cook: a cleaver chop up close (parry) and a kettle of boiling water lobbed at range (no parry: move).
 export const COOK_ATTACKS = {
-  chop: a({ trail: "light", id: "chop", startup: 20, active: 3, recovery: 18, reach: [4, 26], height: [-40, -10], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
+  chop: a({ trail: "light", id: "chop", startup: 20, active: 3, recovery: 18, reach: [4, 26], height: [-40, -10], damage: 2, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.36, parryable: true, step: 0.9, heavy: false }),
   kettle: a({ answer: "move", thrown: { kind: "kettle", flight: 34, hand: [6, -36] }, tell: [-8, -36], id: "kettle", startup: 30, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true }),
 } as const;
 

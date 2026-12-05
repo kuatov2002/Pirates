@@ -279,6 +279,7 @@ export class Presenter {
       ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
     }
     this.drawYards(ctx, w);
+    this.drawAims(ctx, w);
     this.drawCargo(ctx, w);
     const gun = w.gun;
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
@@ -393,6 +394,19 @@ export class Presenter {
       ctx.fillRect(x - 1, y - 1, 3, 3);
       ctx.fillStyle = C.gold3;
       ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  /** A musket laid at another deck: the barrel's sprite stays level, so a dotted line from the muzzle shows the real
+   * line of the shot while he holds his aim, firming up as the shot nears. */
+  private drawAims(ctx: CanvasRenderingContext2D, w: World) {
+    for (const f of w.foes) {
+      const d = f.state === "attack" ? foeAttackOf(f, f.attack) : undefined;
+      if (!d?.ranged || f.stateT >= d.startup || Math.abs(f.brain.aimSlope) < 0.05) continue;
+      const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], k = f.stateT / d.startup;
+      ctx.globalAlpha = 0.25 + 0.6 * k; ctx.fillStyle = C.gold2;
+      for (let i = 4; i < 150; i += k > 0.75 ? 2 : 4) ctx.fillRect(Math.round(mx + f.facing * i), Math.round(my + i * f.brain.aimSlope), 1, 1);
+      ctx.globalAlpha = 1;
     }
   }
 
