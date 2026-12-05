@@ -14,6 +14,8 @@ export const FEEL = {
   coyoteFrames: 6,
   jumpBufferFrames: 7,
   actionBufferFrames: 7,
+  chordLate: 3, // a heavy's first frames: up or down pressed this late still makes it the trophy (a chord rarely lands on one frame)
+  offerHold: 12, // frames up or down is held before the heavy to take a trophy on offer into that slot (a quick chord uses the old one)
   chordFrames: 5, // with a trophy for heavy+up, up must be held this long alone before it grabs the shrouds: room for the chord
   climbSpeed: 1.3, // px per frame up or down the ratlines (a little over half the run speed)
   climbGrab: 8, // px from the shroud line at which "up" takes hold of it

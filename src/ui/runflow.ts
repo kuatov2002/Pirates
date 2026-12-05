@@ -75,6 +75,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       const node = run.seas[run.sea]!.nodes[run.at]!;
       const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse; // and the coins he gathered from her chest
       fl.world = null;
+      fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });
       fl.cursor = 0; fl.gained = loot; fl.goldGained = coins; fl.gainedT = NEW_STORES_FRAMES;
       return "loot";

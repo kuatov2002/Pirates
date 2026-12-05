@@ -371,7 +371,7 @@ export class Presenter {
       if (f.elite && f.state !== "dead") {
         const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag));
         if (f.brain.read) {
-          // read: a 2 px white-gold rim and embers rising off him: finish him and it is yours
+          // read: a 2 px bright gold rim and embers rising off him: finish him and it is yours
           for (const [ox, oy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "goldLit");
           for (let k = 0; k < 4; k++) { const tt = ((w.tick + k * 13) % 40) / 40; ctx.fillStyle = k % 2 ? C.gold3 : C.gold2; ctx.fillRect(Math.round(at.x - 8 + ((k * 7 + f.id * 3) % 16)), Math.round(at.y - f.h - tt * 18), 1, 2); }
         } else for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "gold");
@@ -748,21 +748,20 @@ export class Presenter {
     if (p.loaded) { ctx.fillStyle = C.gold2; ctx.fillRect(x, y + 5, 3, 1); }
     // the trophy techniques taken: up to two small icons, the up slot first; a new one glints for a moment. A third,
     // taken with both full, hangs beside them, bobbing in a pulsing frame, until a throw puts it in a slot
-    const icon = (id: TrophyId, tx: number, ty: number, rim: string) => {
+    // the up slot sits above the down slot, as the hands find them; a spent one keeps its dark backing and dims its face
+    const icon = (id: TrophyId, tx: number, ty: number, rim: string, spent = false) => {
       ctx.fillStyle = C.ink; ctx.fillRect(tx - 1, ty - 1, 11, 11);
+      if (spent) ctx.globalAlpha = 0.35;
       ctx.fillStyle = rim; ctx.fillRect(tx - 1, ty - 1, 11, 1); ctx.fillRect(tx - 1, ty + 9, 11, 1);
       TROPHY_ICONS[id].forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = row[k]; if (c !== ".") { ctx.fillStyle = c === "#" ? C.steel3 : c === "o" ? C.gold2 : C.wood3; ctx.fillRect(tx + k, ty + j, 1, 1); } } });
+      ctx.globalAlpha = 1;
     };
     const glint = this.trophyFlash > 0 && (this.trophyFlash >> 2) % 2 === 1;
-    this.hudTrophies.forEach((id, i) => {
-      if (this.hudCharged[i] === false) ctx.globalAlpha = 0.35; // used: dim until a perfect parry or a finisher charges it
-      icon(id, x + 18 + i * 13, 4, glint && !this.hudOffer && i === this.hudTrophies.length - 1 ? C.gold3 : C.gold1);
-      ctx.globalAlpha = 1;
-    });
+    this.hudTrophies.forEach((id, i) => icon(id, x + 18, 4 + i * 13, glint && !this.hudOffer && i === this.hudTrophies.length - 1 ? C.gold3 : C.gold1, this.hudCharged[i] === false));
     if (this.hudOffer) {
-      const ox = x + 18 + this.hudTrophies.length * 13 + 3, bob = (this.frameTicks >> 4) % 2;
-      icon(this.hudOffer, ox, 4 + bob, (this.frameTicks >> 3) % 2 || glint ? C.gold3 : C.gold2);
-      ctx.fillStyle = C.gold3; ctx.fillRect(ox - 1, 4 + bob - 1, 1, 11); ctx.fillRect(ox + 9, 4 + bob - 1, 1, 11); // a whole frame: it is not his yet
+      const ox = x + 18 + 15, oy = 4 + 6 + (this.frameTicks >> 4) % 2; // beside the pair, between up and down
+      icon(this.hudOffer, ox, oy, (this.frameTicks >> 3) % 2 || glint ? C.gold3 : C.gold2);
+      ctx.fillStyle = C.gold3; ctx.fillRect(ox - 1, oy - 1, 1, 11); ctx.fillRect(ox + 9, oy - 1, 1, 11); // a whole frame: it is not his yet
     }
   }
 }

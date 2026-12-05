@@ -1,0 +1,30 @@
+// G4 pass 2, B2: a heavy thrown again and again, with no parry and no jump, must not beat the foes who guard.
+import { describe, it, expect } from "vitest";
+import { createWorld, step } from "../src/sim/world.ts";
+import { createBot, botInput } from "../src/sim/bot.ts";
+import { A } from "../src/sim/actions.ts";
+
+function mash(foe: string, seed: number) {
+  const w = createWorld(seed, foe), p = w.player;
+  let f = 0;
+  for (; f < 3600 && w.phase === "fight"; f++) {
+    const o = w.foes.find((q) => q.state !== "dead")!, dx = o.x - p.x, to = dx > 0 ? A.right : A.left;
+    step(w, Math.abs(dx) > 30 ? to : f % 4 === 0 ? A.heavy | to : 0); // walk in, then heavy every 4 frames
+  }
+  return { won: w.phase === "won", lost: 4 - Math.max(0, p.hp), frames: f };
+}
+function skilled(foe: string, seed: number) {
+  const w = createWorld(seed, foe), b = createBot("skilled", seed);
+  let f = 0;
+  for (; f < 3600 && w.phase === "fight"; f++) step(w, botInput(b, w));
+  return { won: w.phase === "won", frames: f };
+}
+const ttk = (rs: { won: boolean; frames: number }[]) => { const won = rs.filter((r) => r.won); return won.reduce((a, r) => a + r.frames, 0) / Math.max(1, won.length); };
+
+describe("a heavy mash is answered", () => {
+  for (const foe of ["duelist", "merchant-guard"]) it(`by the ${foe}: it costs at least 2 hp a fight and is no faster than fencing`, () => {
+    const seeds = [...Array(20).keys()].map((k) => 900 + k), m = seeds.map((s) => mash(foe, s)), b = seeds.map((s) => skilled(foe, s));
+    expect(m.reduce((a, r) => a + r.lost, 0) / m.length).toBeGreaterThanOrEqual(2);
+    if (m.some((r) => r.won)) expect(ttk(m)).toBeGreaterThanOrEqual(ttk(b));
+  }, 60000);
+});

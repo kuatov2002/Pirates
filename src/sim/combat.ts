@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
 import { TROPHIES, TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyOf } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
@@ -146,11 +146,14 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   const guarding = ((foe.state === "guard" || foe.state === "guardhit") && facingTo(foe, p)) || (shielded && !d.heavy);
   if (guarding) {
     foe.brain.blocksInRow++;
-    if (foe.brain.blocksInRow >= 3 && !d.heavy && enemyType(foe.type).ai.readsMash) {
+    // a heavy thrown again into the same guard is read like a mashed string: the second one is turned aside
+    const againHeavy = d.heavy && foe.brain.heavyBlocked;
+    foe.brain.heavyBlocked = d.heavy;
+    if ((againHeavy || (foe.brain.blocksInRow >= 3 && !d.heavy)) && enemyType(foe.type).ai.readsMash) {
       // the duellist reads a mashed string and deflects it, then ripostes
-      foe.brain.blocksInRow = 0;
+      foe.brain.blocksInRow = 0; foe.brain.heavyBlocked = false;
       foe.brain.riposte = true;
-      setState(p, "recoil", 22);
+      setState(p, "recoil", d.heavy ? MASH.heavyRecoil : 22);
       p.vx = -dir * 1.8;
       setState(foe, "guardhit", 6);
       freeze(p, PARRY.perfectHitstop);
@@ -164,6 +167,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     freeze(foe, PARRY.blockHitstop);
     if (broken) { stagger(w, foe); w.events.push({ t: "guardbreak", x: at.x, y: at.y, target: "foe" }); }
     else { setState(foe, "guardhit", 8); w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: d.heavy, target: "foe" }); }
+    if (d.heavy && !broken) foe.brain.cooldown = 0; // a heavy on his guard leaves the hero slow to recover: he answers at once
     return;
   }
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
@@ -180,15 +184,16 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   foe.flash = HURT.flashFrames;
   foe.vx = push;
   freeze(foe, stop);
-  foe.brain.blocksInRow = 0;
+  foe.brain.blocksInRow = 0; foe.brain.heavyBlocked = false;
   foe.brain.taken++;
   w.events.push({ t: "hit", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe", damage });
   const broken = addPosture(foe, posture, POSTURE.enemyMax);
   if (foe.state === "stagger") return; // already open: hits land but the window does not close
   if (broken || foe.hp <= 0) return stagger(w, foe);
   if (foe.state === "attack" && foe.brain.vault && !heavy) return; // nothing light stops a vault strike
-  // light hits do not interrupt a heavy windup past its midpoint: hyper armour makes heavies a real threat
-  if (foe.state === "attack" && !heavy) {
+  // nothing interrupts a heavy windup past its midpoint, not even the hero's heavy: hyper armour makes heavies a
+  // real threat, and a heavy thrown into one trades badly
+  if (foe.state === "attack") {
     const d = enemyType(foe.type).attacks[foe.attack];
     if (d && d.heavy && foe.stateT > d.startup / 2 && foe.stateT < d.startup) return; // armour covers the late windup only
   }

@@ -29,6 +29,11 @@ export const HEALTH = {
   duelist: 70, // about seven clean hits: health and posture race, either one opens the finisher
 } as const;
 
+/** Answers to a heavy thrown again and again (G4 pass 2: a defenceless heavy mash beat every foe). */
+export const MASH = {
+  heavyRecoil: 34, // frames the hero reels when a reading foe turns his second heavy aside (a light string's is 22)
+};
+
 export const HURT = {
   tripExtra: 24, // a swept foe stays down this much longer than a heavy hit holds him
   playerHitstun: 22,

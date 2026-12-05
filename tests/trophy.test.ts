@@ -58,7 +58,14 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     expect(v.w.build.offer).toBe("toll");
     for (let i = 0; i < 200 && v.w.player.state !== "move"; i++) step(v.w, 0);
     v.w.build.charged = [false, false];
-    for (let i = 0; i < 8 && v.w.player.state !== "attack"; i++) step(v.w, i === 0 ? A.heavy | A.down : A.down); // thrown from the down slot: it replaces the thrust there, charged, and goes off
+    // a quick chord throws the trophy already in the slot; the offer waits
+    step(v.w, A.down); step(v.w, A.down | A.heavy);
+    expect(v.w.player.attack).toBe("heavy"); // that slot's trophy is spent: a plain heavy
+    expect(v.w.build.offer).toBe("toll");
+    for (let i = 0; i < 200 && v.w.player.state !== "move"; i++) step(v.w, 0);
+    // down held a moment, then heavy: the offer goes into the down slot, charged, and goes off
+    for (let i = 0; i < 14; i++) step(v.w, A.down);
+    for (let i = 0; i < 8 && v.w.player.state !== "attack"; i++) step(v.w, i === 0 ? A.heavy | A.down : A.down);
     expect(v.w.build.trophies).toEqual(["whirl", "toll"]);
     expect(v.w.build.offer).toBeNull();
     expect(v.w.player.attack).toBe(TROPHIES.toll.attack);
@@ -77,6 +84,25 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     step(v, 0);
     for (let i = 0; i < 12; i++) step(v, A.up);
     expect(v.player.state).toBe("climb");
+  });
+
+  it("an unparryable is not read from out of its reach or by walking away from it", () => {
+    const d = ENEMIES.duelist!.attacks.thrust!;
+    for (const [gap, hold] of [[120, 0], [40, A.left]] as const) {
+      const { w, f } = eliteDuel("duelist", gap);
+      startFoeAttack(w, f, "thrust");
+      for (let i = 0; i <= d.startup + d.active + d.recovery + 1; i++) step(w, hold);
+      expect(w.player.hp).toBe(4);
+      expect(f.brain.read).toBe(false);
+    }
+  });
+
+  it("heavy pressed a frame or two before up is still the up trophy", () => {
+    const { w } = eliteDuel("duelist", 80);
+    w.build.trophies = ["cleave"];
+    step(w, A.heavy); step(w, A.heavy | A.up);
+    expect(w.player.attack).toBe(TROPHIES.cleave.attack);
+    expect(w.build.charged[0]).toBe(false);
   });
 
   it("an unread elite, finished, gives nothing", () => {

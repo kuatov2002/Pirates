@@ -52,14 +52,19 @@ export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slo
       let j = i + 1;
       while (j < i + n && !(chain[j % n] && !isChainMod(chain[j % n]!))) j++;
       if (j < i + n) {
-        const xa = x + SLOT / 2, xb = x0 + (j % n) * (SLOT + GAP) + SLOT / 2, yb = y0 + SLOT + 9;
-        ctx.fillStyle = C.gold1; ctx.fillRect(Math.round(xa), y0 + SLOT + 1, 1, 8); ctx.fillRect(Math.round(xb), y0 + SLOT + 7, 1, 3);
-        if (j < n) ctx.fillRect(Math.round(xa), yb, Math.round(xb - xa) + 1, 1);
-        else { // round the end of the row and in again from its start
-          const end = x0 + total + 6, start = x0 - 6;
-          ctx.fillRect(Math.round(xa), yb, end - Math.round(xa), 1); ctx.fillRect(end, y0 - 2, 1, yb - y0 + 3);
-          ctx.fillRect(start, y0 - 2, end - start + 1, 1); ctx.fillRect(start, y0 - 2, 1, yb - y0 + 3); ctx.fillRect(start, yb, Math.round(xb) - start + 1, 1);
+        // a dotted line (never the cursor's solid gold) from the modifier to the blow it shapes, ending in an arrowhead
+        // under that blow; one that wraps runs out past the end of the row, over the rail and back in from its start
+        const xa = Math.round(x + SLOT / 2), xb = Math.round(x0 + (j % n) * (SLOT + GAP) + SLOT / 2), yb = y0 + SLOT + 9;
+        const dots = (ax: number, ay: number, bx: number, by: number) => { for (let k = 0; k <= Math.abs(bx - ax) + Math.abs(by - ay); k += 2) ctx.fillRect(ax + Math.sign(bx - ax) * k, ay + Math.sign(by - ay) * k, 1, 1); };
+        ctx.fillStyle = C.gold1;
+        dots(xa, y0 + SLOT + 1, xa, yb);
+        if (j < n) dots(xa, yb, xb, yb);
+        else {
+          const end = x0 + total + 6, start = x0 - 6, top = y0 - 10;
+          dots(xa, yb, end, yb); dots(end, yb, end, top); dots(end, top, start, top); dots(start, top, start, yb); dots(start, yb, xb, yb);
         }
+        ctx.fillRect(xb, y0 + SLOT + 1, 1, yb - y0 - SLOT); // the shaft into the blow, then its head
+        ctx.fillRect(xb - 1, y0 + SLOT + 2, 3, 1); ctx.fillRect(xb - 2, y0 + SLOT + 3, 5, 1);
       }
     }
     if (i === m.cursor) {

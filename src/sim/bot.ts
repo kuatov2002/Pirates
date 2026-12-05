@@ -29,12 +29,26 @@ const hold = (b: Bot, at: number, mask: number, frames: number) => {
   for (let i = 0; i < frames; i++) b.plan[at + i] = (b.plan[at + i] ?? 0) | mask;
 };
 
-export function botInput(b: Bot, w: World): number {
-  const pr = b.tune ? { ...PROFILES[b.policy], ...b.tune } : PROFILES[b.policy], p = w.player;
-  // in a group: answer the nearest foe that is swinging, otherwise fence the nearest one
-  const alive = w.foes.filter((o) => o.state !== "dead");
+/** The foe the bot is dealing with: in a group the nearest one swinging, otherwise the nearest. */
+function target(w: World) {
+  const p = w.player, alive = w.foes.filter((o) => o.state !== "dead");
   const by = (list: typeof alive) => list.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
-  const f = by(alive.filter((o) => o.state === "attack")) ?? by(alive);
+  return { alive, f: by(alive.filter((o) => o.state === "attack")) ?? by(alive) };
+}
+
+export function botInput(b: Bot, w: World): number {
+  const out = decide(b, w), p = w.player, { f } = target(w);
+  // a blow goes out facing the foe: while a press is being made or waits in the buffer, the bot never holds away
+  // (a blow takes its facing from the held direction, so backing off while it fires swings at the air behind)
+  const swinging = (out | (p.bufferLeft > 0 ? p.bufferAction : 0)) & (A.light | A.heavy);
+  if (!f || !swinging) return out;
+  const toward = f.x > p.x ? A.right : A.left;
+  return (out & ~(A.left | A.right)) | toward;
+}
+
+function decide(b: Bot, w: World): number {
+  const pr = b.tune ? { ...PROFILES[b.policy], ...b.tune } : PROFILES[b.policy], p = w.player;
+  const { alive, f } = target(w);
   if (w.phase === "dead") return w.phaseT > 40 && w.phaseT % 2 ? A.jump : 0;
   let out = b.plan.shift() ?? 0;
   if (!f || f.state === "dead" || p.state === "dead") return out;

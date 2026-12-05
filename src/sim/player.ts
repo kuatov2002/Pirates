@@ -23,7 +23,7 @@ export function createPlayer(x: number, y: number): Player {
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
-    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, upFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
+    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
 
@@ -87,13 +87,7 @@ function fire(w: World, p: Player, action: number, held: number): void {
     p.chainIx = 0;
     // heavy with up or down: the first or the second trophy technique, if taken and charged (a perfect parry or a
     // finisher charges them again); spent, it is a plain heavy
-    const slot = held & A.up ? 0 : held & A.down ? 1 : -1;
-    // a trophy on offer goes into the slot it is thrown from, charged, and the one there is let go
-    if (slot >= 0 && w.build.offer && w.build.trophies[slot] !== undefined) { w.build.trophies[slot] = w.build.offer; w.build.charged[slot] = true; w.build.offer = null; }
-    const t = slot >= 0 ? w.build.trophies[slot] : undefined;
-    const ready = t !== undefined && w.build.charged[slot] !== false;
-    if (ready) w.build.charged[slot] = false;
-    startAttack(w, p, ready ? TROPHIES[t].attack : "heavy", held);
+    throwTrophy(w, p, held);
     return;
   }
   if (action === A.shoot) {
@@ -184,6 +178,20 @@ function batGrenades(w: World, p: Player, d: { reach: readonly [number, number] 
     b.owner = p.id; b.vx = p.facing * 4.2; b.vy = -4.5; b.g = 0.32; b.fuse = Math.max(b.fuse ?? 0, 30); b.life = 999;
     w.events.push({ t: "throw", x: b.x, y: b.y, kind: "grenade" });
   }
+}
+
+/** Heavy with up or down: the first or the second trophy technique, if taken and charged (a perfect parry or a
+ * finisher charges them again); spent, or with no direction, it is a plain heavy. A trophy on offer is taken by a
+ * deliberate gesture, the direction held a moment before the heavy: it goes into that slot, charged, and goes off; a
+ * quick chord throws the trophy already there. */
+function throwTrophy(w: World, p: Player, held: number): void {
+  const slot = held & A.up ? 0 : held & A.down ? 1 : -1;
+  const dirFor = slot === 0 ? p.upFor : p.downFor;
+  if (slot >= 0 && w.build.offer && w.build.trophies[slot] !== undefined && dirFor >= FEEL.offerHold) { w.build.trophies[slot] = w.build.offer; w.build.charged[slot] = true; w.build.offer = null; }
+  const t = slot >= 0 ? w.build.trophies[slot] : undefined;
+  const ready = t !== undefined && w.build.charged[slot] !== false;
+  if (ready) w.build.charged[slot] = false;
+  startAttack(w, p, ready ? TROPHIES[t].attack : "heavy", held);
 }
 
 /** The hero's blade parts any sling it passes through. */
@@ -300,6 +308,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (!(held & A.jump)) p.jumpHeld = false;
   p.upFor = held & A.up ? p.upFor + 1 : 0;
+  p.downFor = held & A.down ? p.downFor + 1 : 0;
   if (p.flash > 0) p.flash--;
   if (p.freeze > 0) return; // hitstop: input is sampled above, nothing else advances (world.step counts it down)
 
@@ -321,7 +330,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
     case "move":
       if (pressed & A.up && p.onGround) workGun(w, p);
       // heavy+up throws a trophy: with one taken, up alone grabs the ratlines only after the chord had its chance
-      const climbUp = (held & A.up) !== 0 && !(held & A.heavy) && (p.upFor > FEEL.chordFrames || w.build.trophies[0] === undefined);
+      const climbUp = (held & A.up) !== 0 && !(held & A.heavy) && (p.upFor > FEEL.chordFrames || w.build.trophies[0] === undefined || w.build.charged[0] === false);
       if ((climbUp && grabShroud(w, p, false)) || (pressed & A.down && p.onGround && grabShroud(w, p, true))) { suspended = true; break; }
       moveControl(w, p, held, pressed);
       // carried down a sloping deck with no step of his own: boots scraping, not footsteps
@@ -337,6 +346,9 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       break;
     case "attack":
     case "finisher": {
+      // heavy first, the direction a frame or two after: still the chord, if that slot's trophy is charged
+      const late = held & A.up ? 0 : held & A.down ? 1 : -1;
+      if (p.attack === "heavy" && p.stateT <= FEEL.chordLate && late >= 0 && w.build.trophies[late] !== undefined && w.build.charged[late] !== false) { throwTrophy(w, p, held); break; }
       const d = attackDef(p);
       if (p.stateT <= d.startup + d.active) p.vx = p.onGround ? p.facing * d.step : p.vx;
       // a shut chest stops the step: he hacks at the lock, he does not walk through it

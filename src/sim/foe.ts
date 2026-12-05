@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, sigNear: false, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -26,6 +26,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
+const SIG_LATE = 10; // frames before a signature strikes from which standing in its reach counts as facing it
 const CLIMB_RETRY = 90; // frames a foe who gave up on the ratlines leaves them be
 const CLIMB_HEAD_CLEAR = 30; // a foe does not start up ratlines whose head the hero stands this close to
 const CLIMB_GIVE_UP = 20; // frames the hero may be off the yard before a climber turns back
@@ -85,7 +86,7 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false, va
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
   if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
-  f.brain.sigHp = w.player.hp;
+  f.brain.sigHp = w.player.hp; f.brain.sigNear = false;
   // a foe with a blade who has just thrown in from range comes in for the next blade turn (the bell-ringer swings too)
   f.brain.pressIn = isRangedAttack(d) && Object.values(enemyType(f.type).attacks).some((q) => !isRangedAttack(q)) && w.foes.length > 1;
   // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
@@ -327,8 +328,16 @@ export function stepFoe(w: World, f: Foe): void {
         if (sling) cutRope(w, sling);
         if (yd) cutYard(w, yd, YARD.foeWarn);
       } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt && !d.cannon) foeStrikesPlayer(w, f, d, p);
-      // an unparryable signature is read by coming through it whole, close by, and on one's feet
-      if (f.stateT === d.startup + d.active + 2 && !d.parryable && f.elite && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead" && dist < 140) readSignature(w, f); // read as the blow passes him
+      // an unparryable signature is read by coming through it whole, having been where it would have hit and having
+      // answered it as it asks (over a blade or a wave that is jumped, braced against a gust, out of a whirl)
+      if (!d.parryable && f.elite) {
+        const rel = (p.x - f.x) * f.facing, t = f.stateT;
+        if (d.waves) { if (t >= d.startup && Math.abs(dx) <= d.waves.speed * Math.min(t - d.startup + 2, d.waves.life) + 8 && !p.onGround) b.sigNear = true; }
+        else if (d.gust) { if (t >= d.startup && t < d.startup + d.active + 2 && rel >= 0 && rel <= d.gust.reach && (p.state === "block" || p.state === "parry")) b.sigNear = true; }
+        else if (t >= d.startup - SIG_LATE && t < d.startup + d.active && rel >= d.reach[0] - p.w / 2 && rel <= d.reach[1] + p.w / 2 && (d.answer !== "jump" || (!p.onGround && t >= d.startup))) b.sigNear = true;
+        const readAt = d.waves ? attackLength(d) - 1 : d.startup + d.active + 2; // a wave is read once it has run past him
+        if (t === readAt && b.sigNear && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead") readSignature(w, f);
+      }
       if (ends) setState(f, "move");
       break;
     }

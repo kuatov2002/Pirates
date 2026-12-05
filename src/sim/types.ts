@@ -52,6 +52,7 @@ export interface PlayerExtra {
   hook: Hook | null;
   recoilUntil: number; // "Отдача": until this tick the next blow knocks back three times as hard
   upFor: number; // frames up has been held
+  downFor: number; // frames down has been held
   chainIx: number; // the slot of the blade chain the next light press starts from
   chainDef: import("../data/attacks.ts").AttackDef | null; // the technique swinging now, as its chain modifiers shaped it
   chainMods: string[]; // the modifiers that shaped it (for the glint and the ring that show them)
@@ -76,6 +77,7 @@ export interface Hook {
 export interface FoeBrain {
   cooldown: number; // frames before it may start another attack
   blocksInRow: number;
+  heavyBlocked: boolean; // the last blow he blocked was a heavy
   guardLeft: number;
   riposte: boolean;
   thinkIn: number;
@@ -92,6 +94,7 @@ export interface FoeBrain {
   climbT: number;
   climbLost: number; // frames the hero has been off the yard this climber is going up to
   read: boolean; // an elite whose signature the hero has read: finish him and it is the hero's
+  sigNear: boolean; // this signature found the hero in its reach and he answered it as it asks
   sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
   vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it
   noClimbUntil: number; // torn off the ratlines: he will not climb again before this tick
