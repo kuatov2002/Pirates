@@ -359,3 +359,20 @@ describe("chainshot gunner", () => {
     expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
   });
 });
+
+describe("unparryable tells", () => {
+  it("every unparryable attack starts with an in-world danger telegraph (glint + tint), never a HUD icon", async () => {
+    const { readFileSync } = await import("node:fs");
+    const presenter = readFileSync("src/render/presenter.ts", "utf8");
+    // the presenter turns the telegraph flag into the danger glint and the red-orange body tint
+    expect(presenter).toMatch(/this\.vfx\.tell\([^)]*e\.unparryable\)/);
+    expect(presenter).toMatch(/tg\.unparryable/);
+    for (const T of Object.values(ENEMIES)) for (const [id, d] of Object.entries(T.attacks)) {
+      const w = createWorld(1, T.id), f = w.foes[0]!;
+      startFoeAttack(w, f, id);
+      const tg = w.events.find((e) => e.t === "telegraph");
+      expect(tg, `${T.id}.${id}`).toBeDefined();
+      if (tg && tg.t === "telegraph") expect(tg.unparryable, `${T.id}.${id}`).toBe(!d.parryable);
+    }
+  });
+});

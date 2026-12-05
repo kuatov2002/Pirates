@@ -666,7 +666,7 @@
       "data test: every unparryable has flash",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g2.enemy-uses-barrel",
@@ -729,7 +729,7 @@
       "npm run bots -- --policy newbie report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g2.enemy-metrics",
