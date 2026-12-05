@@ -110,6 +110,7 @@ export const BARREL = {
   postureFoe: 45,
   push: 4.2,
   chainFuse: 9, // frames before a neighbouring barrel catches
+  rollDrag: 0.12, // px/frame a barrel rolling on a level deck loses each frame (one hauled by the hook)
   w: 14,
   h: 18,
 } as const;

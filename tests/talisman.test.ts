@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { createWorld, step } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
@@ -16,9 +17,10 @@ describe("talismans (g4.talismans)", () => {
     for (const m of Object.values(MODS).filter((x) => x.kind === "talisman")) { // (the other kinds: tests/mods/records.test.ts)
       expect(m.name_ru.length).toBeGreaterThan(3);
       expect(m.desc_ru.length).toBeGreaterThan(10);
-      expect(Object.keys(m.hooks).length).toBeGreaterThan(0);
+      // it answers a hook, or the sim step it acts inside reads it by name
+      expect(Object.keys(m.hooks).length > 0 || (!!m.readBySim && readFileSync(m.readBySim, "utf8").includes(`"${m.id}"`)), m.id).toBe(true);
       for (const t of m.tags) { expect(tags.has(t), t).toBe(true); seen.add(t); }
-      expect(m.testScenario).toMatch(/^talisman-/);
+      expect(m.testScenario).toMatch(/^(talisman|mod)-/);
     }
     expect(seen.size).toBe(6); // each tag has at least one talisman
   });

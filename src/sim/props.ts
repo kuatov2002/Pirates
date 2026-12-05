@@ -30,10 +30,11 @@ export function stepBarrels(w: World): void {
  * low rail into the sea, and shove whoever they roll into. */
 function slideBarrels(w: World): void {
   const s = w.heel.angle / HEEL.max, L = w.level;
-  if (s === 0) return;
+  // (a level deck: only a barrel set rolling, by the hook, moves, and the planks' drag brings it to rest)
+  if (s === 0 && !w.barrels.some((b) => b.alive && b.vx !== 0)) return;
   for (const b of w.barrels) {
-    if (!b.alive) continue;
-    b.vx = approach(b.vx, s * HEEL.barrelDrift, HEEL.barrelAccel);
+    if (!b.alive || (s === 0 && b.vx === 0)) continue;
+    b.vx = s === 0 ? approach(b.vx, 0, BARREL.rollDrag) : approach(b.vx, s * HEEL.barrelDrift, HEEL.barrelAccel);
     const nx = b.x + b.vx;
     const wall = L.solids.some((q) => nx + 6 > q.x0 && nx - 6 < q.x1 && q.y0 < b.y - 1 && q.y1 > b.y - 16);
     // its staves rumble on the planks as it rolls, and it lands against what stops it with a thud

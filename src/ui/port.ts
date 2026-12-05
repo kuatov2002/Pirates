@@ -21,7 +21,7 @@ export const PORT = {
   restock: 1, // a coin for the bell
   stores: 3, // barrels a coin buys
 };
-export const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long", "heavy-hand", "salt-edge", "burning-blade", "twin", "recoil"];
+export const TECHS: TechId[] = ["lunge", "sweep", "pommel", "chop"], CMODS: ChainModId[] = ["keen", "lead", "long", "heavy-hand", "salt-edge", "burning-blade", "twin", "recoil"];
 
 function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
   const owned = new Set(fl.mods.map((m) => m.id)), charms = TALISMANS.filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));

@@ -50,6 +50,8 @@ export const PLAYER_ATTACKS = {
   // blade-chain techniques (src/data/chain.ts): a long lunge, a sweep at the shins that trips, a pommel to break a guard
   lunge: a({ trail: "thrust", id: "lunge", startup: 8, active: 3, recovery: 14, reach: [6, 46], height: [-34, -16], damage: 12, posture: 10, blockPosture: 12, knockback: 2.0, hitstop: 5, trauma: 0.3, parryable: true, step: 2.4, heavy: false }),
   sweep: a({ trail: "low", id: "sweep", startup: 9, active: 3, recovery: 16, reach: [4, 34], height: [-16, 0], damage: 6, posture: 28, blockPosture: 20, knockback: 1.0, hitstop: 5, trauma: 0.3, parryable: true, step: 0.8, heavy: false, trip: true }),
+  // «Рубящий»: the blade raised high and brought down in a wide arc: slower than a cut, heavy on the balance
+  chop: a({ trail: "heavy", id: "chop", startup: 9, active: 3, recovery: 15, reach: [2, 38], height: [-52, -6], damage: 12, posture: 24, blockPosture: 22, knockback: 1.6, hitstop: 6, trauma: 0.32, parryable: true, step: 0.9, heavy: false }),
   pommel: a({ id: "pommel", startup: 4, active: 2, recovery: 12, reach: [2, 22], height: [-40, -20], damage: 2, posture: 34, blockPosture: 40, knockback: 2.4, hitstop: 5, trauma: 0.28, parryable: true, step: 0.5, heavy: false }),
   // trophy techniques (src/data/trophies.ts): a foe's signature, read with a perfect parry and taken with a finisher
   t_thrust: a({ trail: "thrust", id: "t_thrust", startup: 14, active: 5, recovery: 18, reach: [6, 58], height: [-32, -14], damage: 26, posture: 24, blockPosture: 0, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: false, step: 2.8, heavy: true }),

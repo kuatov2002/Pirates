@@ -72,7 +72,7 @@ export interface Hook {
   vx: number;
   vy: number;
   travelled: number;
-  attached: "none" | "anchor" | "foe";
+  attached: "none" | "anchor" | "foe" | "barrel"; // a barrel: only with «Кошачья лапа»
   anchorIx: number;
   foeId: number;
   retract: boolean;
@@ -179,7 +179,7 @@ export type SimEvent =
   | { t: "reloadStart"; x: number; y: number }
   | { t: "reloaded"; x: number; y: number }
   | { t: "hookThrow"; x: number; y: number; dir: number }
-  | { t: "hookAttach"; x: number; y: number; on: "anchor" | "foe" }
+  | { t: "hookAttach"; x: number; y: number; on: "anchor" | "foe" | "barrel" }
   | { t: "dodge"; x: number; y: number }
   | { t: "bodyFall"; x: number; y: number }
   | { t: "explosion"; x: number; y: number }

@@ -3,17 +3,18 @@
 // along the row. The order is the build: two chains of the same pieces fight differently.
 import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
 
-export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel";
+export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop";
 export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil";
 export type Slot = TechId | ChainModId | null;
 
 export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> = {
-  light1: { name_ru: "Рубящий", attack: PLAYER_ATTACKS.light1 },
+  light1: { name_ru: "Косой", attack: PLAYER_ATTACKS.light1 },
   light2: { name_ru: "Восходящий", attack: PLAYER_ATTACKS.light2 },
   light3: { name_ru: "Размашистый", attack: PLAYER_ATTACKS.light3 },
   lunge: { name_ru: "Выпад", attack: PLAYER_ATTACKS.lunge },
   sweep: { name_ru: "Подсечка", attack: PLAYER_ATTACKS.sweep },
   pommel: { name_ru: "Удар гардой", attack: PLAYER_ATTACKS.pommel },
+  chop: { name_ru: "Рубящий", attack: PLAYER_ATTACKS.chop },
 };
 
 /** Chain modifiers: each one reshapes the technique that comes after it in the row. */

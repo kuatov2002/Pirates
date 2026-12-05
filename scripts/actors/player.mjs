@@ -63,6 +63,10 @@ const SW_FOL = { ...SW_HIT, crouch: 13, fx: 17, fy: -6, sa: 0.6 };
 const PO_WIND = { ...GUARD, crouch: 3, lean: -2, fx: 5, fy: -27, sa: -1.95, bx: 6, by: -22, ffx: 8, fbx: -8 };
 const PO_HIT = { ...GUARD, crouch: 4, lean: 7, fx: 18, fy: -28, sa: -2.05, bx: 5, by: -22, ffx: 12, fbx: -9, toeB: true };
 const PO_FOL = { ...PO_HIT, crouch: 4, lean: 3, fx: 13, fy: -27 };
+// the chop: the blade raised high over the shoulder, then down in a wide arc with the weight behind it
+const CH_WIND = { ...GUARD, crouch: 2, lean: -5, fx: -4, fy: -45, sa: -2.4, bx: 8, by: -26, ffx: 9, fbx: -8, toeF: true };
+const CH_HIT = { ...GUARD, crouch: 6, lean: 5, fx: 20, fy: -20, sa: 0.55, bx: -9, by: -25, ffx: 13, fbx: -11, toeB: true };
+const CH_FOL = { ...CH_HIT, crouch: 7, fx: 18, fy: -14, sa: 0.9 };
 
 // trophy techniques, each the hero's own take on the blow it was read from: a duellist's coiled thrust, a flail's
 // mill of steel, the bell's toll struck into the deck, a witch's breath from the open hand, a guard's two-hand cleave
@@ -115,6 +119,7 @@ export const anims = {
   lunge: light(PA.lunge, LU_WIND, LU_HIT, LU_FOL),
   sweep: light(PA.sweep, SW_WIND, SW_HIT, SW_FOL),
   pommel: light(PA.pommel, PO_WIND, PO_HIT, PO_FOL),
+  chop: light(PA.chop, CH_WIND, CH_HIT, CH_FOL),
   t_thrust: [[PA.t_thrust.startup, TT_WIND], [PA.t_thrust.active, { ...LU_HIT, fx: 30 }], [PA.t_thrust.recovery - 6, LU_FOL], [6, { ...GUARD, crouch: 5 }]],
   t_whirl: [[PA.t_whirl.startup, L3_WIND], ...Array.from({ length: PA.t_whirl.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.t_whirl.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
   t_toll: [[6, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_toll.startup - 6, TO_UP], [PA.t_toll.active + 8, TO_DOWN], [PA.t_toll.recovery - 8, { ...TO_DOWN, crouch: 10, lean: 4 }]],

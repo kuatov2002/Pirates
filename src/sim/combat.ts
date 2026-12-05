@@ -372,6 +372,14 @@ export function stepBullets(w: World): void {
         break;
       } else if (b.g === undefined && b.kind !== "grenade" && b.kind !== "bolt" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
         const big = b.kind === "roundshot" || b.kind === "chainshot";
+        // «Ржавая мера»: a musket ball met with a perfect parry, facing it, goes back the way it came (a gun's shot does not)
+        const turned = !big && b.kind !== "kettle" && w.mods.some((m) => m.id === "rusty-measure") && (p.state === "parry" || p.state === "block") && Math.sign(b.x - p.x || -b.vx) === p.facing && w.tick - p.lastParryPress < p.parryWindow;
+        if (turned) {
+          b.owner = p.id; b.vx = -b.vx * 1.2; b.x = p.x + p.facing * (p.w / 2 + 2); p.parryWindow = PARRY.perfectWindow;
+          w.events.push({ t: "reflect", x: b.x, y: b.y }, { t: "parry", x: b.x, y: b.y, dir: Math.sign(b.vx), target: "player" }, { t: "talisman", id: "rusty-measure", x: p.x, y: p.y - 44 });
+          p.freeze = Math.max(p.freeze, PARRY.perfectHitstop - 3);
+          continue;
+        }
         hurtPlayer(w, p, big ? 2 : 1, (dir || 1) * (big ? 4.4 : PISTOL.knockback), { x: b.x, y: b.y }, true);
         w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
         b.life = 0;

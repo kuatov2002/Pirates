@@ -25,6 +25,7 @@ export interface ModRecord extends ModHooks {
   testScenario: string; // a capture in scripts/capture-scripts.mjs that shows it at work (its GIF; ?sandbox=<id> plays it)
   slot?: Slot; // a chain technique or chain modifier: what goes into a slot of the row
   trophy?: TrophyId; // a trophy technique: the captain's blow it is
+  readBySim?: string; // a charm the hook bus cannot carry (it acts inside a step: a ball's or a hook's flight): the sim file that reads it
 }
 
 const fired = (c: HookCtx, id: string) => c.w.events.push({ t: "talisman", id, x: c.w.player.x, y: c.w.player.y - 44 });
@@ -90,6 +91,16 @@ export const MODS: Record<string, ModRecord> = {
       },
     },
   },
+  "rusty-measure": {
+    id: "rusty-measure", name_ru: "Ржавая мера", kind: "talisman", tags: ["Парирование", "Пистоль"], rarity: "rare", archetype: "pistol",
+    desc_ru: "Идеальное парирование отбрасывает пулю обратно в стрелка.", stacking: "none", testScenario: "mod-rusty-measure",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where a ball meets the hero
+  },
+  "cat-paw": {
+    id: "cat-paw", name_ru: "Кошачья лапа", kind: "talisman", tags: ["Канат"], rarity: "common", archetype: "rigging",
+    desc_ru: "Крюк притягивает не только врага, но и бочку: она катится к ногам героя.", stacking: "none", testScenario: "mod-cat-paw",
+    hooks: {}, readBySim: "src/sim/player.ts", // where the hook meets a barrel
+  },
   "sea-salt": {
     id: "sea-salt", name_ru: "Морская соль", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
     desc_ru: "Каждый враг за бортом возвращает герою равновесие.", stacking: "none", testScenario: "talisman-salt",
@@ -112,6 +123,10 @@ export const MODS: Record<string, ModRecord> = {
   sweep: {
     id: "sweep", name_ru: "Подсечка", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "sweep",
     desc_ru: "Низкий удар, валит врага на палубу.", stacking: "none", testScenario: "mod-sweep", hooks: {},
+  },
+  chop: {
+    id: "chop", name_ru: "Рубящий", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "chop",
+    desc_ru: "Широкий рубящий удар сверху, сильнее по равновесию.", stacking: "none", testScenario: "mod-chop", hooks: {},
   },
   "guard-bash": {
     id: "guard-bash", name_ru: "Удар гардой", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "pommel",

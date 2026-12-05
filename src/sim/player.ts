@@ -4,7 +4,7 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
@@ -117,9 +117,19 @@ function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
       if (d < best) { best = d; tx = f.x; ty = f.y - 24; }
     }
   };
-  // up + hook reaches for the rigging; a plain hook goes for the nearest foe in front, then the rigging
-  if (preferRigging) { anchors(); if (best === Infinity) foes(); }
-  else { foes(); if (best === Infinity) anchors(); }
+  // «Кошачья лапа»: a barrel on the planks in front is a thing to haul in as much as a man
+  const catPaw = w.mods.some((m) => m.id === "cat-paw");
+  const barrels = () => {
+    if (!catPaw) return;
+    for (const b of w.barrels) {
+      const dx = b.x - hx, d = Math.abs(dx);
+      if (!b.alive || Math.sign(dx) !== p.facing || d > HOOK.range || Math.abs(b.y - p.y) > 24) continue;
+      if (d < best) { best = d; tx = b.x; ty = b.y - 9; }
+    }
+  };
+  // up + hook reaches for the rigging; a plain hook goes for the nearest foe in front (or barrel), then the rigging
+  if (preferRigging) { anchors(); if (best === Infinity) { foes(); barrels(); } }
+  else { foes(); barrels(); if (best === Infinity) anchors(); }
   const dx = tx - hx, dy = ty - hy, d = Math.hypot(dx, dy) || 1;
   return { x: hx, y: hy, vx: (dx / d) * HOOK.speed, vy: (dy / d) * HOOK.speed, travelled: 0, attached: "none", anchorIx: -1, foeId: -1, retract: false };
 }
@@ -165,6 +175,15 @@ function stepHook(w: World, p: Player): void {
     f.vx = Math.sign(p.x - f.x) * HOOK.pullSpeed;
     f.brain.blocksInRow = 0;
     w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "foe" });
+    return;
+  }
+  if (w.mods.some((m) => m.id === "cat-paw")) for (const b of w.barrels) {
+    if (!b.alive || Math.abs(h.x - b.x) > 9 || h.y < b.y - 20 || h.y > b.y) continue;
+    // hauled in rolling, fast enough to come to rest at his feet (the planks' drag stops it)
+    const gap = Math.max(0, Math.abs(p.x - b.x) - 16);
+    b.vx = Math.sign(p.x - b.x) * Math.min(HOOK.pullSpeed, Math.sqrt(2 * BARREL.rollDrag * gap));
+    h.attached = "barrel"; h.retract = true;
+    w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "barrel" }, { t: "talisman", id: "cat-paw", x: p.x, y: p.y - 44 });
     return;
   }
   if (h.travelled >= HOOK.range) h.retract = true;
