@@ -8,6 +8,7 @@ import * as hitSpark from "pixelfx/fx/impacts/hit-spark";
 import * as bulletImpact from "pixelfx/fx/impacts/bullet-impact";
 import * as muzzle from "pixelfx/fx/projectiles/muzzle-pistol";
 import * as splashFx from "pixelfx/fx/water/splash";
+import * as burningFx from "pixelfx/fx/status/burning";
 import { W, H } from "./screen.ts";
 import * as clash from "./fx/clash.ts";
 import * as glint from "./fx/glint.ts";
@@ -39,7 +40,7 @@ const dust: FxModule & { create(o: Record<string, unknown>): { update(dt: number
   },
 };
 
-interface Live { fx: FxInstance; layer: "back" | "front"; speed: number }
+interface Live { fx: FxInstance; layer: "back" | "front"; speed: number; life?: number } // life: seconds before a looping effect is told to stop (it fades out)
 
 export class Vfx {
   private live: Live[] = [];
@@ -56,13 +57,16 @@ export class Vfx {
     this.img = this.ctx.createImageData(W, H);
   }
 
-  spawn(mod: FxModule, o: Record<string, unknown>, layer: "back" | "front" = "front", speed = 1): void {
-    this.live.push({ fx: createFx(mod, { seed: this.seed++, ...o }), layer, speed });
+  spawn(mod: FxModule, o: Record<string, unknown>, layer: "back" | "front" = "front", speed = 1, life?: number): void {
+    this.live.push({ fx: createFx(mod, { seed: this.seed++, ...o }), layer, speed, life });
   }
 
   /** dt in seconds of sim time. */
   update(dt: number): void {
-    for (const l of this.live) l.fx.update(dt * l.speed);
+    for (const l of this.live) {
+      l.fx.update(dt * l.speed);
+      if (l.life !== undefined && (l.life -= dt) <= 0) { l.fx.stop(); l.life = undefined; }
+    }
     this.live = this.live.filter((l) => !l.fx.done());
   }
 
@@ -144,6 +148,10 @@ export class Vfx {
   gust(x: number, y: number, dir: number): void {
     this.spawn(thrust, { x: x + dir * 10, y, flip: dir < 0, palette: ["#1c2440", "#2c5a7c", "#3a8aa2", "#6cc4c4", "#bcecdc", "#eef0f4", "#eef0f4"], sparks: ["#eef0f4", "#bcecdc", "#6cc4c4", "#3a8aa2"], reach: 110 }, "front", 0.8);
     this.dust(x + dir * 30, y + 24, dir, 8);
+  }
+  /** A man alight («Горящий клинок»): tongues of flame on his body a moment, then they die down (each scorch relights them). */
+  burning(x: number, feetY: number, big: boolean): void {
+    this.spawn(burningFx as unknown as FxModule, { x, y: feetY, palette: ["#4a1426", "#8e2434", "#d23c3c", "#ff5a32", "#c89428", "#f8d24a", "#f8d24a", "#fff6c0", "#fff6c0"], char: ["#140f1c", "#3a2218", "#5e3a24"], smoke: "#6e7290", light: 0.8 }, "front", 1, big ? 0.8 : 0.5);
   }
   tell(x: number, y: number, danger: boolean): void {
     this.spawn(glint as unknown as FxModule, { x, y, danger, light: danger ? 1 : 0.6 });

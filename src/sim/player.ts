@@ -4,10 +4,10 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
-import { cutRope, cutYard, halyardDist, strikeChests } from "./props.ts";
+import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
 import { strikeBell } from "./hub.ts";
 import { wetDepth, deckDrift, breachAt } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
@@ -21,10 +21,10 @@ export function createPlayer(x: number, y: number): Player {
   return {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
-    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
-    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
+    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
 
@@ -54,6 +54,7 @@ function startAttack(w: World, p: Player, id: PlayerAttackId, held: number, chai
   p.chainDef = chained?.def ?? null;
   p.chainMods = chained?.mods ?? [];
   const d = chained?.def ?? PLAYER_ATTACKS[id];
+  p.twinLeft = d.twin ? 1 : 0;
   setState(p, id === "finisher" ? "finisher" : "attack", attackLength(d));
   w.events.push({ t: "swing", id: p.id, attack: id, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, mods: p.chainMods.length ? p.chainMods : undefined });
 }
@@ -196,6 +197,14 @@ function throwTrophy(w: World, p: Player, held: number): void {
 }
 
 /** The hero's blade parts any sling it passes through. */
+/** «Горящий клинок»: powder in the blow's reach is lit (a fuse long enough to step clear). */
+function lightBarrels(w: World, p: Player, d: AttackDef): void {
+  for (const b of w.barrels) {
+    const rel = (b.x - p.x) * p.facing;
+    if (b.alive && b.fuse === 0 && rel >= d.reach[0] - 4 && rel <= d.reach[1] + 6 && Math.abs(b.y - p.y) < 20) { ignite(b, BURN.barrelFuse); w.events.push({ t: "burn", x: b.x, y: b.y - 10, caught: true }); }
+  }
+}
+
 function cutSlings(w: World, p: Player, d: { reach: readonly [number, number]; height: readonly [number, number] }): void {
   for (const c of w.cargo) {
     if (c.state !== "hanging") continue;
@@ -382,6 +391,13 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (!d.waves && !d.gust) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
+      if (d.burn && p.stateT === d.startup) lightBarrels(w, p, d);
+      // «Двойник»: four frames into the recovery the same blow comes again (the second without the twin: twice, not forever)
+      if (p.twinLeft > 0 && p.state === "attack" && p.stateT === d.startup + d.active + 4) {
+        const again = { ...d, twin: false }, held = p.facing > 0 ? A.right : A.left;
+        startAttack(w, p, p.attack as PlayerAttackId, held, { def: again, mods: p.chainMods });
+        break;
+      }
       if (ends) {
         if (p.attack === "finisher") { p.invuln = Math.max(p.invuln, TOKENS.afterFinisher); w.calm = TOKENS.afterFinisher; }
         setState(p, "move");
@@ -419,6 +435,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
         w.bullets.push({ x: mx, y: my, vx: p.facing * 16, life: Math.ceil(PISTOL.range / 16), owner: p.id });
         p.vx = -p.facing * 1.4;
         w.events.push({ t: "shot", x: mx, y: my, dir: p.facing, feet: p.y, by: "player" });
+        p.recoilUntil = w.tick + 150; // the smoke hangs: a blow carrying «Отдача» thrown in it kicks three times as hard
       }
       if (ends) setState(p, "move");
       break;

@@ -2,11 +2,11 @@
 // into the pools for every voyage after: a charm the talisman seller may stock, a blow the cutler may sell, a kind of
 // ship met at sea, or an heirloom to take from the old chest in the hold before setting out. Never more damage or
 // health: only more kinds of things. What an entry opens is locked until then.
-export type Unlock = { kind: "talisman" | "tech" | "ship" | "heirloom"; id: string };
+export type Unlock = { kind: "talisman" | "tech" | "chainMod" | "ship" | "heirloom"; id: string };
 export interface Entry { id: string; deed: string; unlock: Unlock }
 
 export const ENTRIES: readonly Entry[] = [
-  { id: "first-ship", deed: "a ship taken", unlock: { kind: "talisman", id: "recoil" } },
+  { id: "first-ship", deed: "a ship taken", unlock: { kind: "chainMod", id: "recoil" } }, // «Отдача», a chain modifier since D074
   { id: "first-trophy", deed: "a captain's blow taken", unlock: { kind: "heirloom", id: "keepsake" } },
   { id: "chest", deed: "a chest in a hold broken open", unlock: { kind: "heirloom", id: "purse" } },
   { id: "storm", deed: "a ship taken in a storm", unlock: { kind: "talisman", id: "witch-knot" } },

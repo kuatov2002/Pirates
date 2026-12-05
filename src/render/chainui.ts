@@ -21,6 +21,11 @@ export const ICONS: Record<TechId | ChainModId, readonly string[]> = {
   keen: ["......k....", ".....k.k...", "......k....", "...........", "..#######..", ".#rrrrrrr#.", "#rrrrrrrrr#", "#r#r#r#r#r#", ".#########.", "...........", "..........."],
   lead: ["...........", "....###....", "....#.#....", "...#####...", "..#ooooo#..", ".#ooooooo#.", ".#ooooooo#.", "#ooooooooo#", "#ooooooooo#", "###########", "..........."],
   long: ["...........", "...........", "#.........#", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "#.........#", "...........", "...........", "..........."],
+  "heavy-hand": ["...........", "...####....", "..#oooo#...", ".#oooooo#..", ".#o#o#o#...", ".#oooooo#..", "..#oooo#...", "...####....", "#.#..#.#...", "...........", "..........."], // a mailed fist, swinging
+  "salt-edge": ["..s...s....", ".s.s.s.s...", "..s...s....", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "..s.s.s.s..", ".s.s.s.s.s.", "...........", "..........."], // a blade crusted with salt
+  "burning-blade": ["..k...k..k.", ".kgk.kgk.k.", ".gdg.gdg.g.", "..d...d..d.", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "...........", "...........", "..........."], // a blade with flames on it
+  twin: ["...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "..........."], // two blades, one over the other
+  recoil: ["r.r........", ".r.r.......", "r.r########", "...#sssss#.", "..#ww#bbb#.", ".#ww#......", "#ww#.......", "###........", "...........", "...........", "..........."], // a pistol with its smoke
 };
 export const COLORS: Record<string, string> = { "#": C.ink, s: C.steel3, b: C.steel2, g: C.gold2, d: C.gold1, w: C.wood3, r: C.steel1, o: C.steel0, k: C.gold3 };
 

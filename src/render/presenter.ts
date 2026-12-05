@@ -186,6 +186,7 @@ export class Presenter {
         case "horn": this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
+        case "burn": this.snd(e.caught ? "burnCatch" : "burn", e.x); this.vfx.burning(e.x, e.y + 24, e.caught); if (e.caught) this.shake(0.15); break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;

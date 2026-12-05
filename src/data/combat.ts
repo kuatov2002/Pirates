@@ -217,6 +217,16 @@ export const GUN = {
   knockback: 5,
 } as const;
 
+/** A man set alight by «Горящий клинок»: he burns a while, scorched every so often; it weakens, it does not kill (the
+ * finish is the hero's), and water puts it out. */
+export const BURN = {
+  frames: 180,
+  every: 30, // a scorch this often
+  damage: 3, // health a scorch takes (never the last of it)
+  posture: 8,
+  barrelFuse: 40, // a barrel the burning blade touches: long enough to step clear
+};
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

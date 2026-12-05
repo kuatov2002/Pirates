@@ -6,13 +6,14 @@ import type { Journal } from "../ui/journal.ts";
 import { wareIcon } from "./port.ts";
 import { SHIP_ICONS, SHIP_PAL } from "./chart.ts";
 import type { Ware } from "../ui/port.ts";
-import type { TechId } from "../data/chain.ts";
+import type { TechId, ChainModId } from "../data/chain.ts";
 import { C } from "./scene.ts";
 import { W } from "./screen.ts";
 
 function asWare(u: Unlock, j: Journal): Ware | null {
   if (u.kind === "talisman") return { kind: "talisman", id: u.id };
   if (u.kind === "tech") return { kind: "tech", id: u.id as TechId };
+  if (u.kind === "chainMod") return { kind: "chainMod", id: u.id as ChainModId };
   if (u.kind !== "heirloom") return null;
   return u.id === "purse" ? { kind: "coins" } : u.id === "hanger" ? { kind: "slot" } : u.id === "keepsake" ? { kind: "trophy", id: j.keepsake ?? "thrust" } : { kind: "stores" };
 }

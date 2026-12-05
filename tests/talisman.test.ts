@@ -58,20 +58,6 @@ describe("talismans (g4.talismans)", () => {
     expect(Math.abs(f.vx)).toBeGreaterThan(2);
   });
 
-  it("Отдача: the first blow after a shot throws the foe three times as far", () => {
-    const knock = (shotFirst: boolean) => {
-      const w = createWorld(7, "duelist"), p = w.player, f = w.foes[0]!;
-      give(w, "recoil");
-      p.x = 200; p.facing = 1; f.x = 222; f.brain.passive = true;
-      step(w, 0);
-      if (shotFirst) { step(w, A.shoot); for (let i = 0; i < 40; i++) step(w, 0); f.x = p.x + 22; }
-      let v = 0;
-      for (let i = 0; i < 20 && v === 0; i++) { step(w, i === 0 ? A.light : 0); if (f.state === "hurt") v = Math.abs(f.vx); }
-      return v;
-    };
-    expect(knock(true)).toBeGreaterThan(knock(false) * 2.5);
-  });
-
   it("Обожжённые ладони: a blast near the hero loads the pistol", () => {
     const w = createWorld(7, "duelist"), p = w.player;
     give(w, "scorched-palms");

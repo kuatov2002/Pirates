@@ -21,13 +21,13 @@ export const PORT = {
   restock: 1, // a coin for the bell
   stores: 3, // barrels a coin buys
 };
-export const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long"];
+export const TECHS: TechId[] = ["lunge", "sweep", "pommel"], CMODS: ChainModId[] = ["keen", "lead", "long", "heavy-hand", "salt-edge", "burning-blade", "twin", "recoil"];
 
 function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
   const owned = new Set(fl.mods.map((m) => m.id)), charms = TALISMANS.filter((k) => !owned.has(k) && !fl.locked.has(`talisman:${k}`));
-  const pick = <T,>(xs: T[]) => xs[int(r, 0, xs.length - 1)]!, techs = TECHS.filter((t) => !fl.locked.has(`tech:${t}`));
+  const pick = <T,>(xs: T[]) => xs[int(r, 0, xs.length - 1)]!, techs = TECHS.filter((t) => !fl.locked.has(`tech:${t}`)), cmods = CMODS.filter((m) => !fl.locked.has(`chainMod:${m}`));
   return [
-    { kind: "tech", id: pick(techs) }, { kind: "chainMod", id: pick(CMODS) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(CMODS) },
+    { kind: "tech", id: pick(techs) }, { kind: "chainMod", id: pick(cmods) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(cmods) },
     charms.length ? { kind: "talisman", id: pick(charms) } : null, charms.length > 1 ? { kind: "talisman", id: pick(charms) } : null,
     { kind: "stores" }, { kind: "surgeon" }, { kind: "tattoo" },
   ];

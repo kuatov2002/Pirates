@@ -77,13 +77,6 @@ export const MODS: Record<string, ModRecord> = {
       },
     },
   },
-  recoil: {
-    id: "recoil", name_ru: "Отдача", kind: "talisman", tags: ["Пистоль"], rarity: "common", archetype: "pistol",
-    desc_ru: "Следующий приём после выстрела отбрасывает втрое сильнее.", stacking: "linear", testScenario: "talisman-recoil",
-    hooks: {
-      onShot: (c) => { c.w.player.recoilUntil = c.w.tick + 150; fired(c, "recoil"); },
-    },
-  },
   "scorched-palms": {
     id: "scorched-palms", name_ru: "Обожжённые ладони", kind: "talisman", tags: ["Порох", "Пистоль"], rarity: "common", archetype: "powder",
     desc_ru: "Взрыв рядом заряжает пистоль.", stacking: "none", testScenario: "talisman-palms",
@@ -123,6 +116,27 @@ export const MODS: Record<string, ModRecord> = {
   "guard-bash": {
     id: "guard-bash", name_ru: "Удар гардой", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "pommel",
     desc_ru: "Короткий удар гардой, ломает блок.", stacking: "none", testScenario: "mod-guard-bash", hooks: {},
+  },
+  // chain modifiers: each reshapes the blow after it in the row (src/data/chain.ts CHAIN_MODS)
+  "heavy-hand": {
+    id: "heavy-hand", name_ru: "Тяжёлая рука", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "heavy-hand",
+    desc_ru: "Следующий приём отбрасывает вдвое дальше.", stacking: "none", testScenario: "mod-heavy-hand", hooks: {},
+  },
+  "salt-edge": {
+    id: "salt-edge", name_ru: "Солёное лезвие", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "salt-edge",
+    desc_ru: "Следующий приём бьёт по равновесию вдвое.", stacking: "none", testScenario: "mod-salt-edge", hooks: {},
+  },
+  "burning-blade": {
+    id: "burning-blade", name_ru: "Горящий клинок", kind: "chain-modifier", tags: ["Порох"], rarity: "rare", archetype: "powder", slot: "burning-blade",
+    desc_ru: "Следующий приём поджигает врага и бочку в досягаемости.", stacking: "none", testScenario: "mod-burning-blade", hooks: {},
+  },
+  twin: {
+    id: "twin", name_ru: "Двойник", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "twin",
+    desc_ru: "Следующий приём повторяется.", stacking: "none", testScenario: "mod-twin", hooks: {},
+  },
+  recoil: {
+    id: "recoil", name_ru: "Отдача", kind: "chain-modifier", tags: ["Пистоль"], rarity: "common", archetype: "pistol", slot: "recoil",
+    desc_ru: "Следующий приём после выстрела отбрасывает втрое сильнее.", stacking: "none", testScenario: "mod-recoil", hooks: {},
   },
   "anchor-throw": {
     id: "anchor-throw", name_ru: "Якорный бросок", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "anchor",

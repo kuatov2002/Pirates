@@ -44,6 +44,8 @@ export const SFX = {
   temper: [0.35, 0, 1200, 0, 0.02, 0.18, 0, 1.6, 0, 0, 300, 0.04, 0, 0, 0, 0, 0, 0.5, 0.03],
   // feet taken: a thud and a scrape
   trip: [1.0, 0.1, 80, 0, 0.05, 0.25, 4, 2, -2, 0, 0, 0, 0, 7, 0, 0.1, 0, 0.5, 0.06],
+  burn: [0.8, 0.3, 160, 0, 0.06, 0.28, 4, 1.4, 4, 0, 0, 0, 0.04, 8, 0, 0.2, 0, 0.45, 0.05], // a crackle: noise in short repeats, a hard front
+  burnCatch: [1.1, 0.2, 120, 0, 0.1, 0.4, 4, 1.8, 8, 0, 0, 0, 0.03, 9, 0, 0.25, 0, 0.5, 0.08], // a whoosh as he catches
   // taking a slot of the chain up and setting it down: a short wooden knock up, and down
   // setting sail on a leg of the chart: canvas filling with a soft whump and the creak of the yard
   sail: [0.6, 0.1, 130, 0.05, 0.12, 0.3, 4, 1.2, 2, 0, 0, 0, 0, 3, 0, 0, 0.04, 0.5, 0.08],
@@ -127,5 +129,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", barrelRoll: "barrelRoll", scrape: "scrape", flicker: "flicker", lightning: "lightning", barrelThud: "barrelThud", chestHit: "chestHit", chestOpen: "chestOpen", mortar: "mortar", horn: "horn", whistle: "whistle", shipBell: "shipBell", coin: "coin", read: "read", trophy: "trophy", talisman: "talisman", recharge: "recharge", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", burn: "burn", barrelRoll: "barrelRoll", scrape: "scrape", flicker: "flicker", lightning: "lightning", barrelThud: "barrelThud", chestHit: "chestHit", chestOpen: "chestOpen", mortar: "mortar", horn: "horn", whistle: "whistle", shipBell: "shipBell", coin: "coin", read: "read", trophy: "trophy", talisman: "talisman", recharge: "recharge", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
 };

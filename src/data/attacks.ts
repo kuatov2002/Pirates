@@ -35,6 +35,9 @@ export interface AttackDef {
   answer?: "jump" | "back" | "move" | "brace" | "stay";
   wind?: boolean; // tell in pale wind colours instead of danger red: braced behind the guard it does nothing
   trip?: boolean; // a clean hit takes the target's feet: a long heavy stun (the sweep)
+  burn?: boolean; // the man struck catches fire, and a powder barrel in its reach is lit (chain modifier «Горящий клинок»)
+  twin?: boolean; // the blow is swung again at once (chain modifier «Двойник»)
+  recoil?: boolean; // within a moment of a shot it knocks back three times as far (chain modifier «Отдача»)
 }
 
 const a = (d: AttackDef) => d;

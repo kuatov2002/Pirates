@@ -22,7 +22,7 @@ describe("the ship's log (g5.journal)", () => {
     const locked = lockedBy(j);
     expect(locked.has("talisman:witch-knot")).toBe(false);
     expect(locked.has("ship:ghost")).toBe(false);
-    expect(locked.has("talisman:recoil")).toBe(true);
+    expect(locked.has("chainMod:recoil")).toBe(true);
     const store = new Mem(); saveJournal(store, j);
     expect(loadJournal(store).deeds).toEqual(["storm", "deep"]);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -39,10 +39,11 @@ describe("the ship's log (g5.journal)", () => {
       for (const w of [...openPort(fl).wares, ...openReward(fl).wares]) {
         if (w?.kind === "talisman") expect(locked.has(`talisman:${w.id}`)).toBe(false);
         if (w?.kind === "tech") expect(locked.has(`tech:${w.id}`)).toBe(false);
+        if (w?.kind === "chainMod") expect(locked.has(`chainMod:${w.id}`)).toBe(false);
       }
     }
     // every entry opens a kind, never a number
-    for (const e of ENTRIES) expect(["talisman", "tech", "ship", "heirloom"]).toContain(e.unlock.kind);
+    for (const e of ENTRIES) expect(["talisman", "tech", "chainMod", "ship", "heirloom"]).toContain(e.unlock.kind);
   });
 
   it("deeds are recorded as they happen on a voyage: a ship taken, a blow taken (kept as a keepsake), a chest, a yard", () => {

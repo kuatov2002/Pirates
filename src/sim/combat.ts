@@ -1,5 +1,6 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN } from "../data/combat.ts";
+import { wetDepth } from "./water.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
 import { TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyFor, type TrophyId } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
@@ -177,12 +178,31 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     return;
   }
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
-  const recoil = w.tick < p.recoilUntil ? 3 : 1;
-  if (recoil > 1) p.recoilUntil = -1;
+  const recoil = d.recoil && w.tick < p.recoilUntil ? 3 : 1;
   hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
+  if (d.burn) setAlight(w, foe);
   // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
   if (d.trip && foe.state === "hurt" && !foe.brain.tripped) { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.brain.tripped = true; foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
+}
+
+/** «Горящий клинок»: he catches fire (again, if he was burning: the count starts over). */
+export function setAlight(w: World, f: Foe): void {
+  if (f.state === "dead" || f.over) return;
+  f.burnT = BURN.frames;
+  w.events.push({ t: "burn", x: f.x, y: f.y - 24, caught: true });
+}
+
+/** A burning man: scorched every so often, weaker for it, never killed by it; water puts it out. */
+export function stepBurn(w: World, f: Foe): void {
+  if (f.burnT <= 0) return;
+  if (f.state === "dead" || f.over || wetDepth(w, f) > f.h * 0.4) { f.burnT = 0; return; }
+  f.burnT--;
+  if (f.burnT % BURN.every !== 0) return;
+  f.hp = Math.max(1, f.hp - BURN.damage);
+  f.flash = HURT.flashFrames;
+  if (addPosture(f, BURN.posture, POSTURE.enemyMax) && f.state !== "stagger") stagger(w, f);
+  w.events.push({ t: "burn", x: f.x, y: f.y - 24, caught: false });
 }
 
 const BREAKOUT_WINDOW = 60; // frames: two blows inside this press a foe with a breakout into it
