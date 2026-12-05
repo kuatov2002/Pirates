@@ -129,7 +129,8 @@ export function stepFoe(w: World, f: Foe): void {
         const side = f.x >= p.x ? 1 : -1;
         const rank = w.foes.filter((o) => o !== f && o.state === "move" && (o.x >= p.x ? 1 : -1) === side && Math.abs(o.x - p.x) < dist).length;
         const slot = p.x + side * (AI.idealDist[1] + TOKENS.waitDist + rank * TOKENS.slotGap);
-        want = Math.abs(slot - f.x) > 4 ? Math.sign(slot - f.x) * 0.8 : 0;
+        // but a waiter the hero walks up to stands his ground (and guards) instead of backing away forever
+        want = dist < AI.idealDist[1] + 6 ? 0 : Math.abs(slot - f.x) > 4 ? Math.sign(slot - f.x) * 0.8 : 0;
       } else if (AI.pushToRail && (p.x - w.level.left < 100 || w.level.right - p.x < 100) && sameLevel) {
         // the hero is near a rail: work round to his inner side, so the next blow drives him over
         const inner = p.x - w.level.left < 100 ? 1 : -1, spot = p.x + inner * (AI.idealDist[0] + 6);

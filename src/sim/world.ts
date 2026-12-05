@@ -2,7 +2,8 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH, OVERBOARD } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD, THROWN } from "../data/combat.ts";
+import { hurtPlayer } from "./combat.ts";
 import { setState } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
@@ -34,7 +35,7 @@ function createWorldShell(seed: number, foeType: string, level: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, level.floorY),
     foes: [],
-    bullets: [], barrels: createBarrels(level), cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
+    bullets: [], barrels: createBarrels(level), cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
   };
 }
 
@@ -45,10 +46,25 @@ function restart(w: World): void {
   w.bullets = [];
   w.barrels = createBarrels(w.level);
   w.cargo = createCargo(w.level);
+  w.hazards = [];
   w.phase = "fight";
   w.phaseT = 0;
   w.slowmo = 0;
   w.events.push({ t: "restart" });
+}
+
+/** Scalding puddles: stand in one and it bites, then again every puddleBite frames; they cool after a while. */
+function stepHazards(w: World): void {
+  const p = w.player;
+  for (const h of w.hazards) {
+    h.life--;
+    if (h.bite > 0) h.bite--;
+    if (h.bite === 0 && p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(p.x - h.x) <= h.half && Math.abs(p.y - h.y) < 4) {
+      hurtPlayer(w, p, 1, Math.sign(p.x - h.x || 1) * 1.5, { x: p.x, y: p.y - 6 }, false);
+      h.bite = THROWN.puddleBite;
+    }
+  }
+  w.hazards = w.hazards.filter((h) => h.life > 0);
 }
 
 /** Bodies that went over the side hit the water: foes drown, the hero is hauled back aboard at a cost. */
@@ -130,6 +146,7 @@ export function step(w: World, held: number): void {
   stepBullets(w);
   stepBarrels(w);
   stepCargo(w);
+  stepHazards(w);
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames
   for (const f of frozen) if (f.freeze > 0) f.freeze--;
   overboard(w);

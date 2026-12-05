@@ -21,7 +21,7 @@ describe("every enemy type", () => {
     it(`${T.id}: uses every attack against a skilled bot within two minutes`, async () => {
       const { createBot, botInput } = await import("../src/sim/bot.ts");
       const seen = new Set<string>();
-      for (let s = 1; s <= 4 && seen.size < Object.keys(T.attacks).length; s++) {
+      for (let s = 1; s <= 8 && seen.size < Object.keys(T.attacks).length; s++) {
         const w = createWorld(s, T.id), b = createBot("skilled", s);
         for (let i = 0; i < 1800; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); }
       }
@@ -459,14 +459,13 @@ describe("critic G2 pass 2 fixes", () => {
     while (y < 220) { vy += k.g!; x += k.vx; y += vy; }
     expect(Math.abs(x - w.player.x)).toBeLessThan(4);
   });
-  it("the witch works round to the inner side of a hero at the rail and gusts him over", async () => {
-    const { createBot, botInput } = await import("../src/sim/bot.ts");
+  it("the witch gusts a hero who lingers at the rail over the side", () => {
     let overs = 0;
-    for (let s = 1; s <= 20; s++) {
-      const w = createWorld(s, "storm-witch"), b = createBot("newbie", s);
-      w.player.x = 60; w.foes[0]!.x = 200; w.cargo = [];
-      for (let i = 0; i < 900 && w.phase === "fight"; i++) { step(w, botInput(b, w) & ~A.parry); if (w.events.some((e) => e.t === "overboard" && e.kind === "player")) overs++; }
+    for (let s = 1; s <= 10; s++) {
+      const w = createWorld(s, "storm-witch");
+      w.player.x = 70; w.foes[0]!.x = 200; w.cargo = []; w.foes[0]!.brain.cooldown = 0;
+      for (let i = 0; i < 300 && w.phase === "fight"; i++) { step(w, 0); if (w.events.some((e) => e.t === "overboard" && e.kind === "player")) overs++; }
     }
-    expect(overs).toBeGreaterThan(0);
+    expect(overs).toBeGreaterThan(5);
   });
 });

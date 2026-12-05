@@ -2,6 +2,7 @@
 // how long it has been winding up), reacts after a human-like delay drawn from its own PRNG, and returns a held mask.
 import { A } from "./actions.ts";
 import { enemyType } from "../data/enemies.ts";
+import { impactTick } from "./foe.ts";
 import { makeRng, next, int, type Rng } from "./rng.ts";
 import type { World } from "./types.ts";
 
@@ -14,10 +15,10 @@ const PROFILES: Record<Policy, Profile> = {
   expert: { reaction: [6, 10], parryLead: [1, 12], aggression: 0.45, usePistol: 0.6, jumpThrust: 0.9 },
 };
 
-export interface Bot { policy: Policy; rng: Rng; plan: number[]; seenAttack: number; mashIn: number }
+export interface Bot { policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number }
 
 export function createBot(policy: Policy, seed: number): Bot {
-  return { policy, rng: makeRng(seed ^ 0x5bd1e995), plan: [], seenAttack: -1, mashIn: 0 };
+  return { policy, rng: makeRng(seed ^ 0x5bd1e995), plan: [], seen: [], mashIn: 0 };
 }
 
 const hold = (b: Bot, at: number, mask: number, frames: number) => {
@@ -35,24 +36,33 @@ export function botInput(b: Bot, w: World): number {
   if (!f || f.state === "dead" || p.state === "dead") return out;
   const dx = f.x - p.x, dist = Math.abs(dx), toward = dx > 0 ? A.right : A.left, away = dx > 0 ? A.left : A.right;
 
-  // a new windup: plan the answer once, after the reaction delay
-  if (f.state === "attack" && f.stateT <= 1 && b.seenAttack !== w.tick - f.stateT) {
-    b.seenAttack = w.tick - f.stateT;
-    const d = enemyType(f.type).attacks[f.attack];
+  // every new windup on deck gets its own planned answer, timed to when that attack will actually arrive
+  for (const o of alive) {
+    if (o.state !== "attack" || o.stateT > 1) continue;
+    const key = o.id * 100000 + (w.tick - o.stateT);
+    if (b.seen.includes(key)) continue;
+    b.seen.push(key);
+    if (b.seen.length > 16) b.seen.shift();
+    const d = enemyType(o.type).attacks[o.attack];
+    if (!d) continue;
+    const arrive = Math.max(1, impactTick(w, o, o.attack) - w.tick);
     const react = int(b.rng, pr.reaction[0], pr.reaction[1]);
-    if (d && !d.parryable) {
+    const to = o.x > p.x ? A.right : A.left, from = o.x > p.x ? A.left : A.right;
+    if (!d.parryable) {
       const right = next(b.rng) < pr.jumpThrust; // how often this player reads the answer correctly
       const ans = right ? (d.answer ?? "jump") : "jump";
-      if (ans === "jump") hold(b, Math.max(react, d.startup - 12), A.jump | (Math.abs(f.x - p.x) < 40 ? toward : 0), 16);
-      else if (ans === "back") hold(b, react, away, 30);
-      else if (ans === "move") hold(b, react, away, 22);
-      else if (ans === "brace") hold(b, Math.max(react, d.startup - 10), A.parry, 16);
+      if (ans === "jump") hold(b, Math.max(react, arrive - 12), A.jump | (Math.abs(o.x - p.x) < 40 ? to : 0), 16);
+      // keep clear until the thing has actually arrived, or the next step walks you back into it
+      else if (ans === "back") hold(b, react, from, Math.max(20, arrive + 6 - react));
+      // a lob only hurts where it lands: step in under its arc (towards the thrower) rather than back into a corner
+      else if (ans === "move") hold(b, react, d.thrown ? to : from, d.thrown ? 16 : Math.max(20, arrive + 6 - react));
+      else if (ans === "brace") hold(b, Math.max(react, arrive - 10), A.parry, 16);
       else if (ans === "stay" && p.loaded && next(b.rng) < pr.usePistol) hold(b, react, A.shoot, 1);
-    } else if (d) {
+    } else {
       const lead = int(b.rng, pr.parryLead[0], pr.parryLead[1]);
-      const at = Math.max(react, d.startup - lead);
-      // face the attacker before the parry (a foe that reappeared behind you)
-      if (Math.sign(f.x - p.x) !== p.facing) hold(b, Math.max(0, at - 3), toward, 2);
+      const at = Math.max(react, arrive - lead);
+      // face this attacker just before the parry (a foe behind you, or the second of two)
+      hold(b, Math.max(0, at - 3), to, 2);
       hold(b, at, A.parry, b.policy === "newbie" ? 2 : 3);
     }
   }
@@ -69,7 +79,8 @@ export function botInput(b: Bot, w: World): number {
   if (recovering && dist < 34) return out | (w.tick % 6 === 0 ? A.light : 0);
   if (dist > 34) out |= toward;
   else if (dist < 20) out |= away;
-  else if (f.state === "move" && w.tick % 30 === 0 && next(b.rng) < pr.aggression) hold(b, 0, next(b.rng) < 0.25 ? A.heavy : A.light, 1);
+  // press a foe that is only waiting: light strings, a heavy into a raised guard
+  else if ((f.state === "move" || f.state === "guard") && w.tick % 12 === 0 && next(b.rng) < pr.aggression) hold(b, 0, f.state === "guard" || next(b.rng) < 0.2 ? A.heavy : A.light, 1);
   if (dist > 90 && p.loaded && next(b.rng) < pr.usePistol * 0.02) hold(b, 0, A.shoot, 1);
   return out;
 }

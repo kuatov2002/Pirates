@@ -96,6 +96,12 @@ export const OVERBOARD = {
   playerDamage: 2, // the hero climbs back aboard, but it costs
 } as const;
 
+export const THROWN = {
+  splash: 14, // a kettle scalds within this many px of where it lands (the shadow is this wide)
+  puddle: 120, // frames the spilt water stays scalding on the deck
+  puddleBite: 45, // a hero standing in it is scalded again after this many frames
+} as const;
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

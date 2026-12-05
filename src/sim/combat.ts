@@ -1,6 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope } from "./props.ts";
+import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
 import { enemyType } from "../data/enemies.ts";
@@ -195,10 +196,15 @@ export function stepBullets(w: World): void {
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;
         b.y += (b.vy ?? 0) / steps;
-        if (b.y >= w.level.floorY - 2) {
-          b.y = w.level.floorY - 2;
+        const gy = groundBelow(w.level, b.x, b.y - 4);
+        if ((b.vy ?? 0) > 0 && b.y >= gy - 2) {
+          b.y = gy - 2;
           if (b.kind === "grenade") { b.vy = 0; b.vx = 0; b.life = 999; break; }
-          w.events.push({ t: "splash", x: b.x, y: w.level.floorY });
+          // a lob passes over heads and hurts only where it lands: the zone its shadow marked
+          if (b.kind === "kettle" && p.state !== "dead" && p.invuln === 0 && Math.abs(p.x - b.x) <= THROWN.splash && Math.abs(p.y - gy) < 6)
+            hurtPlayer(w, p, 1, Math.sign(p.x - b.x || 1) * 2, { x: b.x, y: gy - 8 }, false);
+          w.events.push({ t: "splash", x: b.x, y: gy });
+          if (b.kind === "kettle") w.hazards.push({ x: b.x, y: gy, half: THROWN.splash, life: THROWN.puddle, bite: THROWN.puddleBite });
           b.life = 0;
           break;
         }
@@ -254,7 +260,7 @@ export function stepBullets(w: World): void {
         else hurtPlayer(w, p, 1, Math.sign(b.vx) * 2.2, { x: b.x, y: b.y }, false);
         b.life = 0;
         break;
-      } else if (b.kind !== "grenade" && b.kind !== "bolt" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
+      } else if (b.g === undefined && b.kind !== "grenade" && b.kind !== "bolt" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
         const big = b.kind === "roundshot" || b.kind === "chainshot";
         hurtPlayer(w, p, big ? 2 : 1, (dir || 1) * (big ? 4.4 : PISTOL.knockback), { x: b.x, y: b.y }, true);
         w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });

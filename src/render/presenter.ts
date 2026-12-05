@@ -1,7 +1,7 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -164,6 +164,7 @@ export class Presenter {
     if (this.whiteout > 0) this.whiteout--;
     if (this.inkout > 0) this.inkout--;
     if (this.cannonKick > 0) this.cannonKick--;
+    for (const h of w.hazards) if (h.life % 14 === 0) this.vfx.dust(h.x + ((h.life * 7) % (h.half * 2)) - h.half, h.y - 2, 0, 1); // steam off the scald
     // during hitstop the sparks keep moving at half speed: the bodies hold the pose, the clash still breathes
     const frozen = w.player.freeze > 0;
     this.vfx.update(frozen ? 0.5 / 60 : 1 / 60);
@@ -237,6 +238,12 @@ export class Presenter {
     ctx.drawImage(this.backdrop, 0, 0);
     drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
+    // scalding water on the planks: a pale sheet that steams, thinning as it cools
+    for (const h of w.hazards) {
+      const k = h.life / THROWN.puddle, half = Math.round(h.half * (0.6 + 0.4 * k));
+      ctx.globalAlpha = 0.5 + 0.4 * k; ctx.fillStyle = C.sea4; ctx.fillRect(Math.round(h.x) - half, h.y - 1, half * 2 + 1, 2);
+      ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
+    }
     this.drawCargo(ctx, w);
     const gun = w.level.cannon;
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), w.level.floorY, gun.facing);
@@ -267,7 +274,7 @@ export class Presenter {
       if ((b.kind !== "kettle" && b.kind !== "grenade") || b.g === undefined || b.vy === 0) continue;
       let x = b.x, y = b.y, vy = b.vy ?? 0, n = 0;
       while (y < groundBelow(w.level, x, b.y) - 2 && n++ < 200) { vy += b.g; x += b.vx; y += vy; }
-      const k = Math.max(0.25, Math.min(1, 1 - (w.level.floorY - b.y) / 90)), half = Math.round(3 + 5 * k);
+      const k = Math.max(0.25, Math.min(1, 1 - (w.level.floorY - b.y) / 90)), half = Math.round(THROWN.splash * (0.5 + 0.5 * k)); // grows to the scald zone
       const gy = groundBelow(w.level, x, b.y);
       ctx.globalAlpha = 0.45 + 0.45 * k; ctx.fillStyle = C.ink;
       ctx.fillRect(Math.round(x) - half, gy, half * 2 + 1, 3);

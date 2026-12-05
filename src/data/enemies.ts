@@ -46,7 +46,7 @@ export const TOKENS = {
   rangedCalm: 90, // after any ranged attack starts, no other may start for this long (group-wide)
   windupGuard: 20, // no ranged attack starts while a melee windup is this close to landing
   afterFinisher: 12, // foes hold their attacks this long after the hero's finisher ends
-  impactGap: 24, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
+  impactGap: 40, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
   slotGap: 28, // waiting foes hold places this far apart on their own side
 } as const;
 
