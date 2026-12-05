@@ -108,10 +108,13 @@ export function stepFoe(w: World, f: Foe): void {
         const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
+      } else if (d.waves && f.stateT === d.startup) {
+        for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
+        w.events.push({ t: "toll", x: f.x, y: f.y });
       } else if (d.cutsRope && f.stateT === d.startup) {
         const sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
         if (sling) cutRope(w, sling);
-      } else if (!d.ranged && !d.thrown && !d.cutsRope) foeStrikesPlayer(w, f, d, p);
+      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;
     }

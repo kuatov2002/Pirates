@@ -240,3 +240,18 @@ describe("novice", () => {
     expect(log.filter((e) => e.t === "hit" && e.target === "player").length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("bell monk", () => {
+  it("the toll sends a ground wave that stuns a hero on the deck and passes under a jumping one", () => {
+    const stand = setup("monk-bell", 60), log: SimEvent[] = [];
+    force(stand, "toll");
+    for (let i = 0; i < 80; i++) { step(stand, 0); log.push(...stand.events); }
+    expect(log.some((e) => e.t === "toll")).toBe(true);
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const jump = setup("monk-bell", 60), log2: SimEvent[] = [];
+    force(jump, "toll");
+    // the wave reaches the hero about (60-8)/3.2 = 16 frames after the toll at frame 34
+    for (let i = 1; i <= 80; i++) { step(jump, i >= 42 && i <= 54 ? A.jump : 0); log2.push(...jump.events); }
+    expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+  });
+});

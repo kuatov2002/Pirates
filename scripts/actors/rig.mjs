@@ -246,6 +246,10 @@ function drawBody(S) {
     ellipsoid(at("head", [-0.3, 2.4, 0]), F_("head").R, [3.2, 2.2, 3.0], PART.head, mat("hat"));
     ellipsoid(at("head", [-0.5, 5.6, 0]), F_("head").R, [2.3, 3.6, 2.3], PART.head, mat("hat"));
     ellipsoid(at("head", [1.3, 4.4, 0]), F_("head").R, [0.8, 3.2, 2.1], PART.head, mat("gold"));
+  } else if (P.hat === "hood") {
+    // a monk's cowl: a deep hood over the head and down the back of the neck
+    ellipsoid(at("head", [-0.8, 0.6, 0]), F_("head").R, [3.8, 3.9, 3.5], PART.head, mat("hat"));
+    ellipsoid(at("head", [-2.6, -2.2, 0]), F_("head").R, [2.4, 2.6, 3.2], PART.head, mat("hat"));
   } else if (P.hat === "cap") {
     // a knitted sailor's cap: a soft dome pulled low, a rolled brim
     ellipsoid(at("head", [-0.4, 1.6, 0]), F_("head").R, [3.3, 2.4, 3.1], PART.head, mat("hat"));
@@ -328,6 +332,13 @@ export const WEAPONS = {
   cleaver: { draw(T) {
     haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
     for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
+  } },
+  // a bronze hand bell on a short chain
+  bell: { draw(T) {
+    haft(T, -2, 4, STEEL.wood, STEEL.woodD, 0.6);
+    for (let i = 5; i <= 9; i += 1.4) T(i, 0, STEEL.d);
+    for (let i = 9; i <= 17; i += 0.4) { const r = 1.5 + (i - 9) * 0.55; for (let k = -r; k <= r; k += 0.4) T(i, k, i > 16 ? STEEL.goldD : k < -r * 0.3 ? STEEL.gold : STEEL.goldD); }
+    T(18, 0, STEEL.dark);
   } },
   // a flail: a short haft, a chain, an iron ball with studs
   flail: { draw(T) {

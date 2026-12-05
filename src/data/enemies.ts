@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -87,6 +87,12 @@ export const OFFICER_AI: EnemyAI = {
   guardReactDist: 46, guardChance: 0.55, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "lunge",
 };
 
+export const MONK_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [50, 100], afterHurtCooldown: 30, idealDist: [32, 60], attackDist: 110, farDist: 40, walkSpeed: 0.8,
+  weights: { swing: { near: 0.7, far: 0 }, toll: { near: 0.3, far: 1 } },
+  guardReactDist: 34, guardChance: 0.3, guardFrames: 26, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
   musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
@@ -95,6 +101,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   grenadier: { id: "grenadier", name_ru: "Гренадёр", sea: "strait", hp: 50, w: 14, h: 44, attacks: GRENADIER_ATTACKS, ai: GRENADIER_AI },
   "novice-flail": { id: "novice-flail", name_ru: "Послушник с кистенём", sea: "skerries", hp: 55, w: 14, h: 39, attacks: NOVICE_ATTACKS, ai: NOVICE_AI },
   "marine-officer": { id: "marine-officer", name_ru: "Морской офицер", sea: "strait", hp: 70, w: 14, h: 41, attacks: OFFICER_ATTACKS, ai: OFFICER_AI },
+  "monk-bell": { id: "monk-bell", name_ru: "Монах-звонарь", sea: "skerries", hp: 60, w: 15, h: 40, attacks: MONK_ATTACKS, ai: MONK_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

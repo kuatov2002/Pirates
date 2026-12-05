@@ -200,6 +200,16 @@ export function stepBullets(w: World): void {
         }
       }
       const dir = Math.sign(b.vx);
+      if (b.kind === "wave") {
+        // a ringing wave along the planks: only feet on the deck feel it
+        if (p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(b.x - p.x) <= p.w / 2 + 2 && Math.abs(p.y - ARENA.floorY) < 4) {
+          hurtPlayer(w, p, 1, dir * 1.5, { x: p.x, y: p.y - 8 }, false);
+          if (p.state === "hurt") p.stateLen += 18; // the toll rings in the head: a longer stun
+          b.life = 0;
+          break;
+        }
+        continue;
+      }
       const barrel = w.barrels.find((r) => r.alive && Math.abs(b.x - r.x) <= BARREL.w / 2 && b.y >= r.y - BARREL.h && b.y <= r.y);
       if (barrel) {
         ignite(barrel, 1);

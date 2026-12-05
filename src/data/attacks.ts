@@ -23,6 +23,7 @@ export interface AttackDef {
   cutsRope?: boolean; // instead of a hitbox, parts the sling of the cargo hanging over the hero
   rehit?: number; // a long active window that can hit again every this many frames (a whirl)
   feint?: { at: number; into: string }; // at this windup frame the attack turns into another one (a feint)
+  waves?: { speed: number; life: number }; // sends a ground wave both ways along the deck (jump it)
 }
 
 const a = (d: AttackDef) => d;
@@ -88,6 +89,13 @@ export const OFFICER_ATTACKS = {
   lunge: a({ trail: "thrust", id: "lunge", startup: 18, active: 3, recovery: 16, reach: [6, 40], height: [-34, -16], damage: 1, posture: 0, blockPosture: 18, knockback: 2.2, hitstop: 5, trauma: 0.36, parryable: true, step: 2.2, heavy: false }),
   cut: a({ trail: "light", id: "cut", startup: 20, active: 3, recovery: 18, reach: [4, 32], height: [-42, -8], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
   feint: a({ feint: { at: 12, into: "cut" }, id: "feint", startup: 18, active: 3, recovery: 16, reach: [6, 40], height: [-34, -16], damage: 1, posture: 0, blockPosture: 18, knockback: 2.2, hitstop: 5, trauma: 0.36, parryable: true, step: 0, heavy: false }),
+} as const;
+
+// Bell monk: swings a hand bell on a chain (parry), and tolls it against the deck so a ringing wave runs both ways
+// along the planks (no parry: jump it). The wave stuns.
+export const MONK_ATTACKS = {
+  swing: a({ trail: "heavy", id: "swing", startup: 22, active: 4, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 26, knockback: 2.8, hitstop: 6, trauma: 0.42, parryable: true, step: 0.6, heavy: false }),
+  toll: a({ waves: { speed: 3.2, life: 46 }, tell: [10, -10], id: "toll", startup: 34, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;
