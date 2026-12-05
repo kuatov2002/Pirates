@@ -1,0 +1,87 @@
+// The run as the player lives it: the chart (choose the next leg, sail), then the node: a boarding (choose a way
+// aboard, fight the crew, take the ship's stores), a storm, the port, or the sea's flagship; then back to the chart.
+// Pure control over the run and the world; drawing is in src/render/chart.ts.
+import { A } from "../sim/actions.ts";
+import { createWorld, beginBoarding, type World } from "../sim/world.ts";
+import { generateShip } from "../sim/shipgen.ts";
+import { SHIP_TYPES } from "../data/modules.ts";
+import { RUN } from "../data/seas.ts";
+import { CHAIN } from "../data/chain.ts";
+import { createRun, choices, sail, leaveNode, type Run, type SeaNode } from "../sim/run.ts";
+import { int } from "../sim/rng.ts";
+
+export interface RunFlow {
+  run: Run;
+  build: World["build"]; mods: World["mods"]; // the hero's build travels with him between ships
+  cursor: number; // which of the chart's choices is picked
+  sailing: { to: SeaNode; t: number } | null; // the leg being sailed on the chart
+  world: World | null; // the ship being fought on
+  pause: number; // frames left on a beat (a won ship, a port's rest, the death of the run)
+  lastHeld: number;
+}
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart";
+
+export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
+export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
+
+export function startRun(seed: number): RunFlow {
+  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0 };
+}
+
+/** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */
+function boardingWorld(fl: RunFlow, node: SeaNode): World {
+  const type = node.kind === "flagship" ? (fl.run.sea === 2 ? "warship" : fl.run.sea === 1 ? "cog" : "merchant") : node.ship ?? "merchant";
+  const { level } = generateShip(node.seed % 100000, type);
+  const pool = SHIP_TYPES[type].foes, n = level.spawns?.length ?? 2;
+  const crew = Array.from({ length: n }, (_, i) => pool[i % pool.length]!).join(",") + (node.kind === "flagship" ? "*" : "");
+  const w = createWorld(node.seed, crew, level);
+  w.endless = false;
+  w.build = fl.build; w.mods = fl.mods;
+  w.player.hp = fl.run.hp;
+  beginBoarding(w);
+  return w;
+}
+
+/** One frame of the run outside a fight: the chart, a sail, the beat after a node. Returns a sound to play, if any. */
+export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
+  const pressed = held & ~fl.lastHeld;
+  fl.lastHeld = held;
+  const run = fl.run;
+  if (run.state === "dead" || run.state === "won") {
+    if (fl.pause > 0) { fl.pause--; return null; }
+    if (pressed & (A.light | A.jump)) { Object.assign(fl, startRun(run.seed + 1)); return "restart"; }
+    return null;
+  }
+  if (fl.world) {
+    const w = fl.world;
+    if (w.phase === "dead") { run.hp = 0; run.state = "dead"; fl.world = null; fl.pause = 60; return null; }
+    if (w.phase === "won") {
+      if (w.phaseT < AFTER_WIN) return null;
+      // the stores of the taken ship come aboard; the hero sails on with the wounds he took
+      run.hp = w.player.hp;
+      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]);
+      fl.world = null;
+      leaveNode(run, { provisions: loot });
+      fl.cursor = 0;
+      return "loot";
+    }
+    return null; // the fight runs in the world's own step
+  }
+  if (fl.sailing) {
+    if (++fl.sailing.t < SAIL_FRAMES) return null;
+    const node = sail(run, fl.sailing.to.id);
+    fl.sailing = null;
+    if ((run.state as Run["state"]) === "dead") { fl.pause = 60; return null; }
+    if (node.kind === "port") {
+      // a night in port: the hold restocked and the hero's wounds dressed (the shops are the port feature)
+      run.provisions += 3; run.hp = 4; leaveNode(run); fl.cursor = 0; return "loot";
+    }
+    fl.world = boardingWorld(fl, node); // a boarding, the storm's ship or the flagship: aboard her
+    return null;
+  }
+  const opts = choices(run);
+  const dir = (pressed & (A.down | A.right) ? 1 : 0) - (pressed & (A.up | A.left) ? 1 : 0);
+  if (dir) { fl.cursor = (fl.cursor + dir + opts.length) % opts.length; return "uiMove"; }
+  if (pressed & (A.light | A.jump)) { fl.sailing = { to: opts[fl.cursor]!, t: 0 }; return "sail"; }
+  return null;
+}

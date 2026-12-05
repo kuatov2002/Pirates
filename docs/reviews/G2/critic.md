@@ -76,3 +76,12 @@ Major M8 (open): the head of the shrouds is still a free kill: an adaptive mashe
 Major M9 (partly open): the monk never touches a still hero at x 206/274 on the yard (toll waves only hurt on the main deck); the fog-shade's vanish puts him off the yard. Fix: toll weight 0 when the hero is not on the main deck, monk closes to swing; keep the teleport on the hero's plank; test x = 206, 240, 274.
 Major M10 (new): the inner lip of a raised deck is a refuge (hero at x 89-100 or 380-391 never touched by any blade in 15 s): waiting under the hero stops within 8 px, the hop needs x <= 96. The gunner never hits a hero at x 400 beside the cannon. Fix: walk to the platform edge minus 6 before hopping; test every x on each raised deck.
 Minor: yard-drop capture dummies now walk clear (move them to 240/250); report the mean of the two newbie models.
+
+# G2 feel review, pass 9
+
+Verdict: FAIL. Responsiveness 4, Readability 3, Weight 4, Parry 4, Cause-and-effect 3, Want-another-run 4. No blocker.
+Closed: M8 (adaptive masher on 13 types x 6 seeds x light/heavy/mixed: 0 unhit kills of 78 each); M9 (every type reaches x 206/240/274 on the yard, 18/18); hops vs separation (no foe lands inside the hero); newbie numbers reproduced (19.5 / 27.1 / 23.3).
+Major M11 (regression, D047): toll waves hit on the yard but are drawn on the main deck (presenter draws at floorY); a wave also runs 147 px each way, past the ends of an 84 px yard. Fix: draw at b.y, end a wave where groundBelow is not its own surface; test that a wave never exists over air.
+Major M12 (vault strike): any blow, 8 f windup, no anticipation pose: 25/236 unparryable (flail whirl, guard spike, duelist thrust), 60 at 2 damage; a hero parrying before the top-out is hit by every unparryable one; breaks the 30 f heavy rule. Fix: only parryable blows, 1 damage, light feedback; a 2-3 f hand-on-the-yard pose; test the 30 x 8 sweep.
+Major M10 (open): the lip is still a refuge: a still hero at x 96-100 / 380-384 is never touched (the hop goes outward with vx +0.8, peaks past the deck end, lands back on the main deck every ~38 f); the repo test never samples those x; the gunner never touches a hero at x 384-400 from the breech. Fix: hop toward the deck centre, test every integer x; the gunner leaves the gun when the hero stands behind the muzzle.
+Minor: a heavy at the shroud head is a riskless stall (posture should not regenerate during the 4 s regrip, so a second tear staggers); vault impacts are booked at the base startup (set the flag before booking).

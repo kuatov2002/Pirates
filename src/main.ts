@@ -6,6 +6,8 @@ import { fitCanvas } from "./render/screen.ts";
 import { A } from "./sim/actions.ts";
 import { openMenu, stepMenu, type ChainMenu } from "./ui/chainmenu.ts";
 import { drawChainMenu } from "./render/chainui.ts";
+import { startRun, stepFlow, type RunFlow } from "./ui/runflow.ts";
+import { drawChart } from "./render/chart.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -26,9 +28,21 @@ export interface Game {
   presenter: Presenter;
   menu: ChainMenu | null; // the chain at rest: the sim does not step while it is open
   lastHeld: number;
+  flow: RunFlow | null; // a voyage: the chart and the ships of a run (the practice duel when null)
 }
 
-const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0 };
+const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: new URLSearchParams(location.search).has("run") ? startRun(Number(new URLSearchParams(location.search).get("run")) || 1) : null };
+
+/** One step of a voyage: the chart and its legs, or the ship being fought on. */
+export function runStep(g: Game, held: number): void {
+  const fl = g.flow!;
+  const s = stepFlow(fl, held);
+  if (s) g.presenter.flowSound(s);
+  if (fl.world) {
+    if (g.world !== fl.world) { g.world = fl.world; g.prev.clear(); }
+    simStep(g, held);
+  }
+}
 
 /** Outside the sim: pause toggles the chain at rest; while it is open its keys work the chain instead of the hero. */
 export function menuStep(g: Game, held: number): boolean {
@@ -49,6 +63,7 @@ export function simStep(g: Game, held: number): void {
 }
 
 export function render(g: Game, alpha: number): void {
+  if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
   if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies });
 }
@@ -63,7 +78,7 @@ function frame(): void {
   if (!game.paused) {
     while (acc >= STEP_MS) {
       const held = game.override ?? (keyboard.held() | pad.held());
-      if (!menuStep(game, held)) simStep(game, held & ~A.pause);
+      if (!menuStep(game, held)) { if (game.flow) runStep(game, held & ~A.pause); else simStep(game, held & ~A.pause); }
       acc -= STEP_MS;
     }
   } else acc = 0;

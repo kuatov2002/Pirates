@@ -1,0 +1,114 @@
+// The sea chart between boardings. No text: each node is a small hand-drawn ship (by type), a storm cloud, a harbour
+// light or the flagship; legs are dotted lines with a barrel pip per provision they cost (two against the wind);
+// the wind is pale streaks drifting across the whole chart; the hero's boat sits where he is and sails the leg he
+// chose. The stores are a row of barrels, his health the hearts, both top left.
+import type { RunFlow } from "../ui/runflow.ts";
+import { SAIL_FRAMES } from "../ui/runflow.ts";
+import { choices, legCost, type SeaNode } from "../sim/run.ts";
+import { C } from "./scene.ts";
+import { W, H } from "./screen.ts";
+
+// 13x9 icons: # ink outline, w hull wood, s sail, r red, o gold, g pale ghost-green, k storm grey, l lamp
+const ICONS: Record<string, readonly string[]> = {
+  merchant: [".....#.......", "....#s#......", "...#sss#.....", "...#sss#.....", "....#w#......", "#wwwwwwwwwww#", ".#wwwwwwwww#.", "..#########..", "............."],
+  cog: ["......#......", ".....#s#.....", "....#sss#....", "##..#sss#..##", "#w#..#w#..#w#", "#wwwwwwwwwww#", ".#wwwwwwwww#.", "..#########..", "............."],
+  warship: ["...#.....#...", "..#s#...#s#..", "..#ss#..#ss#.", "...#w#..#w#..", "#wwwwwwwwwww#", "#w#w#w#w#w#w#", ".#wwwwwwwww#.", "..#########..", "............."],
+  fireship: ["..r..o..r....", ".roro.r.or...", "..#sor#.r....", "...#s#.......", "....#w#......", "#wwwwwwwwwww#", ".#wwwwwwwww#.", "..#########..", "............."],
+  ghost: [".....#.......", "....#g.#.....", "...#g.g#.....", "...#.gg#.....", "....#w#......", "#w.wwww.www.#", ".#ww.wwwww#..", "..##.###.##..", "............."],
+  storm: ["...#####.....", "..#kkkkk##...", ".#kkkkkkkk#..", "#kkkkkkkkkk#.", ".##########..", "....#o#......", "...#o#.......", "....#o#......", ".....#......."],
+  port: [".....###.....", ".....#l#.....", "....#####....", ".....#w#.....", ".....#w#.....", "....#www#....", "#####www#####", "#sssssssssss#", "#############"],
+  flagship: ["..o#..o#..o#.", ".#s#.#s#.#s#.", "#sss#sss#sss#", "#sss#sss#sss#", ".#w#.#w#.#w#.", "#wwwwwwwwwww#", "#o#w#o#w#o#w#", ".#wwwwwwwww#.", "..#########.."],
+};
+const PAL: Record<string, string> = { "#": C.ink, w: C.wood2, s: C.steel3, r: C.red2, o: C.gold2, g: C.sea5, k: C.steel1, l: C.gold3 };
+
+const X0 = 60, X1 = W - 40, Y0 = 70, LANE = 42;
+export function nodeXY(fl: RunFlow, n: SeaNode): { x: number; y: number } {
+  const cols = fl.run.seas[fl.run.sea]!.cols;
+  return { x: Math.round(X0 + (n.col * (X1 - X0)) / Math.max(1, cols - 1)), y: Y0 + n.row * LANE };
+}
+
+function icon(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, dim: boolean) {
+  // a pale shoal under each mark, so it stands off the dark water
+  ctx.globalAlpha = dim ? 0.35 : 0.8; ctx.fillStyle = C.sea4;
+  ctx.fillRect(x - 8, y - 5, 17, 11); ctx.fillRect(x - 9, y - 4, 19, 9);
+  ctx.fillStyle = C.sea5; ctx.fillRect(x - 8, y - 5, 17, 1);
+  ctx.globalAlpha = dim ? 0.5 : 1;
+  ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 6 + i, y - 4 + j, 1, 1); } } });
+  ctx.globalAlpha = 1;
+}
+
+function dotted(ctx: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, c: string, step: number) {
+  const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / step));
+  ctx.fillStyle = c;
+  for (let k = 1; k < n; k++) ctx.fillRect(Math.round(a.x + ((b.x - a.x) * k) / n), Math.round(a.y + ((b.y - a.y) * k) / n), 1, 1);
+}
+
+function barrel(ctx: CanvasRenderingContext2D, x: number, y: number, full: boolean) {
+  ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, 6, 8);
+  ctx.fillStyle = full ? C.wood2 : C.wood0; ctx.fillRect(x, y, 4, 6);
+  ctx.fillStyle = full ? C.wood4 : C.wood1; ctx.fillRect(x, y + 1, 4, 1); ctx.fillRect(x, y + 4, 4, 1);
+}
+
+export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: number): void {
+  const run = fl.run, sea = run.seas[run.sea]!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // the chart: deep water, a faint grid, a lighter band for each sea's character
+  ctx.fillStyle = run.sea === 1 ? C.sea1 : C.sea2; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C.sea3;
+  for (let x = 20; x < W; x += 40) for (let y = 30; y < H; y += 3) ctx.fillRect(x, y, 1, 1);
+  for (let y = 30; y < H; y += 40) for (let x = 0; x < W; x += 3) ctx.fillRect(x, y, 1, 1);
+  // the wind: pale streaks drifting across the chart from where it blows
+  const a = (run.wind * Math.PI) / 4, vx = -Math.cos(a), vy = Math.sin(a);
+  for (let k = 0; k < 26; k++) {
+    const t = ((tick * 0.6 + k * 37) % 520) - 20, bx = ((k * 97) % W), by = 34 + ((k * 61) % (H - 50));
+    const x = Math.round(bx + vx * t) % W, y = Math.round(by + vy * t * 0.6);
+    if (y < 30 || y > H - 4) continue;
+    ctx.globalAlpha = 0.5; ctx.fillStyle = C.sea5;
+    for (let i = 0; i < 6; i++) ctx.fillRect((x + Math.round(vx * i) + W) % W, y + Math.round(vy * i * 0.6), 1, 1);
+    ctx.globalAlpha = 1;
+  }
+  // legs: visited path solid, the legs open now dotted and bright with their cost in barrel pips, the rest faint
+  const opts = run.state === "chart" && !fl.sailing ? choices(run) : [];
+  const from = run.at >= 0 ? sea.nodes[run.at]! : null;
+  for (const n of sea.nodes) for (const j of n.next) dotted(ctx, nodeXY(fl, n), nodeXY(fl, sea.nodes[j]!), C.sea4, 4);
+  for (const id of run.visited) { const n = sea.nodes[id]!; const prev = sea.nodes.find((m) => m.next.includes(id) && run.visited.includes(m.id)); if (prev) dotted(ctx, nodeXY(fl, prev), nodeXY(fl, n), C.wood4, 1); }
+  const start = from ? nodeXY(fl, from) : { x: 22, y: Y0 + LANE * 1.5 };
+  opts.forEach((n, i) => {
+    const b = nodeXY(fl, n), on = i === fl.cursor;
+    dotted(ctx, start, b, on ? C.gold2 : C.wood4, 2);
+    const cost = legCost(run, n), mx = (start.x + b.x) / 2, my = (start.y + b.y) / 2;
+    for (let k = 0; k < cost; k++) barrel(ctx, Math.round(mx - cost * 3.5 + k * 7), Math.round(my - 3), run.provisions > k);
+  });
+  // the nodes
+  for (const n of sea.nodes) {
+    const p = nodeXY(fl, n), open = opts.includes(n), done = run.visited.includes(n.id);
+    icon(ctx, n.kind === "boarding" ? n.ship! : n.kind, p.x, p.y, !open && !done && run.at !== n.id);
+    if (open && opts[fl.cursor] === n) {
+      const pulse = (tick >> 3) % 2;
+      ctx.fillStyle = C.gold2;
+      for (const [cx, cy, dx, dy] of [[p.x - 9 - pulse, p.y - 7 - pulse, 1, 1], [p.x + 9 + pulse, p.y - 7 - pulse, -1, 1], [p.x - 9 - pulse, p.y + 7 + pulse, 1, -1], [p.x + 9 + pulse, p.y + 7 + pulse, -1, -1]] as const) { ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + dx, cy, 1, 1); ctx.fillRect(cx, cy + dy, 1, 1); }
+    }
+  }
+  // the hero's boat: at his node, or under way along the chosen leg
+  let bp = start;
+  if (fl.sailing) { const b = nodeXY(fl, fl.sailing.to), t = fl.sailing.t / SAIL_FRAMES; bp = { x: start.x + (b.x - start.x) * t, y: start.y + (b.y - start.y) * t + Math.sin(tick / 5) }; }
+  const bx = Math.round(bp.x), by = Math.round(bp.y) + 10;
+  ctx.fillStyle = C.ink; ctx.fillRect(bx - 5, by, 11, 3); ctx.fillRect(bx, by - 7, 1, 7);
+  ctx.fillStyle = C.wood3; ctx.fillRect(bx - 4, by, 9, 2);
+  ctx.fillStyle = C.red2; ctx.fillRect(bx + 1, by - 7, 4, 3);
+  // the stores and the hero's health
+  for (let i = 0; i < Math.max(run.provisions, 0) && i < 20; i++) barrel(ctx, 8 + i * 7, 22, true);
+  for (let i = 0; i < 4; i++) {
+    const x = 10 + i * 10, y = 10, full = i < run.hp;
+    ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
+    ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
+  }
+  // which sea: one, two or three anchors top right
+  for (let s = 0; s <= run.sea; s++) { const x = W - 16 - s * 12, y = 8; ctx.fillStyle = C.gold1; ctx.fillRect(x, y, 1, 8); ctx.fillRect(x - 3, y + 6, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1); ctx.fillRect(x - 3, y + 5, 1, 1); ctx.fillRect(x + 3, y + 5, 1, 1); }
+  if (run.state === "dead" || run.state === "won") {
+    ctx.globalAlpha = 0.6; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    // the end of a voyage: the boat sunk or the three anchors in gold; a press sets out again
+    if (run.state === "won") icon(ctx, "flagship", W / 2, H / 2, false);
+    else { ctx.fillStyle = C.sea4; for (let i = 0; i < 9; i++) ctx.fillRect(W / 2 - 8 + i * 2, H / 2 + (i % 2), 1, 1); }
+  }
+}

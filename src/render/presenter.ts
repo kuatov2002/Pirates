@@ -85,6 +85,12 @@ export class Presenter {
     this.sprites = Object.fromEntries(Object.entries(SPRITE_DOCS).map(([path, doc]) => [spriteName(path), loadSprite(doc)]));
   }
 
+  private frameTicks = 0;
+  /** A clock for screens drawn outside the world (the chart). */
+  ticks(): number { return ++this.frameTicks; }
+  /** The voyage's sounds, centred. */
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart"): void { this.snd(name, W / 2); }
+
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }
 
@@ -262,7 +268,8 @@ export class Presenter {
       case "attack": {
         // a vault strike runs its windup fast: the windup pose is played through in the vault's own frames
         const base = f.brain.vault ? foeAttackOf(f, f.attack)?.startup : undefined;
-        if (base && base > VAULT.startup) return [f.attack, f.stateT < VAULT.startup ? Math.floor((f.stateT * base) / VAULT.startup) : f.stateT + base - VAULT.startup];
+        if (base && f.stateT < VAULT.grip) return ["hop", 0]; // a hand still on the yard, the crouch of coming over
+        if (base && base > VAULT.startup) return [f.attack, f.stateT < VAULT.startup ? Math.floor(((f.stateT - VAULT.grip) * base) / (VAULT.startup - VAULT.grip)) : f.stateT + base - VAULT.startup];
         return [f.attack, f.stateT];
       }
       // a swing caught on the hero's guard: locked blades through the freeze, then the rebound
@@ -372,12 +379,12 @@ export class Presenter {
         ctx.fillStyle = C.green2; ctx.fillRect(x - 2, y - 1, 4, 3);
         ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y, 2, 1);
       } else if (b.kind === "wave") {
-        // a ringing wave: a bright crescent running along the planks with a dark wake
-        const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, k = b.life;
-        ctx.fillStyle = C.sea1; ctx.fillRect(Math.min(x, x - dir * 12), w.level.floorY - 3, 12, 3);
-        ctx.fillStyle = C.sea4; ctx.fillRect(x - dir * 4 - 1, w.level.floorY - 8, 3, 8); ctx.fillRect(x - dir * 8 - 1, w.level.floorY - 5, 3, 5);
-        ctx.fillStyle = C.sea5; ctx.fillRect(x - 1, w.level.floorY - 12, 3, 12);
-        ctx.fillStyle = k % 4 < 2 ? C.gold3 : C.steel3; ctx.fillRect(x, w.level.floorY - 13, 1, 3);
+        // a ringing wave: a bright crescent running along the planks it was struck on, with a dark wake
+        const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, k = b.life, gy = Math.round(b.y) + 4;
+        ctx.fillStyle = C.sea1; ctx.fillRect(Math.min(x, x - dir * 12), gy - 3, 12, 3);
+        ctx.fillStyle = C.sea4; ctx.fillRect(x - dir * 4 - 1, gy - 8, 3, 8); ctx.fillRect(x - dir * 8 - 1, gy - 5, 3, 5);
+        ctx.fillStyle = C.sea5; ctx.fillRect(x - 1, gy - 12, 3, 12);
+        ctx.fillStyle = k % 4 < 2 ? C.gold3 : C.steel3; ctx.fillRect(x, gy - 13, 1, 3);
       } else if (b.kind === "kettle" || b.kind === "grenade") drawSprite(ctx, this.sprites[b.kind]!, b.kind === "grenade" && b.fuse !== undefined && (b.fuse >> 2) % 2 ? 1 : 0, b.x, b.y + 3, b.vx < 0 ? -1 : 1);
       else if (b.owner !== p.id) { ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y), 3, 1); }
     }

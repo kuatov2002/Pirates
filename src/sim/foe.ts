@@ -1,6 +1,6 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN, FLOOD, MUSKET } from "../data/combat.ts";
+import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer, readSignature } from "./combat.ts";
@@ -33,7 +33,7 @@ export function impactTick(w: World, f: Foe, id: string): number {
   const T = enemyType(f.type), d = T.attacks[id]!, p = w.player, dist = Math.abs(p.x - f.x);
   if (d.feint) return w.tick + d.feint.at + T.attacks[d.feint.into]!.startup;
   if (d.teleport) return w.tick + d.startup + T.attacks[d.teleport.into]!.startup;
-  let t = w.tick + d.startup;
+  let t = w.tick + (f.brain.vault ? VAULT.startup : d.startup); // a vault strike lands at its own, quicker beat
   if (d.ranged) t += dist / d.ranged.speed;
   if (d.bolt) t += dist / d.bolt.speed;
   if (d.cannon) t += Math.abs(p.x - (w.gun?.x ?? f.x)) / d.cannon.speed;
@@ -74,14 +74,14 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
   return !w.impacts.some((i) => i.foe !== f.id && ats.some((t) => Math.abs(i.tick - t) < TOKENS.impactGap));
 }
 
-export function startFoeAttack(w: World, f: Foe, id: string, chained = false): void {
+export function startFoeAttack(w: World, f: Foe, id: string, chained = false, vault = false): void {
+  f.brain.vault = vault; // set before the impact is booked: a vault strike lands at its own beat
   const AI = enemyType(f.type).ai, d = enemyType(f.type).attacks[id]!;
   f.attack = id;
   setState(f, "attack", attackLength(d));
   if (d.ranged) aim(w, f);
   if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
   f.brain.sigHp = w.player.hp;
-  f.brain.vault = false; // a vault strike is marked by whoever starts it, after this
   // a foe with a blade who has just thrown in from range comes in for the next blade turn (the bell-ringer swings too)
   f.brain.pressIn = isRangedAttack(d) && Object.values(enemyType(f.type).attacks).some((q) => !isRangedAttack(q)) && w.foes.length > 1;
   // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
@@ -130,7 +130,7 @@ export function stepFoe(w: World, f: Foe): void {
   if (b.cooldown > 0) b.cooldown--;
   if (f.state !== "stagger" && f.state !== "dead") {
     const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / T.hp));
-    regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax);
+    if (w.tick >= b.noClimbUntil) regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax); // shaken off the ratlines, he does not get his breath back
   }
   const ends = f.stateLen > 0 && f.stateT >= f.stateLen;
   if (f.state === "move" || f.state === "attack") b.taken = 0;
@@ -167,10 +167,10 @@ export function stepFoe(w: World, f: Foe): void {
       // on a hero behind it. A hero beyond its reach is no target: the crew leave the gun and fight with the rammer
       // he keeps to the gun while the hero is in its reach, or was a moment ago, or is coming on; at the muzzle it cannot bear
       const g0 = AI.gunCrew ? w.gun : null, gd = g0 ? Math.abs(p.x - g0.x) : 0;
-      const inReach = !!g0 && gd <= GUN.shotReach - 10 && gd >= 28 && Math.abs(p.y - g0.y) <= 50;
+      const inReach = !!g0 && gd <= GUN.shotReach - 10 && gd >= GUN.muzzleClear && Math.abs(p.y - g0.y) <= 50;
       b.offGun = inReach ? 0 : b.offGun + 1;
       const coming = !!g0 && p.vx * Math.sign(g0.x - p.x) > 0.3;
-      const manned = g0 && gd >= 28 && (inReach ? Math.abs(f.x - g0.x) <= Math.abs(f.x - p.x) || Math.abs(f.x - (g0.x - g0.facing * 16)) < 8 : b.offGun < GUN.leaveAfter || coming) ? g0 : null;
+      const manned = g0 && gd >= GUN.muzzleClear && (inReach ? Math.abs(f.x - g0.x) <= Math.abs(f.x - p.x) || Math.abs(f.x - (g0.x - g0.facing * 16)) < 8 : b.offGun < GUN.leaveAfter || coming) ? g0 : null;
       const gun = manned && manned.turn === 0 ? manned : null, gunX = manned ? manned.x - manned.facing * 16 : f.x, atGun = !!manned && Math.abs(f.x - gunX) < 6;
       if (manned) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
@@ -206,7 +206,8 @@ export function stepFoe(w: World, f: Foe): void {
       const steep = !!muz && Math.abs(p.y - 26 - (f.y + muz[1])) > (gunD!.bolt ? HEX_MAX_SLOPE : MUSKET.maxSlope) * Math.max(24, dist - muz[0]);
       if ((shooter || lobber) && !manned && !sameLevel && p.y < f.y - 16 && (steep || dist < AI.farDist + 20)) want = -Math.sign(dx) || 1;
       if (!waiting && !shooter && f.onGround && p.onGround && rise > 16 && rise <= HOP.maxRise && dist < HOP.reach && under) {
-        setState(f, "hop", HOP.frames); f.vy = -Math.sqrt(2 * FEEL.gravityDown * (rise + 6)); f.vx = Math.sign(dx) * 0.8; f.onGround = false;
+        // the hop aims inboard, toward the middle of the deck, so it lands on the planks and not past their end
+        setState(f, "hop", HOP.frames); f.vy = -Math.sqrt(2 * FEEL.gravityDown * (rise + 6)); f.vx = (Math.sign((under.x0 + under.x1) / 2 - f.x) || Math.sign(dx)) * 0.8; f.onGround = false;
         w.events.push({ t: "dodge", x: f.x, y: f.y });
         break;
       }
@@ -356,7 +357,10 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "move"); f.onGround = !!top;
         // over the top with the blade already moving: a hero waiting at the head meets a vault strike, not a free kill
         const near = Math.abs(p.x - f.x) < 44 && Math.abs(p.y - f.y) < 4;
-        if (top && near) { f.facing = p.x >= f.x ? 1 : -1; const id = choose(w, f, 0); if (!isRangedAttack(T.attacks[id]!)) { startFoeAttack(w, f, id); b.vault = true; } }
+        // the vault strike: only a blow that can be parried, a plain one if he has it, swung with a hand still on the yard
+        const blows = Object.keys(T.attacks).filter((k) => { const q = T.attacks[k]!; return q.parryable && !isRangedAttack(q) && !q.feint && !q.teleport; });
+        const id = blows.find((k) => !T.attacks[k]!.heavy) ?? blows[0];
+        if (top && near && id) { f.facing = p.x >= f.x ? 1 : -1; startFoeAttack(w, f, id, false, true); }
       }
       return; // held on the ratlines: no gravity
     }

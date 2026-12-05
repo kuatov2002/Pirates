@@ -45,6 +45,10 @@ export const SFX = {
   // feet taken: a thud and a scrape
   trip: [1.0, 0.1, 80, 0, 0.05, 0.25, 4, 2, -2, 0, 0, 0, 0, 7, 0, 0.1, 0, 0.5, 0.06],
   // taking a slot of the chain up and setting it down: a short wooden knock up, and down
+  // setting sail on a leg of the chart: canvas filling with a soft whump and the creak of the yard
+  sail: [0.6, 0.1, 130, 0.05, 0.12, 0.3, 4, 1.2, 2, 0, 0, 0, 0, 3, 0, 0, 0.04, 0.5, 0.08],
+  // the taken ship's stores coming aboard: barrels thumped down, a coin's ring
+  loot: [0.7, 0, 520, 0, 0.04, 0.25, 0, 1.6, 0, 0, 260, 0.06, 0, 0, 0, 0, 0.05, 0.6, 0.04],
   uiPick: [0.4, 0, 380, 0, 0.02, 0.06, 1, 1, 6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   uiDrop: [0.45, 0, 260, 0, 0.02, 0.08, 1, 1, -6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   // a signature read: a clear rising two-note chime, the blade's lesson learned

@@ -47,7 +47,7 @@ function createWorldShell(seed: number, foeType: string, base: Level): World {
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
     foes: [],
-    bullets: [], barrels: createBarrels(level), gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0,
+    bullets: [], barrels: createBarrels(level), gun: level.cannon ? { x: level.cannon.x, y: level.cannon.y ?? level.floorY, facing: level.cannon.facing, turn: 0, reload: 0 } : null, cargo: createCargo(level), events: [], phase: "fight", phaseT: 0, slowmo: 0, slowmoDelay: 0, hazards: [], impacts: [], calm: 0, rangedCalm: 0, slowAcc: 0, nextId: 2, duels: 0, endless: true,
   };
 }
 
@@ -172,7 +172,7 @@ export function step(w: World, held: number): void {
 
   if (w.phase === "board") { stepBoarding(w, pressed); return; }
   if (w.phase === "dead" && w.phaseT > DEATH.restartDelay && pressed & (A.jump | A.light | A.parry)) { restart(w); return; }
-  if (w.phase === "won" && w.phaseT > WIN_PAUSE) {
+  if (w.phase === "won" && w.phaseT > WIN_PAUSE && w.endless) {
     w.foes = spawnGroup(w, w.player.x < 240 ? w.level.right - 40 : w.level.left + 40);
     w.phase = "fight";
     w.phaseT = 0;

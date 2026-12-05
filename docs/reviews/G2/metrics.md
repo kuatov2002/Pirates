@@ -15,12 +15,12 @@ Each cell: win rate / median time to kill / perfect parries per foe swing met.
 | fog-shade | 40% / 6.4s / 20% | 100% / 4.3s / 62% | 100% / 4.1s / 81% |
 | storm-witch | 12% / 8.6s / 21% | 93% / 9.3s / 29% | 93% / 8.7s / 23% |
 | iron-marine | 25% / 11.0s / 43% | 98% / 6.1s / 79% | 100% / 5.4s / 96% |
-| chainshot-gunner | 27% / 16.6s / 19% | 85% / 7.2s / 49% | 95% / 6.7s / 64% |
+| chainshot-gunner | 28% / 14.5s / 24% | 87% / 7.0s / 53% | 97% / 6.3s / 69% |
 | deckhand | 20% / 9.8s / 23% | 100% / 6.7s / 73% | 100% / 5.8s / 80% |
-| deckhand,musketeer | 7% / 15.0s / 18% | 87% / 15.5s / 60% | 83% / 14.1s / 61% |
-| cook,merchant-guard,deckhand | 0% / - / 18% | 58% / 21.6s / 60% | 95% / 18.8s / 79% |
+| deckhand,musketeer | 7% / 15.0s / 18% | 87% / 15.6s / 61% | 83% / 14.1s / 61% |
+| cook,merchant-guard,deckhand | 0% / - / 18% | 60% / 21.6s / 60% | 95% / 18.8s / 79% |
 | monk-bell,fog-shade,novice-flail | 0% / - / 33% | 63% / 24.1s / 64% | 82% / 24.5s / 75% |
 | marine-officer,grenadier,iron-marine | 2% / 19.4s / 25% | 82% / 16.4s / 72% | 95% / 14.7s / 86% |
 
-Newbie (mashes parry, slow reactions) overall win rate: **19.5%** (gate: under 25%).
-Same newbie with an early-biased jump (6-24 f before impact): 27.1% (the gate's margin); mean of the two models: 23.3%.
+Newbie (mashes parry, slow reactions) overall win rate: **19.6%** (gate: under 25%).
+Same newbie with an early-biased jump (6-24 f before impact): 26.6% (the gate's margin); mean of the two models: 23.1%.

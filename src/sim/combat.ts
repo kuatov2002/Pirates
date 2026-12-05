@@ -10,7 +10,7 @@ import type { Fighter, Foe, Player, World } from "./types.ts";
 
 export function attackDef(f: Fighter): AttackDef {
   // a vault strike over the top of the ratlines: his own blow, swung fast
-  if (f.kind === "foe" && (f as Foe).brain.vault && f.state === "attack") { const d = enemyType((f as Foe).type).attacks[f.attack]; if (d) return { ...d, startup: VAULT.startup }; }
+  if (f.kind === "foe" && (f as Foe).brain.vault && f.state === "attack") { const d = enemyType((f as Foe).type).attacks[f.attack]; if (d) return { ...d, startup: VAULT.startup, damage: 1, heavy: false, trail: d.trail === "heavy" ? "light" : d.trail }; }
   // the hero's blade-chain technique, as its chain modifiers shaped it
   if (f.kind === "player") { const c = (f as Player).chainDef; if (c && c.id === f.attack) return c; }
   const table: Record<string, AttackDef> = f.kind === "player" ? PLAYER_ATTACKS : enemyType((f as Foe).type).attacks;
@@ -257,6 +257,8 @@ export function stepBullets(w: World): void {
         }
       }
       const dir = Math.sign(b.vx);
+      // a wave rolls only along the planks it was struck on: where they end, it ends
+      if (b.kind === "wave" && Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4)) > 1) { b.life = 0; break; }
       if (b.kind === "wave" && mine) {
         // the hero's own toll: it rings under the feet of every foe on the deck it passes
         const foe = w.foes.find((o) => o.state !== "dead" && o.onGround && Math.abs(b.x - o.x) <= o.w / 2 + 2 && Math.abs(o.y - b.y - 4) < 6 && !b.hitIds?.includes(o.id));

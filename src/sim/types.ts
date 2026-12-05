@@ -201,6 +201,7 @@ export interface World {
   slowAcc: number;
   nextId: number;
   duels: number; // duels won in this session
+  endless: boolean; // the practice duel deals a fresh foe after each win; a boarding in a run ends when its crew is down
   hazards: { x: number; y: number; half: number; life: number; bite: number }[]; // scalding puddles on the deck
   impacts: { tick: number; foe: number }[]; // when each committed attack will reach the hero (the group scheduler)
   calm: number; // frames after the hero's finisher during which no foe may start an attack

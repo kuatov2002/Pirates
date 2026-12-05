@@ -114,7 +114,8 @@ export const FLOOD = {
 export const VAULT = {
   startup: 8, // a blow swung as he comes over the top of the ratlines: the creaking climb was its warning
   regrip: 240, // frames a foe torn off the ratlines waits before he climbs again
-  tornPosture: 30, // what tearing him loose costs him (balance, not blood)
+  tornPosture: 55, // what tearing him loose costs him (balance, not blood): torn off twice, he is broken at the foot
+  grip: 3, // frames of the hand-on-the-yard pose before a vault strike's windup
 } as const;
 
 export const MUSKET = {
@@ -161,6 +162,7 @@ export const THROWN = {
 export const GUN = {
   turnFrames: 30, // swinging the gun round to the other side
   shotReach: 200, // a roundshot spends itself after this many px; beyond it the gun is no threat
+  muzzleClear: 60, // a hero closer to the gun than this is at or behind its muzzle (the ball is still climbing past him): the crew take the rammer
   leaveAfter: 90, // the crew leave the gun only after the hero has kept out of its reach this long and is not coming on
   reload: 180, // frames before the hero can fire it again
   breech: 10, // how close to the breech you must stand to work it

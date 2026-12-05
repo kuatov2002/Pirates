@@ -7,7 +7,8 @@ import { startFoeAttack } from "./sim/foe.ts";
 import { generateShip } from "./sim/shipgen.ts";
 import { SHIP_TYPES, type ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
-import { simStep, render, menuStep, type Game } from "./main.ts";
+import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
+import { startRun } from "./ui/runflow.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
 export function installDevHook(game: Game): void {
@@ -24,7 +25,11 @@ export function installDevHook(game: Game): void {
     pause: (on = true) => { game.paused = on; },
     step: (n = 1) => {
       game.paused = true;
-      for (let i = 0; i < n; i++) if (!game.menu) simStep(game, queue.shift() ?? (bot ? botInput(bot, game.world) : 0)); // the chain at rest holds the world still
+      for (let i = 0; i < n; i++) {
+        if (game.menu) continue; // the chain at rest holds the world still
+        const input = queue.shift() ?? (bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);
+        if (game.flow) runStep(game, input); else simStep(game, input);
+      }
       render(game, 1);
       return api.getState();
     },
@@ -94,6 +99,9 @@ export function installDevHook(game: Game): void {
       return cv.toDataURL("image/png");
     },
     loadScenario: (id: string) => {
+      // "run:<seed>": a voyage from its first chart
+      if (id.startsWith("run:")) { game.flow = startRun(Number(id.slice(4)) || 1); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
+      game.flow = null;
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
       // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
       // "board:<type>:<seed>": the same ship, starting with the choice of a way aboard

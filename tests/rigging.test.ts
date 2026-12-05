@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { createWorld, step } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
+import { startFoeAttack } from "../src/sim/foe.ts";
+import { groundBelow } from "../src/sim/body.ts";
 import { YARD } from "../src/data/combat.ts";
 import { generateShip, DECK_Y } from "../src/sim/shipgen.ts";
 import { SHIP_TYPES } from "../src/data/modules.ts";
@@ -230,8 +232,8 @@ describe("critic G2 pass 8 fixes", () => {
       expect(ok, `${type} at ${x}`).toBeGreaterThanOrEqual(5);
     }
   });
-  it("no spot on a raised deck is a refuge: every x on both decks is reached by a blade within 15 s", () => {
-    for (const deck of [{ x0: 24, x1: 100 }, { x0: 380, x1: 456 }]) for (let x = deck.x0 + 8; x <= deck.x1 - 6; x += 8) {
+  it("no spot on a raised deck is a refuge: every whole x on both decks is reached by a blade within 15 s", () => {
+    for (const deck of [{ x0: 24, x1: 100 }, { x0: 380, x1: 456 }]) for (let x = deck.x0 + 2; x <= deck.x1 - 2; x++) {
       const w = createWorld(501, "duelist"), p = w.player;
       step(w, 0);
       let touched = false;
@@ -240,6 +242,42 @@ describe("critic G2 pass 8 fixes", () => {
         const hp = p.hp; step(w, 0); touched = p.hp < hp;
       }
       expect(touched, `hero at ${x}`).toBe(true);
+    }
+  });
+  it("the gunner touches a still hero beside his gun, from his spawn at the breech", () => {
+    for (let x = 380; x <= 410; x += 2) {
+      const w = createWorld(501, "chainshot-gunner"), p = w.player;
+      step(w, 0);
+      let touched = false;
+      for (let i = 0; i < 900 && !touched; i++) { if (p.state === "move") { p.x = x; p.y = 200; p.vx = 0; p.vy = 0; p.onGround = true; } const hp = p.hp; step(w, 0); touched = p.hp < hp; }
+      expect(touched, `hero at ${x}`).toBe(true);
+    }
+  });
+  it("a toll wave never rolls on over air: it ends where its planks end", () => {
+    const w = createWorld(501, "monk-bell"), p = w.player, f = w.foes[0]!;
+    step(w, 0);
+    p.x = 60; f.x = 240; f.y = 132; f.onGround = true; f.brain.cooldown = 1e9; // the monk on the yard
+    startFoeAttack(w, f, "toll");
+    for (let i = 0; i < 120; i++) {
+      step(w, 0);
+      for (const b of w.bullets.filter((q) => q.kind === "wave")) expect(Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4))).toBeLessThanOrEqual(1);
+    }
+  });
+  it("a vault strike is a parryable light blow: a hero parrying on the hand-on-the-yard beat is never hit by it", () => {
+    for (const type of ["duelist", "merchant-guard", "novice-flail", "marine-officer", "monk-bell", "fog-shade", "iron-marine", "deckhand"]) for (let s = 1; s <= 10; s++) {
+      const w = createWorld(600 + s, type), p = w.player, f = w.foes[0]!, heads = (w.level.shrouds ?? []).map((q) => q.x1);
+      step(w, 0);
+      let vaults = 0, hitByVault = false;
+      for (let i = 0; i < 900 && w.phase === "fight"; i++) {
+        const climber = w.foes.find((o) => o.state === "climb"), at = climber ? heads[climber.brain.shroud]! : heads[0]!;
+        if (p.state === "move") { p.x = at + (at < 240 ? 4 : -4); p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = at < 240 ? -1 : 1; }
+        const vaulting = f.state === "attack" && f.brain.vault;
+        if (vaulting && f.stateT === 1) vaults++;
+        const hp = p.hp;
+        step(w, vaulting && f.stateT === 2 ? A.parry : 0);
+        if (p.hp < hp && f.brain.vault && f.state === "attack") hitByVault = true;
+      }
+      expect(hitByVault, `${type} seed ${600 + s} (${vaults} vaults)`).toBe(false);
     }
   });
 });
