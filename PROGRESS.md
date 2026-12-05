@@ -1,0 +1,8 @@
+# PROGRESS
+
+## Session 1 (2026-12-05)
+Done: этап 0. Каркас Vite 8 + TypeScript strict (erasableSyntaxOnly, симуляция запускается в Node 24 без сборки); src/sim (seeded mulberry32 в состоянии мира, шаг 60 Гц, бег, прыжок с переменной высотой, coyote 6 f, буфер прыжка 7 f); рендер 480x270 с целочисленным масштабом и интерполяцией; клавиатура; dev-хук window.__salt (getState, setSeed, step, press, loadScenario), вырезается из прод-сборки; scripts/verify.mjs (типы, vitest, ассеты, заглушки, прод-сборка + проверка утечки __salt, Playwright-смоук); init.sh; feature_list.json (257 пунктов, 100 модификаторов по раскладке CLAUDE.md); docs/TOOLS.md; агент feel-critic; cosprite и pixelfx в tools/, скиллы pixelfx и sakurai в ~/.claude/skills, cosprite-скиллы в .claude/skills, Playwright MCP в .mcp.json.
+Contract for next feature: g1.style-guide. Готово, когда: docs/STYLE.md описывает палитру 24-32 цвета, рост 36-44 px, источник света, контур, плотность фона; assets/palette.json содержит эти цвета и check-assets отклоняет спрайт с чужим цветом (тест); docs/palette.png показывает рампы.
+Self-check answers: игрок видит прямоугольник на палубе, это каркас этапа 0, не фича G1; ни одна G1-фича не помечена passes. Заглушек в src нет (check-stubs). Тесты движения проверяют задуманное поведение (короткий прыжок ниже длинного, coyote, буфер), а не текущие числа.
+Open risks: плагин pixelfx не встал через marketplace (EBUSY на Windows), скилл скопирован вручную; TypeScript 7 (нативный) свежий, при проблемах откат на 5.x; бюджет одной сессии далеко меньше объёма G1..G10.
+Next: G1 по порядку: стайлгайд и палитра, конвейер спрайтов, арена, затем боевое ядро.

@@ -1,0 +1,2996 @@
+[
+  {
+    "id": "g0.scaffold",
+    "phase": "G0",
+    "description": "Vite + TypeScript strict project with src/sim (pure, runs in Node), src/render, src/audio, src/input, src/ui, src/data, tests, scripts, docs",
+    "steps": [
+      "tsc --noEmit clean",
+      "src/sim imports nothing from DOM: grep for document/window in src/sim is empty",
+      "npm run verify exits 0"
+    ],
+    "passes": true
+  },
+  {
+    "id": "g0.determinism",
+    "phase": "G0",
+    "description": "Sim is deterministic: one seeded PRNG stored in world state, no Math.random/Date in src/sim, fixed 60 Hz step",
+    "steps": [
+      "vitest: two worlds with same seed+input produce identical JSON after 240 steps",
+      "grep Math.random|Date in src/sim is empty",
+      "npm run verify exits 0"
+    ],
+    "passes": true
+  },
+  {
+    "id": "g0.loop",
+    "phase": "G0",
+    "description": "Fixed-step accumulator at 60 Hz, render interpolates between steps, input sampled every sim step",
+    "steps": [
+      "code review of src/main.ts",
+      "capture: no jitter in a 2 s run at 144 Hz page (frame diff)",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g0.devhook",
+    "phase": "G0",
+    "description": "Dev-only window.__salt with getState, setSeed, step, press, loadScenario; absent from production bundle",
+    "steps": [
+      "smoke uses __salt",
+      "verify greps dist for __salt",
+      "npm run verify exits 0"
+    ],
+    "passes": true
+  },
+  {
+    "id": "g0.init",
+    "phase": "G0",
+    "description": "init.sh installs deps and art tools, runs smoke, starts dev server",
+    "steps": [
+      "bash init.sh --no-dev exits 0 on a clean clone"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g0.verify",
+    "phase": "G0",
+    "description": "npm run verify runs typecheck, unit+sim tests, asset check, no-stub grep, prod build, Playwright smoke (shipgen pathability joins at G3)",
+    "steps": [
+      "npm run verify exits 0 and prints PASS per step"
+    ],
+    "passes": true
+  },
+  {
+    "id": "g0.tools-doc",
+    "phase": "G0",
+    "description": "docs/TOOLS.md lists exact cosprite and pixelfx command syntax from their sources",
+    "steps": [
+      "each command in TOOLS.md runs without a usage error"
+    ],
+    "passes": true
+  },
+  {
+    "id": "g0.critic",
+    "phase": "G0",
+    "description": ".claude/agents/feel-critic.md: read-only critic with Playwright and sakurai/pixelfx skills that scores the feel rubric with evidence",
+    "steps": [
+      "agent file exists with restricted tools",
+      "critic invoked at G1 gate produces docs/reviews/G1/critic.md"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g0.docs",
+    "phase": "G0",
+    "description": "PROGRESS.md (CLAUDE.md template), docs/DECISIONS.md, README.md with description and how to run",
+    "steps": [
+      "files exist and follow the template"
+    ],
+    "passes": true
+  },
+  {
+    "id": "g1.style-guide",
+    "phase": "G1",
+    "description": "docs/STYLE.md: 24-32 colour palette in assets/palette.json, character height 36-44 px, one light source, outline rules, background detail density below characters and interactables",
+    "steps": [
+      "asset check enforces palette",
+      "palette swatch PNG in docs/",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.sprite-pipeline",
+    "phase": "G1",
+    "description": "scripts/sprite-render.mjs builds a runtime atlas from assets/**/*.sprite.json (cosprite format) at build and dev time",
+    "steps": [
+      "atlas regenerates on change",
+      "unit test: atlas frame rects match sprite sizes",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.deck-arena",
+    "phase": "G1",
+    "description": "Empty deck arena 1v1: planks, rail, mast silhouette, sea and sky parallax, all in palette, lower detail than actors",
+    "steps": [
+      "screenshot captures/g1-arena.png",
+      "silhouette test of actors against background",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.run",
+    "phase": "G1",
+    "description": "Run with acceleration and deceleration; turn-around within 3 frames; run animation with contact poses and dust on start/turn",
+    "steps": [
+      "sim test: reaches top speed in <=5 f",
+      "capture run cycle at 12 fps",
+      "sound: footsteps on planks",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.jump",
+    "phase": "G1",
+    "description": "Variable-height jump with faster fall, anticipation-free takeoff, apex hang, jump/fall/land animations, landing dust and squash",
+    "steps": [
+      "sim test: tap jump < 75% of held jump height",
+      "capture land squash",
+      "sound: jump and land",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.coyote",
+    "phase": "G1",
+    "description": "Coyote time 6 frames after leaving a ledge",
+    "steps": [
+      "sim test: jump on frame 5 after leaving ledge succeeds, frame 8 fails",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.jump-buffer",
+    "phase": "G1",
+    "description": "Jump buffer 7 frames before landing",
+    "steps": [
+      "sim test: press 6 f before landing jumps on touchdown",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.action-buffer",
+    "phase": "G1",
+    "description": "Attack/parry input buffer 6-8 frames, buffered input fires after recovery or hitstop",
+    "steps": [
+      "sim test: light pressed during recovery fires on first free frame",
+      "sim test: press during hitstop fires after hitstop",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.light-combo",
+    "phase": "G1",
+    "description": "Light attack 3-hit string, startup 5-7 f, active 2-3 f, recovery 10-14 f, smear frames, forward step, slash VFX",
+    "steps": [
+      "frame data table measured from sim equals data",
+      "capture each hit at 12 fps",
+      "sound per swing and per hit",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.heavy",
+    "phase": "G1",
+    "description": "Heavy attack: long windup with readable pose, big posture damage, knockback, heavy hitstop 6-8 f, cleave VFX",
+    "steps": [
+      "frame data measured",
+      "capture",
+      "sound",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.parry-perfect",
+    "phase": "G1",
+    "description": "Perfect parry: 12-frame window before impact, re-press within 30 f shrinks it to min 4 f, resets after success; 8-10 f hitstop, gold spark VFX, ring SFX, enemy posture spike",
+    "steps": [
+      "sim test of window sizes and shrink",
+      "frame-by-frame record in docs/reviews/G1/",
+      "sound",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.block",
+    "phase": "G1",
+    "description": "Normal block: holding parry outside the perfect window blocks with chip posture damage to player, pushback and duller SFX/VFX",
+    "steps": [
+      "sim test: blocked hit costs player posture, not health",
+      "capture side by side with perfect parry",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.posture-player",
+    "phase": "G1",
+    "description": "Player posture bar fills on block, drains when not blocking; full posture = guard break stagger",
+    "steps": [
+      "sim test of fill/drain/break",
+      "capture guard break",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.posture-enemy",
+    "phase": "G1",
+    "description": "Enemy posture fills on hits and especially perfect parries; recovers slower at low health; full posture opens finisher",
+    "steps": [
+      "sim test",
+      "HUD shows enemy posture diegetically above head",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.finisher",
+    "phase": "G1",
+    "description": "Finisher when enemy posture is full: 12+ f hitstop then brief slow-mo, unique player animation, kill effect, camera kick",
+    "steps": [
+      "sim test: finisher kills from any health",
+      "capture at 12 fps",
+      "sound",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.pistol",
+    "phase": "G1",
+    "description": "Single-shot pistol: aim along facing, muzzle flash, smoke, tracer, posture/health damage, long reload with visible reload animation and click-in SFX",
+    "steps": [
+      "sim test: second shot impossible before reload completes",
+      "capture shot and reload",
+      "sound",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.hook",
+    "phase": "G1",
+    "description": "Grappling hook: throw arc, attach to rigging points, swing/pull traversal; rope rendered, hook clank SFX",
+    "steps": [
+      "sim test: hook to anchor moves player to anchor",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.hook-pull",
+    "phase": "G1",
+    "description": "Hook on an enemy pulls it toward the player (light) or the player to it (heavy enemy), opening a follow-up",
+    "steps": [
+      "sim test both cases",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.player-death",
+    "phase": "G1",
+    "description": "Player death: fast, readable, hitstop + slow fall, body hits deck, sea sound swell; no stats list",
+    "steps": [
+      "capture",
+      "sound",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.instant-restart",
+    "phase": "G1",
+    "description": "Instant restart from death in under 1 s to a fresh duel, single input",
+    "steps": [
+      "sim/browser test: restart input -> new world in <60 frames",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.hitstop",
+    "phase": "G1",
+    "description": "Hitstop system: freezes involved actors only, never input sampling; caps total; values per hit class from data",
+    "steps": [
+      "sim test: input pressed during hitstop is buffered",
+      "sim test: uninvolved actors keep moving",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.shake",
+    "phase": "G1",
+    "description": "Trauma-based screen shake: offset = 4px * trauma^2, directional kick on hits, integer pixel offsets, decay",
+    "steps": [
+      "unit test of shake curve",
+      "settings scale later in G9",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.flash",
+    "phase": "G1",
+    "description": "Hit flash: target white flash 2 f, screen flash on perfect parry/finisher, intensity scalar for settings",
+    "steps": [
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.pixelfx",
+    "phase": "G1",
+    "description": "pixelfx particles integrated and recoloured to palette: hit spark, parry, slash, heavy cleave, muzzle, bullet impact, landing dust, splash",
+    "steps": [
+      "contact sheet per effect in palette in docs/reviews/G1/vfx/",
+      "draw cost < 2 ms per frame with 10 effects",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.audio-zzfx",
+    "phase": "G1",
+    "description": "ZzFX SFX bank in src/data/sfx.ts for every G1 action with clear attack transient on hits",
+    "steps": [
+      "every SimEvent type maps to a sound (unit test)",
+      "listening notes in PROGRESS",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.player-anims",
+    "phase": "G1",
+    "description": "Player animations: idle, run, jump, fall, land, light x3, heavy, parry, block, block-hit, guard-break, hurt, death, shoot, reload, hook-throw, finisher",
+    "steps": [
+      "contact sheets 1x/4x",
+      "silhouette test",
+      "12 fps review",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.duelist",
+    "phase": "G1",
+    "description": "Duelist dummy enemy with 3 attacks (quick slash, heavy overhead, unparryable thrust with in-world flash), idle/walk/hurt/stagger/death anims",
+    "steps": [
+      "frame data table",
+      "captures per attack",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.duelist-ai",
+    "phase": "G1",
+    "description": "Duelist AI: spacing, attack choice weights, reacts to player pistol/hook, does not attack during its own hurt",
+    "steps": [
+      "sim test: bot match of 60 s has all three attacks",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.telegraph",
+    "phase": "G1",
+    "description": "Enemy telegraph: normal windup >= 18 f, heavy >= 30 f, unparryable in-world flash in distinct colour",
+    "steps": [
+      "data test asserts windups",
+      "silent capture readable",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.hit-reaction",
+    "phase": "G1",
+    "description": "Target reaches hurt pose within 4 f, knockback, flash; checklist order hitstop > hit mark > SFX > shake/flash > pose",
+    "steps": [
+      "frame-by-frame capture shows pose by f4",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.hud",
+    "phase": "G1",
+    "description": "Minimal HUD: health pips, pistol loaded state, posture shown in world; no text hints",
+    "steps": [
+      "screenshot review vs UI bans",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.gamepad",
+    "phase": "G1",
+    "description": "Gamepad API input with the same action mask; hot-plug",
+    "steps": [
+      "manual test notes",
+      "unit test of mapping",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.camera",
+    "phase": "G1",
+    "description": "Camera: integer positions, slight lead in facing direction, never subpixel",
+    "steps": [
+      "unit test: camera offsets are integers",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.capture",
+    "phase": "G1",
+    "description": "npm run capture -- --scenario <name>: deterministic Playwright run writing PNG frames and video to captures/",
+    "steps": [
+      "captures/<name>/0000.png.. and .webm exist",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.frame-data",
+    "phase": "G1",
+    "description": "Measured startup/active/recovery for every attack and parry window in frames, printed by a script and checked against data",
+    "steps": [
+      "scripts/frame-data output in docs/reviews/G1/frame-data.md",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.feel-tuning",
+    "phase": "G1",
+    "description": "Starting values from CLAUDE.md tuned and each change justified in DECISIONS.md",
+    "steps": [
+      "DECISIONS entries for every changed number",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.parry-review",
+    "phase": "G1",
+    "description": "Parry recordings frame by frame in docs/reviews/G1/",
+    "steps": [
+      "PNG strips for perfect, block, late, early",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.sakurai-tegotae",
+    "phase": "G1",
+    "description": "Check against sakurai 手応え chapter with notes and fixes in docs/reviews/G1/sakurai.md",
+    "steps": [
+      "file exists with principle/fix pairs",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g1.gate",
+    "phase": "G1",
+    "description": "G1 gate: critic and self score >= 4/5 on every rubric item with frame/video evidence; all critic blockers closed",
+    "steps": [
+      "docs/reviews/G1/critic.md and self.md",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.deckhand",
+    "phase": "G2",
+    "description": "Матрос с багром: длинный тычок, подсечка (Балтика). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.merchant-guard",
+    "phase": "G2",
+    "description": "Ганзейский стражник с алебардой: широкий мах, непарируемый укол (Балтика). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.musketeer",
+    "phase": "G2",
+    "description": "Мушкетёр: долгий прицел с фитилём, стреляет в бочку рядом с игроком (Балтика). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.cook",
+    "phase": "G2",
+    "description": "Кок с тесаком и котлом: бросок кипятка (непарируемый) (Балтика). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.monk-bell",
+    "phase": "G2",
+    "description": "Монах-звонарь: удар колоколом, звуковая волна оглушает (Туманные шхеры). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.fog-shade",
+    "phase": "G2",
+    "description": "Туманный утопленник: исчезает в тумане, удар из-за спины с вспышкой (Туманные шхеры). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.storm-witch",
+    "phase": "G2",
+    "description": "Шторм-ведьма: порыв ветра сдвигает, рубит канат над игроком магией (Туманные шхеры). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.novice-flail",
+    "phase": "G2",
+    "description": "Послушник с кистенём: вращение, нельзя парировать на подходе (Туманные шхеры). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.marine-officer",
+    "phase": "G2",
+    "description": "Морской офицер с рапирой: серия финтов, ложный замах (Штормовой пролив). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.grenadier",
+    "phase": "G2",
+    "description": "Гренадёр: бросает гранату, мокрый порох даёт осечки (Штормовой пролив). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.iron-marine",
+    "phase": "G2",
+    "description": "Железный морпех со щитом: блок спереди, крюк срывает щит (Штормовой пролив). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy.chainshot-gunner",
+    "phase": "G2",
+    "description": "Канонир с книппелем: разворачивает пушку, книппель рвёт такелаж (Штормовой пролив). Анимации, звук, читаемый замах, данные кадров в src/data/enemies.ts",
+    "steps": [
+      "sim test: attacks hit/parry as data says",
+      "silent capture of each attack",
+      "silhouette test",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.unparryable-flash",
+    "phase": "G2",
+    "description": "Unparryable attacks show an in-world flash in a distinct colour at windup start, never a UI icon",
+    "steps": [
+      "silent capture",
+      "data test: every unparryable has flash",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy-uses-barrel",
+    "phase": "G2",
+    "description": "Enemies shoot a powder barrel when the player stands near it; barrel explodes with knockback",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy-cuts-rope",
+    "phase": "G2",
+    "description": "Enemies cut a rope above the player; the yard/cargo falls with a shadow telegraph",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.attack-tokens",
+    "phase": "G2",
+    "description": "Group combat: attack token system so at most 2 enemies commit at once; others posture",
+    "steps": [
+      "sim test with 5 enemies",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.overboard",
+    "phase": "G2",
+    "description": "Knocking enemies (and the player) overboard: splash, drowning, instant kill for most enemies",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.silhouette-read",
+    "phase": "G2",
+    "description": "Gate: on a silent recording the attack type is identifiable from silhouette and windup alone (critic test)",
+    "steps": [
+      "docs/reviews/G2/silent.md",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.newbie-bot",
+    "phase": "G2",
+    "description": "Gate: 'newbie' bot spamming parry loses most fights (win rate < 25%) thanks to parry shrink and unparryables",
+    "steps": [
+      "npm run bots -- --policy newbie report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g2.enemy-metrics",
+    "phase": "G2",
+    "description": "Time-to-kill per enemy type and parry success per bot skill are collected and reviewed with recordings",
+    "steps": [
+      "docs/reviews/G2/metrics.md",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.module-templates",
+    "phase": "G3",
+    "description": "Hand-made module templates as data: bow (бак), waist (шкафут), quarterdeck (ют), hold (трюм), magazine (пороховой погреб), galley (камбуз), mast with 1-3 yards",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.template-variants",
+    "phase": "G3",
+    "description": "Each template has 3+ hand variants with optional chunks (crates, cannons, hatches)",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.graph-skeleton",
+    "phase": "G3",
+    "description": "Fixed ship skeleton then graph fill per ship type (Dead Cells approach)",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.ship-merchant",
+    "phase": "G3",
+    "description": "Ship type: merchant (graph + enemy pool)",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.ship-warship",
+    "phase": "G3",
+    "description": "Ship type: warship",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.ship-fireship",
+    "phase": "G3",
+    "description": "Ship type: fireship (brander)",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.ship-cog",
+    "phase": "G3",
+    "description": "Ship type: monastery cog",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.ship-ghost",
+    "phase": "G3",
+    "description": "Ship type: ghost ship",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.tag-powder",
+    "phase": "G3",
+    "description": "Tag [Порох]: barrels and magazine explode from fire/shots, chain reactions",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.tag-rigging",
+    "phase": "G3",
+    "description": "Tag [Такелаж]: ropes can be cut, yards fall and crush",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.tag-rail",
+    "phase": "G3",
+    "description": "Tag [Борт]: low/high rails; low rail allows knocking overboard",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.tag-cannon",
+    "phase": "G3",
+    "description": "Tag [Пушка]: cannons rotate and fire, usable by player and enemies",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.tag-hold",
+    "phase": "G3",
+    "description": "Tag [Трюм]: hold can flood",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.magazine-blast",
+    "phase": "G3",
+    "description": "Magazine explosion triggers flooding and a heeling-deck fight",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.heel",
+    "phase": "G3",
+    "description": "Heel/tilt physics: deck angle affects movement, loose objects slide",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.flooding",
+    "phase": "G3",
+    "description": "Flooding: water level rises in hold, slows movement, drowns",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.entry-points",
+    "phase": "G3",
+    "description": "Choose entry point before boarding: from a yard, from the bow, through a breach",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.climb",
+    "phase": "G3",
+    "description": "Shrouds (ванты) climbable; yards walkable; hook anchors placed by generator",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.pathfinder",
+    "phase": "G3",
+    "description": "Pathability checker with jump and hook physics (shared constants with sim)",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.1000-ships",
+    "phase": "G3",
+    "description": "Gate: 1000 generated ships pass pathability (scripts/check-ships.mjs, in verify)",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.30-reviewed",
+    "phase": "G3",
+    "description": "Gate: 30 random ships reviewed by screenshot, monotony fixed with notes",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g3.ship-render",
+    "phase": "G3",
+    "description": "Ship rendering: hull cross-section, sea line, parallax ships in distance",
+    "steps": [
+      "sim/unit test",
+      "screenshot or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.blade-chain",
+    "phase": "G4",
+    "description": "Blade chain: 4-6 ordered slots; each combo hit consumes next slot; modifiers apply to next technique; order is the main build axis",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.chain-ui",
+    "phase": "G4",
+    "description": "Chain shown as pixel-sprite slots in pause/inventory, no text glyph icons",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.trophy-read",
+    "phase": "G4",
+    "description": "Trophy reading: perfect-parry an elite/captain technique to 'read' it (in-world glow on the enemy)",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.trophy-steal",
+    "phase": "G4",
+    "description": "Trophy steal after finisher of a reading-marked enemy; 2 active slots, new one displaces old",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.talismans",
+    "phase": "G4",
+    "description": "Talisman passive system with tags [Парирование] [Добивание] [За бортом] [Порох] [Канат] [Пистоль]",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.hook-bus",
+    "phase": "G4",
+    "description": "Modifier hook bus in sim: onParryPerfect, onFinisher, onShot, onHookPull, onOverboard, onExplosion, onRopeCut, onHit, onBlock, onLand",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.hyperbolic",
+    "phase": "G4",
+    "description": "Chance effects stack hyperbolically p = 1 - 1/(1 + a*x), tested",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g4.order-gate",
+    "phase": "G4",
+    "description": "Gate: two recordings with different slot order show different play styles",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.sea-map",
+    "phase": "G5",
+    "description": "Branching sea map, 4-6 boardings per sea",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.wind",
+    "phase": "G5",
+    "description": "Wind shifts after each node; sailing upwind costs provisions",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.provisions",
+    "phase": "G5",
+    "description": "Provisions resource and its failure state",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.boarding-flow",
+    "phase": "G5",
+    "description": "Boarding node flow: approach, choose entry, fight, loot, leave",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.storm",
+    "phase": "G5",
+    "description": "Storm event: rain, heaving deck, lightning, rope snaps",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.port",
+    "phase": "G5",
+    "description": "Port with shops, prices, rerolls",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.tattooist",
+    "phase": "G5",
+    "description": "Tattooist upgrades a chain slot",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.chests",
+    "phase": "G5",
+    "description": "Chests in the hold with flooding risk",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.boss1",
+    "phase": "G5",
+    "description": "Flagship boss of the Baltic: 3 phases (bombardment, heeling deck, admiral duel), 2-3 stealable techniques",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.reward-pick",
+    "phase": "G5",
+    "description": "Pick 1 of 3 after flagship",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.hub-ship",
+    "phase": "G5",
+    "description": "Hub ship you can walk around",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.hub-teach",
+    "phase": "G5",
+    "description": "Hub teaches controls through level design: dummy, shrouds, hold; no text",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.save",
+    "phase": "G5",
+    "description": "Save/continue in localStorage with versioned schema",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.journal",
+    "phase": "G5",
+    "description": "Ship's log meta: unlocks talismans, techniques, ship types into the pool; horizontal only",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.inheritance",
+    "phase": "G5",
+    "description": "Starting 'inheritance' choice",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.run-length",
+    "phase": "G5",
+    "description": "Run lasts 35-45 min for a competent player (bot estimate + manual check)",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g5.bot-run",
+    "phase": "G5",
+    "description": "Gate: bot completes a full run start to finish without errors; compressed recording reviewed",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.sandbox",
+    "phase": "G6",
+    "description": "?sandbox=<id> dev scene for any modifier",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.gifs",
+    "phase": "G6",
+    "description": "GIF per modifier in docs/mods/",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.synergy-graph",
+    "phase": "G6",
+    "description": "Synergy graph docs/mods/graph.md generated from tags and hooks",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.bots-2000",
+    "phase": "G6",
+    "description": "npm run bots -- --runs 2000 --policy all with multiple pick policies",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.anti-dominance",
+    "phase": "G6",
+    "description": "No modifier >35% of winning runs while picked <20%; no archetype win rate >1.5x median; investigated by watching runs",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.syn-bowling",
+    "phase": "G6",
+    "description": "Synergy 'Кегельбан' works end to end",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.syn-fireship",
+    "phase": "G6",
+    "description": "Synergy 'Брандер изнутри' works end to end",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.syn-juggler",
+    "phase": "G6",
+    "description": "Synergy 'Жонглёр' via slot order works end to end",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.syn-mirror",
+    "phase": "G6",
+    "description": "Synergy 'Зеркальный стрелок' works end to end",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g6.mast-counter",
+    "phase": "G6",
+    "description": "Broken 'мачта на палубу' combo exists with counters: iron masts, chain rigging",
+    "steps": [
+      "sim test or report",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.lunge",
+    "phase": "G4",
+    "description": "Модификатор «Выпад» (chain-technique): Быстрый дальний укол с шагом вперёд. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/lunge.test.ts",
+      "dev ?sandbox=lunge scene",
+      "GIF docs/mods/lunge.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.chop",
+    "phase": "G4",
+    "description": "Модификатор «Рубящий» (chain-technique): Широкий рубящий удар сверху, сильнее по постуре. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/chop.test.ts",
+      "dev ?sandbox=chop scene",
+      "GIF docs/mods/chop.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.sweep",
+    "phase": "G4",
+    "description": "Модификатор «Подсечка» (chain-technique): Низкий удар, валит врага на палубу. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/sweep.test.ts",
+      "dev ?sandbox=sweep scene",
+      "GIF docs/mods/sweep.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.guard-bash",
+    "phase": "G4",
+    "description": "Модификатор «Удар гардой» (chain-technique): Короткий удар гардой, ломает блок. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/guard-bash.test.ts",
+      "dev ?sandbox=guard-bash scene",
+      "GIF docs/mods/guard-bash.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rising-cut",
+    "phase": "G6",
+    "description": "Модификатор «Восходящий рез» (chain-technique): Подбрасывает врага в воздух. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rising-cut.test.ts",
+      "dev ?sandbox=rising-cut scene",
+      "GIF docs/mods/rising-cut.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.falling-cut",
+    "phase": "G6",
+    "description": "Модификатор «Нисходящий рез» (chain-technique): Удар в прыжке вниз, пробивает слабые доски. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/falling-cut.test.ts",
+      "dev ?sandbox=falling-cut scene",
+      "GIF docs/mods/falling-cut.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.double-thrust",
+    "phase": "G6",
+    "description": "Модификатор «Двойной укол» (chain-technique): Два быстрых укола подряд. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/double-thrust.test.ts",
+      "dev ?sandbox=double-thrust scene",
+      "GIF docs/mods/double-thrust.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.boot-kick",
+    "phase": "G6",
+    "description": "Модификатор «Пинок сапогом» (chain-technique): Отталкивает врага, у низкого борта сбрасывает. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/boot-kick.test.ts",
+      "dev ?sandbox=boot-kick scene",
+      "GIF docs/mods/boot-kick.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.spin-cut",
+    "phase": "G6",
+    "description": "Модификатор «Разворотный рез» (chain-technique): Удар на 360 градусов вокруг себя. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/spin-cut.test.ts",
+      "dev ?sandbox=spin-cut scene",
+      "GIF docs/mods/spin-cut.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.dirk-throw",
+    "phase": "G6",
+    "description": "Модификатор «Бросок кортика» (chain-technique): Метает кортик, режет канаты на пути. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/dirk-throw.test.ts",
+      "dev ?sandbox=dirk-throw scene",
+      "GIF docs/mods/dirk-throw.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.disarm-hook",
+    "phase": "G6",
+    "description": "Модификатор «Зацеп гардой» (chain-technique): Выбивает оружие у врага на короткое время. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/disarm-hook.test.ts",
+      "dev ?sandbox=disarm-hook scene",
+      "GIF docs/mods/disarm-hook.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.shoulder-ram",
+    "phase": "G6",
+    "description": "Модификатор «Толчок плечом» (chain-technique): Рывок плечом сквозь врага. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/shoulder-ram.test.ts",
+      "dev ?sandbox=shoulder-ram scene",
+      "GIF docs/mods/shoulder-ram.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.whirl",
+    "phase": "G6",
+    "description": "Модификатор «Вертушка» (chain-technique): Серия вращений, продвигается вперёд. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/whirl.test.ts",
+      "dev ?sandbox=whirl scene",
+      "GIF docs/mods/whirl.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.pommel-strike",
+    "phase": "G6",
+    "description": "Модификатор «Удар рукоятью» (chain-technique): Короткое оглушение. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/pommel-strike.test.ts",
+      "dev ?sandbox=pommel-strike scene",
+      "GIF docs/mods/pommel-strike.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.corkscrew",
+    "phase": "G6",
+    "description": "Модификатор «Штопор» (chain-technique): Пробивающий укол, проходит сквозь нескольких врагов. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/corkscrew.test.ts",
+      "dev ?sandbox=corkscrew scene",
+      "GIF docs/mods/corkscrew.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.deck-slash",
+    "phase": "G6",
+    "description": "Модификатор «Палубный срез» (chain-technique): Рез по палубе, бросает щепу и ломает бочки. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/deck-slash.test.ts",
+      "dev ?sandbox=deck-slash scene",
+      "GIF docs/mods/deck-slash.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.heavy-hand",
+    "phase": "G4",
+    "description": "Модификатор «Тяжёлая рука» (chain-modifier): Следующий приём отбрасывает сильнее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/heavy-hand.test.ts",
+      "dev ?sandbox=heavy-hand scene",
+      "GIF docs/mods/heavy-hand.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.twin",
+    "phase": "G4",
+    "description": "Модификатор «Двойник» (chain-modifier): Следующий приём повторяется. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/twin.test.ts",
+      "dev ?sandbox=twin scene",
+      "GIF docs/mods/twin.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.burning-blade",
+    "phase": "G4",
+    "description": "Модификатор «Горящий клинок» (chain-modifier): Следующий приём поджигает. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/burning-blade.test.ts",
+      "dev ?sandbox=burning-blade scene",
+      "GIF docs/mods/burning-blade.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.salt-edge",
+    "phase": "G4",
+    "description": "Модификатор «Солёное лезвие» (chain-modifier): Следующий приём бьёт по постуре вдвое. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/salt-edge.test.ts",
+      "dev ?sandbox=salt-edge scene",
+      "GIF docs/mods/salt-edge.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.long-reach",
+    "phase": "G6",
+    "description": "Модификатор «Длинная рука» (chain-modifier): Следующий приём дальше. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/long-reach.test.ts",
+      "dev ?sandbox=long-reach scene",
+      "GIF docs/mods/long-reach.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.quickdraw",
+    "phase": "G6",
+    "description": "Модификатор «Быстрый замах» (chain-modifier): Следующий приём быстрее на старте. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/quickdraw.test.ts",
+      "dev ?sandbox=quickdraw scene",
+      "GIF docs/mods/quickdraw.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.recoil",
+    "phase": "G4",
+    "description": "Модификатор «Отдача» (chain-modifier): Следующий приём после выстрела отбрасывает втрое сильнее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/recoil.test.ts",
+      "dev ?sandbox=recoil scene",
+      "GIF docs/mods/recoil.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.deflector",
+    "phase": "G6",
+    "description": "Модификатор «Отражатель» (chain-modifier): Следующий приём отражает пули. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/deflector.test.ts",
+      "dev ?sandbox=deflector scene",
+      "GIF docs/mods/deflector.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.hooked-blade",
+    "phase": "G6",
+    "description": "Модификатор «Крюк в клинке» (chain-modifier): Следующий приём подтягивает врага. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/hooked-blade.test.ts",
+      "dev ?sandbox=hooked-blade scene",
+      "GIF docs/mods/hooked-blade.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.uplift",
+    "phase": "G6",
+    "description": "Модификатор «Подъём» (chain-modifier): Следующий приём подбрасывает. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/uplift.test.ts",
+      "dev ?sandbox=uplift scene",
+      "GIF docs/mods/uplift.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.breach",
+    "phase": "G6",
+    "description": "Модификатор «Пробой» (chain-modifier): Следующий приём игнорирует блок. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/breach.test.ts",
+      "dev ?sandbox=breach scene",
+      "GIF docs/mods/breach.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.overboard-push",
+    "phase": "G6",
+    "description": "Модификатор «За борт» (chain-modifier): Следующий приём сильнее толкает к борту. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/overboard-push.test.ts",
+      "dev ?sandbox=overboard-push scene",
+      "GIF docs/mods/overboard-push.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.powder-charge",
+    "phase": "G6",
+    "description": "Модификатор «Пороховой заряд» (chain-modifier): Следующий приём взрывается при попадании. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/powder-charge.test.ts",
+      "dev ?sandbox=powder-charge scene",
+      "GIF docs/mods/powder-charge.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rust",
+    "phase": "G6",
+    "description": "Модификатор «Ржавчина» (chain-modifier): Следующий приём вызывает кровотечение. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rust.test.ts",
+      "dev ?sandbox=rust scene",
+      "GIF docs/mods/rust.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rope-cutter",
+    "phase": "G6",
+    "description": "Модификатор «Режь канат» (chain-modifier): Следующий приём режет канаты в дуге. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rope-cutter.test.ts",
+      "dev ?sandbox=rope-cutter scene",
+      "GIF docs/mods/rope-cutter.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.echo",
+    "phase": "G6",
+    "description": "Модификатор «Эхо» (chain-modifier): Следующий приём оставляет ударную волну. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/echo.test.ts",
+      "dev ?sandbox=echo scene",
+      "GIF docs/mods/echo.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.chain-hit",
+    "phase": "G6",
+    "description": "Модификатор «Цепной» (chain-modifier): Следующий приём перескакивает на второго врага. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/chain-hit.test.ts",
+      "dev ?sandbox=chain-hit scene",
+      "GIF docs/mods/chain-hit.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.refund",
+    "phase": "G6",
+    "description": "Модификатор «Возврат» (chain-modifier): Следующий приём при попадании сокращает перезарядку пистоля. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/refund.test.ts",
+      "dev ?sandbox=refund scene",
+      "GIF docs/mods/refund.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.bosun-pause",
+    "phase": "G6",
+    "description": "Модификатор «Пауза боцмана» (chain-modifier): Следующий приём даёт долгий хитстоп и гарантированный урон по постуре. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/bosun-pause.test.ts",
+      "dev ?sandbox=bosun-pause scene",
+      "GIF docs/mods/bosun-pause.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.mirror",
+    "phase": "G6",
+    "description": "Модификатор «Зеркало» (chain-modifier): Следующий приём бьёт и вперёд, и назад. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/mirror.test.ts",
+      "dev ?sandbox=mirror scene",
+      "GIF docs/mods/mirror.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.drench",
+    "phase": "G6",
+    "description": "Модификатор «Мокрый» (chain-modifier): Следующий приём тушит огонь и мочит порох. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/drench.test.ts",
+      "dev ?sandbox=drench scene",
+      "GIF docs/mods/drench.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.windward",
+    "phase": "G6",
+    "description": "Модификатор «По ветру» (chain-modifier): Следующий приём сильнее по направлению ветра. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/windward.test.ts",
+      "dev ?sandbox=windward scene",
+      "GIF docs/mods/windward.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.anchor-throw",
+    "phase": "G4",
+    "description": "Модификатор «Якорный бросок» (trophy-technique): Бросок якоря, пробивает палубу. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/anchor-throw.test.ts",
+      "dev ?sandbox=anchor-throw scene",
+      "GIF docs/mods/anchor-throw.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.bosun-squall",
+    "phase": "G4",
+    "description": "Модификатор «Шквал боцмана» (trophy-technique): Пять непарируемых ударов. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/bosun-squall.test.ts",
+      "dev ?sandbox=bosun-squall scene",
+      "GIF docs/mods/bosun-squall.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.musket-volley",
+    "phase": "G6",
+    "description": "Модификатор «Мушкетный залп» (trophy-technique): Веер из трёх выстрелов. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/musket-volley.test.ts",
+      "dev ?sandbox=musket-volley scene",
+      "GIF docs/mods/musket-volley.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.boarding-axe",
+    "phase": "G6",
+    "description": "Модификатор «Абордажный топор» (trophy-technique): Тяжёлый удар, разрубает щиты. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/boarding-axe.test.ts",
+      "dev ?sandbox=boarding-axe scene",
+      "GIF docs/mods/boarding-axe.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.harpoon",
+    "phase": "G6",
+    "description": "Модификатор «Гарпун» (trophy-technique): Гарпун тянет врага через палубу. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/harpoon.test.ts",
+      "dev ?sandbox=harpoon scene",
+      "GIF docs/mods/harpoon.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.witch-gust",
+    "phase": "G6",
+    "description": "Модификатор «Ведьмин порыв» (trophy-technique): Порыв ветра сдвигает всех. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/witch-gust.test.ts",
+      "dev ?sandbox=witch-gust scene",
+      "GIF docs/mods/witch-gust.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.monk-bell",
+    "phase": "G6",
+    "description": "Модификатор «Колокольный звон» (trophy-technique): Звуковая волна оглушает вокруг. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/monk-bell.test.ts",
+      "dev ?sandbox=monk-bell scene",
+      "GIF docs/mods/monk-bell.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.chainshot",
+    "phase": "G6",
+    "description": "Модификатор «Книппель» (trophy-technique): Рвёт такелаж по линии. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/chainshot.test.ts",
+      "dev ?sandbox=chainshot scene",
+      "GIF docs/mods/chainshot.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.fireship-torch",
+    "phase": "G6",
+    "description": "Модификатор «Брандерный факел» (trophy-technique): Поджигает палубу дорожкой. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/fireship-torch.test.ts",
+      "dev ?sandbox=fireship-torch scene",
+      "GIF docs/mods/fireship-torch.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.fisher-net",
+    "phase": "G6",
+    "description": "Модификатор «Рыбацкая сеть» (trophy-technique): Сеть обездвиживает. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/fisher-net.test.ts",
+      "dev ?sandbox=fisher-net scene",
+      "GIF docs/mods/fisher-net.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.cannon-lunge",
+    "phase": "G6",
+    "description": "Модификатор «Пушечный выпад» (trophy-technique): Выпад с выстрелом в упор. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/cannon-lunge.test.ts",
+      "dev ?sandbox=cannon-lunge scene",
+      "GIF docs/mods/cannon-lunge.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.ghost-step",
+    "phase": "G6",
+    "description": "Модификатор «Призрачный шаг» (trophy-technique): Телепорт за спину врага. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/ghost-step.test.ts",
+      "dev ?sandbox=ghost-step scene",
+      "GIF docs/mods/ghost-step.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.storm-vortex",
+    "phase": "G6",
+    "description": "Модификатор «Штормовой вихрь» (trophy-technique): Вихрь затягивает врагов. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/storm-vortex.test.ts",
+      "dev ?sandbox=storm-vortex scene",
+      "GIF docs/mods/storm-vortex.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.halberd-sweep",
+    "phase": "G6",
+    "description": "Модификатор «Алебардный мах» (trophy-technique): Широкий мах, сбивает с ног. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/halberd-sweep.test.ts",
+      "dev ?sandbox=halberd-sweep scene",
+      "GIF docs/mods/halberd-sweep.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.salt-compass",
+    "phase": "G4",
+    "description": "Модификатор «Солёный компас» (talisman): [Парирование][За бортом] Идеальное парирование у края борта сбрасывает врага за борт. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/salt-compass.test.ts",
+      "dev ?sandbox=salt-compass scene",
+      "GIF docs/mods/salt-compass.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.fuse-teeth",
+    "phase": "G4",
+    "description": "Модификатор «Фитиль в зубах» (talisman): [Добивание][Порох] Добивание поджигает ближайшую бочку. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/fuse-teeth.test.ts",
+      "dev ?sandbox=fuse-teeth scene",
+      "GIF docs/mods/fuse-teeth.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rusty-measure",
+    "phase": "G4",
+    "description": "Модификатор «Ржавая мера» (talisman): [Парирование][Пистоль] Парирование отражает пули. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rusty-measure.test.ts",
+      "dev ?sandbox=rusty-measure scene",
+      "GIF docs/mods/rusty-measure.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.witch-knot",
+    "phase": "G6",
+    "description": "Модификатор «Ведьмин узел» (talisman): [Канат] Перерубленный канат даёт порыв ветра. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/witch-knot.test.ts",
+      "dev ?sandbox=witch-knot scene",
+      "GIF docs/mods/witch-knot.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.lucky-coin",
+    "phase": "G6",
+    "description": "Модификатор «Счастливая монета» (talisman): Шанс не потерять здоровье от удара (гиперболически). Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/lucky-coin.test.ts",
+      "dev ?sandbox=lucky-coin scene",
+      "GIF docs/mods/lucky-coin.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.cat-paw",
+    "phase": "G4",
+    "description": "Модификатор «Кошачья лапа» (talisman): [Канат] Крюк притягивает врага или бочку. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/cat-paw.test.ts",
+      "dev ?sandbox=cat-paw scene",
+      "GIF docs/mods/cat-paw.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.shark-tooth",
+    "phase": "G6",
+    "description": "Модификатор «Зуб акулы» (talisman): [За бортом] Враг за бортом оставляет добычу. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/shark-tooth.test.ts",
+      "dev ?sandbox=shark-tooth scene",
+      "GIF docs/mods/shark-tooth.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.needleless-compass",
+    "phase": "G6",
+    "description": "Модификатор «Компас без стрелки» (talisman): Ветер на карте подсказывает выгодный путь. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/needleless-compass.test.ts",
+      "dev ?sandbox=needleless-compass scene",
+      "GIF docs/mods/needleless-compass.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.spyglass",
+    "phase": "G6",
+    "description": "Модификатор «Подзорная труба» (talisman): [Пистоль] Дальность выстрела выше, крит в голову. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/spyglass.test.ts",
+      "dev ?sandbox=spyglass scene",
+      "GIF docs/mods/spyglass.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.brass-earring",
+    "phase": "G6",
+    "description": "Модификатор «Медная серьга» (talisman): [Парирование] Идеальное парирование лечит. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/brass-earring.test.ts",
+      "dev ?sandbox=brass-earring scene",
+      "GIF docs/mods/brass-earring.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.bosun-pipe",
+    "phase": "G6",
+    "description": "Модификатор «Боцманская дудка» (talisman): [Добивание] Добивание оглушает соседних врагов. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/bosun-pipe.test.ts",
+      "dev ?sandbox=bosun-pipe scene",
+      "GIF docs/mods/bosun-pipe.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.powder-horn",
+    "phase": "G6",
+    "description": "Модификатор «Пороховой рог» (talisman): [Порох][Пистоль] Выстрел в бочку даёт двойной взрыв. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/powder-horn.test.ts",
+      "dev ?sandbox=powder-horn scene",
+      "GIF docs/mods/powder-horn.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rope-knife",
+    "phase": "G6",
+    "description": "Модификатор «Канатный нож» (talisman): [Канат] Срез каната перезаряжает пистоль. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rope-knife.test.ts",
+      "dev ?sandbox=rope-knife scene",
+      "GIF docs/mods/rope-knife.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.bullet-charm",
+    "phase": "G6",
+    "description": "Модификатор «Пуля на шнурке» (talisman): [Пистоль] Первый выстрел в бою не тратит перезарядку. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/bullet-charm.test.ts",
+      "dev ?sandbox=bullet-charm scene",
+      "GIF docs/mods/bullet-charm.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.anchor-chain",
+    "phase": "G6",
+    "description": "Модификатор «Якорная цепь» (talisman): [За бортом] Игрок не может упасть за борт один раз за бой. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/anchor-chain.test.ts",
+      "dev ?sandbox=anchor-chain scene",
+      "GIF docs/mods/anchor-chain.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.albatross-feather",
+    "phase": "G6",
+    "description": "Модификатор «Перо альбатроса» (talisman): Двойной прыжок в воздухе. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/albatross-feather.test.ts",
+      "dev ?sandbox=albatross-feather scene",
+      "GIF docs/mods/albatross-feather.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.dry-fuse",
+    "phase": "G6",
+    "description": "Модификатор «Сухой фитиль» (talisman): [Порох] Мокрый порох не мешает. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/dry-fuse.test.ts",
+      "dev ?sandbox=dry-fuse scene",
+      "GIF docs/mods/dry-fuse.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.storm-eye",
+    "phase": "G6",
+    "description": "Модификатор «Глаз шторма» (talisman): В шторм приёмы быстрее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/storm-eye.test.ts",
+      "dev ?sandbox=storm-eye scene",
+      "GIF docs/mods/storm-eye.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.monk-beads",
+    "phase": "G6",
+    "description": "Модификатор «Монастырские чётки» (talisman): [Парирование] Окно идеального парирования не сжимается. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/monk-beads.test.ts",
+      "dev ?sandbox=monk-beads scene",
+      "GIF docs/mods/monk-beads.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.moray-fang",
+    "phase": "G6",
+    "description": "Модификатор «Клык мурены» (talisman): Удары по оглушённым наносят кровотечение. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/moray-fang.test.ts",
+      "dev ?sandbox=moray-fang scene",
+      "GIF docs/mods/moray-fang.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.ship-bell",
+    "phase": "G6",
+    "description": "Модификатор «Корабельный колокольчик» (talisman): [Парирование] Идеальное парирование звенит и оглушает рядом. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/ship-bell.test.ts",
+      "dev ?sandbox=ship-bell scene",
+      "GIF docs/mods/ship-bell.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.hansa-medal",
+    "phase": "G6",
+    "description": "Модификатор «Медаль ганзы» (talisman): Скидки в портовых лавках. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/hansa-medal.test.ts",
+      "dev ?sandbox=hansa-medal scene",
+      "GIF docs/mods/hansa-medal.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.salt-pinch",
+    "phase": "G6",
+    "description": "Модификатор «Горсть соли» (talisman): [Добивание] Добивание восстанавливает постуру игрока. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/salt-pinch.test.ts",
+      "dev ?sandbox=salt-pinch scene",
+      "GIF docs/mods/salt-pinch.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.whalebone",
+    "phase": "G6",
+    "description": "Модификатор «Китовый ус» (talisman): Блок тратит меньше постуры. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/whalebone.test.ts",
+      "dev ?sandbox=whalebone scene",
+      "GIF docs/mods/whalebone.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.glass-float",
+    "phase": "G6",
+    "description": "Модификатор «Стеклянный поплавок» (talisman): [За бортом] Падение за борт возвращает на палубу без урона. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/glass-float.test.ts",
+      "dev ?sandbox=glass-float scene",
+      "GIF docs/mods/glass-float.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.tar-glove",
+    "phase": "G6",
+    "description": "Модификатор «Смоляная перчатка» (talisman): [Канат] Лазание по вантам быстрее, крюк цепляется дальше. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/tar-glove.test.ts",
+      "dev ?sandbox=tar-glove scene",
+      "GIF docs/mods/tar-glove.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.shoal-chart",
+    "phase": "G6",
+    "description": "Модификатор «Карта мели» (talisman): Путь против ветра стоит меньше провизии. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/shoal-chart.test.ts",
+      "dev ?sandbox=shoal-chart scene",
+      "GIF docs/mods/shoal-chart.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.pilot-lantern",
+    "phase": "G6",
+    "description": "Модификатор «Лоцманский фонарь» (talisman): Туман рассеивается рядом с игроком. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/pilot-lantern.test.ts",
+      "dev ?sandbox=pilot-lantern scene",
+      "GIF docs/mods/pilot-lantern.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.fish-scale",
+    "phase": "G6",
+    "description": "Модификатор «Рыбья чешуя» (talisman): Затопленный трюм не замедляет. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/fish-scale.test.ts",
+      "dev ?sandbox=fish-scale scene",
+      "GIF docs/mods/fish-scale.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rum-bottle",
+    "phase": "G6",
+    "description": "Модификатор «Бутылка рома» (talisman): Лечение после абордажа, но шатает на секунду. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rum-bottle.test.ts",
+      "dev ?sandbox=rum-bottle scene",
+      "GIF docs/mods/rum-bottle.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.snuffbox",
+    "phase": "G6",
+    "description": "Модификатор «Табакерка» (talisman): [Пистоль] Перезарядка ускоряется при каждом парировании. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/snuffbox.test.ts",
+      "dev ?sandbox=snuffbox scene",
+      "GIF docs/mods/snuffbox.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.hourglass",
+    "phase": "G6",
+    "description": "Модификатор «Песочные часы» (talisman): [Добивание] Замедление после добивания дольше. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/hourglass.test.ts",
+      "dev ?sandbox=hourglass scene",
+      "GIF docs/mods/hourglass.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.sailmaker-needle",
+    "phase": "G6",
+    "description": "Модификатор «Иголка парусника» (talisman): [Канат] Перерубленные канаты падают на врагов. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/sailmaker-needle.test.ts",
+      "dev ?sandbox=sailmaker-needle scene",
+      "GIF docs/mods/sailmaker-needle.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.captain-pipe",
+    "phase": "G6",
+    "description": "Модификатор «Трубка капитана» (talisman): [Порох] Взрывы не ранят игрока. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/captain-pipe.test.ts",
+      "dev ?sandbox=captain-pipe scene",
+      "GIF docs/mods/captain-pipe.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.wet-powder",
+    "phase": "G6",
+    "description": "Модификатор «Мокрый порох» (cursed): Пистоль иногда даёт осечку; взамен сильнее удар после осечки. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/wet-powder.test.ts",
+      "dev ?sandbox=wet-powder scene",
+      "GIF docs/mods/wet-powder.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.black-spot",
+    "phase": "G6",
+    "description": "Модификатор «Чёрная метка» (cursed): Элиты охотятся за игроком; трофеи читаются быстрее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/black-spot.test.ts",
+      "dev ?sandbox=black-spot scene",
+      "GIF docs/mods/black-spot.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.leaky-flask",
+    "phase": "G6",
+    "description": "Модификатор «Пробитая фляга» (cursed): Нет лечения в порту; больше золота. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/leaky-flask.test.ts",
+      "dev ?sandbox=leaky-flask scene",
+      "GIF docs/mods/leaky-flask.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.rusty-hook",
+    "phase": "G6",
+    "description": "Модификатор «Ржавый крюк» (cursed): Крюк иногда срывается; притягивание сильнее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/rusty-hook.test.ts",
+      "dev ?sandbox=rusty-hook scene",
+      "GIF docs/mods/rusty-hook.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.seasickness",
+    "phase": "G6",
+    "description": "Модификатор «Морская болезнь» (cursed): Крен сильнее влияет на игрока; удары на крене сильнее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/seasickness.test.ts",
+      "dev ?sandbox=seasickness scene",
+      "GIF docs/mods/seasickness.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.hansa-debt",
+    "phase": "G6",
+    "description": "Модификатор «Долг ганзе» (cursed): Сразу золото, но купцы нападают первыми. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/hansa-debt.test.ts",
+      "dev ?sandbox=hansa-debt scene",
+      "GIF docs/mods/hansa-debt.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.cursed-doll",
+    "phase": "G6",
+    "description": "Модификатор «Проклятая кукла» (cursed): Каждое парирование стоит здоровья; идеальное лечит вдвое. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/cursed-doll.test.ts",
+      "dev ?sandbox=cursed-doll scene",
+      "GIF docs/mods/cursed-doll.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.broken-compass",
+    "phase": "G6",
+    "description": "Модификатор «Сломанный компас» (cursed): Ветер меняется случайно; больше узлов на карте. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/broken-compass.test.ts",
+      "dev ?sandbox=broken-compass scene",
+      "GIF docs/mods/broken-compass.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.swallow",
+    "phase": "G6",
+    "description": "Модификатор «Ласточка» (tattoo): Слот цепи: приём быстрее на старте. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/swallow.test.ts",
+      "dev ?sandbox=swallow scene",
+      "GIF docs/mods/swallow.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.anchor",
+    "phase": "G6",
+    "description": "Модификатор «Якорь» (tattoo): Слот цепи: приём не прерывается ударом. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/anchor.test.ts",
+      "dev ?sandbox=anchor scene",
+      "GIF docs/mods/anchor.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.wind-rose",
+    "phase": "G6",
+    "description": "Модификатор «Роза ветров» (tattoo): Слот цепи: приём сдвигает по ветру. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/wind-rose.test.ts",
+      "dev ?sandbox=wind-rose scene",
+      "GIF docs/mods/wind-rose.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.whale",
+    "phase": "G6",
+    "description": "Модификатор «Кит» (tattoo): Слот цепи: приём бьёт по постуре сильнее. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/whale.test.ts",
+      "dev ?sandbox=whale scene",
+      "GIF docs/mods/whale.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.sea-serpent",
+    "phase": "G6",
+    "description": "Модификатор «Морской змей» (tattoo): Слот цепи: приём дальше. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/sea-serpent.test.ts",
+      "dev ?sandbox=sea-serpent scene",
+      "GIF docs/mods/sea-serpent.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mod.lighthouse",
+    "phase": "G6",
+    "description": "Модификатор «Маяк» (tattoo): Слот цепи: приём ослепляет вспышкой. Данные в src/data/modifiers.ts (id, name_ru, tags, rarity, archetype, desc_ru, hooks, stacking, testScenario)",
+    "steps": [
+      "sim test tests/mods/lighthouse.test.ts",
+      "dev ?sandbox=lighthouse scene",
+      "GIF docs/mods/lighthouse.gif",
+      "sound and animation present",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.sea-skerries",
+    "phase": "G7",
+    "description": "Sea 2 Fog Skerries: monasteries, magic, fog visuals, enemy pool, ship types",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.sea-strait",
+    "phase": "G7",
+    "description": "Sea 3 Storm Strait: warships, iron, wet powder, storm visuals",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.boss2",
+    "phase": "G7",
+    "description": "Flagship boss of the Skerries, 3 phases, 2-3 stealable techniques",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.boss3",
+    "phase": "G7",
+    "description": "Flagship boss of the Strait, 3 phases, 2-3 stealable techniques",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.boss-phases-teach",
+    "phase": "G7",
+    "description": "Each boss phase teaches its own lesson (critic confirms per phase)",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.expert-bot",
+    "phase": "G7",
+    "description": "Expert bot beats each boss; recording per boss",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g7.run-end",
+    "phase": "G7",
+    "description": "End of run sequence after the third flagship",
+    "steps": [
+      "sim test",
+      "capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.sfx-full",
+    "phase": "G8",
+    "description": "Full SFX set: every SimEvent and UI action has a sound with clear attack",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.music-baltic",
+    "phase": "G8",
+    "description": "ZzFXM music: Baltic",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.music-skerries",
+    "phase": "G8",
+    "description": "ZzFXM music: Fog Skerries",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.music-strait",
+    "phase": "G8",
+    "description": "ZzFXM music: Storm Strait",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.music-battle",
+    "phase": "G8",
+    "description": "ZzFXM music: battle layer",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.music-port",
+    "phase": "G8",
+    "description": "ZzFXM music: port",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.music-hub",
+    "phase": "G8",
+    "description": "ZzFXM music: hub",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.mix",
+    "phase": "G8",
+    "description": "Mixing buses (music, sfx, ui), ducking music under hitstop",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g8.gate",
+    "phase": "G8",
+    "description": "Gate: loudness ratio check, important hits have a clear attack",
+    "steps": [
+      "audio test/report",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.menu",
+    "phase": "G9",
+    "description": "Main menu without bombastic one-word title or second-person intro",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.settings-rebind-kb",
+    "phase": "G9",
+    "description": "Settings: keyboard rebinding",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.settings-rebind-pad",
+    "phase": "G9",
+    "description": "Settings: gamepad rebinding",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.settings-volume",
+    "phase": "G9",
+    "description": "Settings: music/sfx volumes",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.settings-shake-flash",
+    "phase": "G9",
+    "description": "Settings: shake and flash intensity",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.controls-in-settings",
+    "phase": "G9",
+    "description": "Controls are only listed in settings, nowhere else on screen",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.death-screen",
+    "phase": "G9",
+    "description": "Death screen: short expressive moment, instant path to new run, no stats list",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.perf",
+    "phase": "G9",
+    "description": "60 FPS with 40 objects with particles (Chrome performance trace saved)",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.console-clean",
+    "phase": "G9",
+    "description": "Zero console errors over 10 bot runs in browser",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.deploy",
+    "phase": "G9",
+    "description": "npm run build output works from a static file server (dist/)",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.no-stubs",
+    "phase": "G9",
+    "description": "No TODO/FIXME/placeholder/temp in src",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.readme",
+    "phase": "G9",
+    "description": "README: description and how to run",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g9.ui-bans",
+    "phase": "G9",
+    "description": "UI audit: no ·, —, →, ✦ or emoji as icons; icons are pixel sprites",
+    "steps": [
+      "check script or capture",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g10.sakurai-pass1",
+    "phase": "G10",
+    "description": "Sakurai review over all 14 chapters in docs/reviews/sakurai-final.md as (violated principle, concrete fix, severity)",
+    "steps": [
+      "file exists, every chapter covered"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g10.fixes",
+    "phase": "G10",
+    "description": "All critical and important sakurai findings fixed",
+    "steps": [
+      "each finding linked to commit",
+      "npm run verify exits 0"
+    ],
+    "passes": false
+  },
+  {
+    "id": "g10.sakurai-pass2",
+    "phase": "G10",
+    "description": "Second sakurai pass with zero critical findings",
+    "steps": [
+      "docs/reviews/sakurai-final.md pass 2 section"
+    ],
+    "passes": false
+  }
+]
