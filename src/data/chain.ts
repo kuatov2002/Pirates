@@ -1,0 +1,48 @@
+// The blade chain (GDD: build layer 1). An ordered row of 4-6 slots; each hit of the light combo takes the next filled
+// slot and wraps round. A slot holds a technique (the blow) or a chain modifier, which changes the next technique
+// along the row. The order is the build: two chains of the same pieces fight differently.
+import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
+
+export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel";
+export type ChainModId = "keen" | "lead" | "long";
+export type Slot = TechId | ChainModId | null;
+
+export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> = {
+  light1: { name_ru: "Рубящий", attack: PLAYER_ATTACKS.light1 },
+  light2: { name_ru: "Восходящий", attack: PLAYER_ATTACKS.light2 },
+  light3: { name_ru: "Размашистый", attack: PLAYER_ATTACKS.light3 },
+  lunge: { name_ru: "Выпад", attack: PLAYER_ATTACKS.lunge },
+  sweep: { name_ru: "Подсечка", attack: PLAYER_ATTACKS.sweep },
+  pommel: { name_ru: "Удар гардой", attack: PLAYER_ATTACKS.pommel },
+};
+
+/** Chain modifiers: each one reshapes the technique that comes after it in the row. */
+export const CHAIN_MODS: Record<ChainModId, { name_ru: string; apply: (d: AttackDef) => AttackDef }> = {
+  keen: { name_ru: "Заточка", apply: (d) => ({ ...d, damage: d.damage + 6 }) }, // a keener edge: a deeper cut
+  lead: { name_ru: "Свинец в эфесе", apply: (d) => ({ ...d, posture: d.posture + 14, blockPosture: d.blockPosture + 14, knockback: d.knockback + 1.2, startup: d.startup + 3, hitstop: d.hitstop + 1 }) }, // heavier and slower
+  long: { name_ru: "Длинный клинок", apply: (d) => ({ ...d, reach: [d.reach[0], d.reach[1] + 10] as const }) }, // reaches further
+};
+
+export const CHAIN = {
+  minSlots: 4,
+  maxSlots: 6,
+  start: ["light1", "light2", "light3", null] as Slot[], // the boarder's own three-cut combo, one slot free
+};
+
+export const isTech = (s: Slot): s is TechId => !!s && s in TECHNIQUES;
+export const isChainMod = (s: Slot): s is ChainModId => !!s && s in CHAIN_MODS;
+
+/** From slot `from`: the modifiers met along the row and the technique they land on, and where the next press starts. */
+export function nextInChain(chain: readonly Slot[], from: number): { tech: TechId; mods: ChainModId[]; next: number; wrapped: boolean } {
+  const n = chain.length, mods: ChainModId[] = [];
+  for (let k = 0; k < n; k++) {
+    const i = (from + k) % n, s = chain[i] ?? null;
+    if (isChainMod(s)) mods.push(s);
+    else if (isTech(s)) return { tech: s, mods, next: (i + 1) % n, wrapped: (i + 1) % n === 0 || !chain.slice(i + 1).some(isTech) };
+  }
+  return { tech: "light1", mods, next: 0, wrapped: true }; // a row of nothing but modifiers still swings
+}
+
+export function techniqueDef(tech: TechId, mods: readonly ChainModId[]): AttackDef {
+  return mods.reduce((d, m) => CHAIN_MODS[m].apply(d), TECHNIQUES[tech].attack);
+}

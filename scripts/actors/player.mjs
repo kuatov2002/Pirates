@@ -52,6 +52,18 @@ const L3_WIND = { ...GUARD, crouch: 4, lean: -4, fx: -10, fy: -25, sa: 3.0, bx: 
 const L3_CUT = { ...GUARD, crouch: 6, lean: 7, fx: 23, fy: -25, sa: 0.05, bx: -10, by: -26, ffx: 14, fbx: -12, toeB: true };
 const L3_FOL = { ...L3_CUT, crouch: 6, fx: 18, fy: -22, sa: 0.75 };
 
+// blade-chain techniques: the lunge drives the point out level from a drawn-back guard; the sweep drops low and cuts
+// at the shins; the pommel punches the hilt forward with the blade held up out of the way
+const LU_WIND = { ...GUARD, crouch: 5, lean: -3, fx: 1, fy: -24, sa: 0.0, bx: -8, by: -27, ffx: 9, fbx: -8 };
+const LU_HIT = { ...GUARD, crouch: 9, lean: 9, fx: 27, fy: -25, sa: 0.0, bx: -12, by: -28, ffx: 19, fbx: -14, toeB: true };
+const LU_FOL = { ...LU_HIT, crouch: 8, lean: 6, fx: 21, fy: -24, sa: 0.15 };
+const SW_WIND = { ...GUARD, crouch: 10, lean: -2, fx: -8, fy: -15, sa: 2.9, bx: 9, by: -20, armsFront: true, ffx: 10, fbx: -10 };
+const SW_HIT = { ...GUARD, crouch: 14, lean: 6, fx: 22, fy: -8, sa: 0.12, bx: -10, by: -18, ffx: 15, fbx: -13, toeB: true };
+const SW_FOL = { ...SW_HIT, crouch: 13, fx: 17, fy: -6, sa: 0.6 };
+const PO_WIND = { ...GUARD, crouch: 3, lean: -2, fx: 5, fy: -27, sa: -1.95, bx: 6, by: -22, ffx: 8, fbx: -8 };
+const PO_HIT = { ...GUARD, crouch: 4, lean: 7, fx: 18, fy: -28, sa: -2.05, bx: 5, by: -22, ffx: 12, fbx: -9, toeB: true };
+const PO_FOL = { ...PO_HIT, crouch: 4, lean: 3, fx: 13, fy: -27 };
+
 const H_PREP = { ...GUARD, two: true, crouch: 5, lean: 1, fx: 4, fy: -30, sa: -1.9, ffx: 9, fbx: -8 };
 const H_UP = { ...GUARD, two: true, crouch: 2, lean: -4, fx: -2, fy: -44, sa: -2.65, ffx: 10, fbx: -8, toeF: true };
 const H_CUT = { ...GUARD, two: true, crouch: 8, lean: 7, fx: 19, fy: -17, sa: 0.85, ffx: 13, fbx: -12, toeB: true };
@@ -88,6 +100,9 @@ export const anims = {
   light1: light(PA.light1, L1_WIND, L1_CUT, L1_FOL),
   light2: light(PA.light2, L2_WIND, L2_CUT, L2_FOL),
   light3: light(PA.light3, L3_WIND, L3_CUT, L3_FOL),
+  lunge: light(PA.lunge, LU_WIND, LU_HIT, LU_FOL),
+  sweep: light(PA.sweep, SW_WIND, SW_HIT, SW_FOL),
+  pommel: light(PA.pommel, PO_WIND, PO_HIT, PO_FOL),
   heavy: [[4, H_PREP], [PA.heavy.startup - 4, H_UP], [PA.heavy.active, H_CUT], [PA.heavy.recovery - 6, H_FOL], [6, { ...GUARD, crouch: 5 }]],
   parry: [[5, DEFLECT], [PARRY.stanceFrames - 5, { ...DEFLECT, crouch: 3 }]],
   deflect: [[4, PARRIED], [8, { ...PARRIED, crouch: 4, lean: -1, fy: -33 }]],

@@ -39,7 +39,6 @@ export interface Fighter {
 }
 
 export interface PlayerExtra {
-  combo: number; // next light attack index 0..2
   comboGrace: number; // frames the combo index survives in neutral
   lastParryPress: number; // tick of the last parry press, -9999 if none
   parryWindow: number;
@@ -50,6 +49,10 @@ export interface PlayerExtra {
   jumpHeld: boolean;
   loaded: boolean;
   hook: Hook | null;
+  chainIx: number; // the slot of the blade chain the next light press starts from
+  chainDef: import("../data/attacks.ts").AttackDef | null; // the technique swinging now, as its chain modifiers shaped it
+  chainMods: string[]; // the modifiers that shaped it (for the glint and the ring that show them)
+  chainEnd: boolean; // this technique closes the row: no light cancel out of it, the next press starts the row again
   shroud: number; // the ratlines being climbed (index into level.shrouds), -1 when not climbing
   climbT: number; // 0 at the deck, 1 at the yard
   climbDist: number; // px climbed in this go, for the creak and the hand-over-hand frames
@@ -107,7 +110,7 @@ export type SimEvent =
   | { t: "jump"; x: number; y: number }
   | { t: "land"; x: number; y: number; speed: number; kind: Kind }
   | { t: "step"; x: number; y: number; kind: Kind }
-  | { t: "swing"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean }
+  | { t: "swing"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean; mods?: string[] }
   | { t: "strike"; id: number; attack: string; x: number; y: number; facing: number; heavy: boolean; kind: Kind }
   | { t: "telegraph"; id: number; attack: string; x: number; y: number; unparryable: boolean; facing: number }
   | { t: "hit"; x: number; y: number; dir: number; heavy: boolean; target: Kind; damage: number }
@@ -142,6 +145,7 @@ export type SimEvent =
   | { t: "climbStep"; x: number; y: number }
   | { t: "breach"; x: number; y: number; strong: boolean }
   | { t: "uiMove"; index: number }
+  | { t: "trip"; x: number; y: number }
   | { t: "board"; kind: EntryKind; x: number; y: number }
   | { t: "groan"; x: number; y: number; dir: number }
   | { t: "flood"; x: number; y: number }
@@ -166,6 +170,7 @@ export interface World {
   rng: Rng;
   prevHeld: number;
   mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
+  build: { chain: import("../data/chain.ts").Slot[] }; // the run's build: the blade chain (slots in order)
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

@@ -43,7 +43,7 @@ export function installDevHook(game: Game): void {
       game.world.events.push({ t: "telegraph", id: f.id, attack, x: f.x, y: f.y, unparryable: !enemyType(f.type).attacks[attack]!.parryable, facing: f.facing });
       game.presenter.consume(game.world);
     },
-    set: (path: string, value: number) => {
+    set: (path: string, value: number | string) => {
       const keys = path.split(".");
       let o: Record<string, unknown> = game.world as unknown as Record<string, unknown>;
       for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>;

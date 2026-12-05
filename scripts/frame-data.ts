@@ -15,11 +15,13 @@ const row = (who: string, id: string, d: { startup: number; active: number; reco
   if (!ok) bad.push(`${who}.${id}`);
   rows.push(`| ${who} | ${id} | ${d.startup} / ${m.s} | ${d.active} / ${m.a} | ${d.recovery} / ${m.r} | ${d.parryable ? "yes" : "**no**"} | ${ok ? "ok" : "MISMATCH"} |`);
 };
-for (const id of ["light1", "light2", "light3", "heavy"] as const) {
+for (const id of ["light1", "light2", "light3", "heavy", "lunge", "sweep", "pommel"] as const) {
   const w = createWorld(1);
   w.foes[0]!.x = 460;
-  w.player.combo = ["light1", "light2", "light3"].indexOf(id);
-  w.player.comboGrace = id === "light1" || id === "heavy" ? 0 : 10;
+  // a chain technique is measured as the first slot of a row that holds it
+  if (id === "lunge" || id === "sweep" || id === "pommel") w.build.chain = [id, null, null, null];
+  w.player.chainIx = ["light1", "light2", "light3"].indexOf(id) < 0 ? 0 : ["light1", "light2", "light3"].indexOf(id);
+  w.player.comboGrace = id === "light1" || id === "heavy" || w.build.chain[0] === id ? 0 : 10;
   let s = 0, a = 0, r = 0, seenActive = false;
   for (let i = 0; i < 100; i++) {
     step(w, i === 0 ? (id === "heavy" ? A.heavy : A.light) : 0);

@@ -8,6 +8,8 @@ import { enemyType } from "../data/enemies.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
 
 export function attackDef(f: Fighter): AttackDef {
+  // the hero's blade-chain technique, as its chain modifiers shaped it
+  if (f.kind === "player") { const c = (f as Player).chainDef; if (c && c.id === f.attack) return c; }
   const table: Record<string, AttackDef> = f.kind === "player" ? PLAYER_ATTACKS : enemyType((f as Foe).type).attacks;
   const d = table[f.attack];
   if (!d) throw new Error(`no attack ${f.attack} for ${f.kind}`);
@@ -142,6 +144,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   }
   hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
+  // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
+  if (d.trip && foe.state === "hurt") { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
 }
 
 export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, push: number, at: { x: number; y: number }, heavy: boolean, stop: number): void {

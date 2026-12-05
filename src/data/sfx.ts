@@ -40,6 +40,10 @@ export const SFX = {
   // planking stove in and the sea gushing through: a crack over a long noisy roar
   // the whole hull groaning as she settles by the head or the stern: long, low, wavering
   // a choice moving between the ways aboard: a dry wooden tick
+  // a chain modifier at work on the blade: a bright ring over the windup
+  temper: [0.35, 0, 1200, 0, 0.02, 0.18, 0, 1.6, 0, 0, 300, 0.04, 0, 0, 0, 0, 0, 0.5, 0.03],
+  // feet taken: a thud and a scrape
+  trip: [1.0, 0.1, 80, 0, 0.05, 0.25, 4, 2, -2, 0, 0, 0, 0, 7, 0, 0.1, 0, 0.5, 0.06],
   uiMove: [0.3, 0, 520, 0, 0.01, 0.04, 1, 1, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.4, 0.01],
   // going aboard: boots and a rope's slap on wood
   board: [0.9, 0.1, 90, 0, 0.04, 0.22, 4, 2, -3, 0, 0, 0, 0, 6, 0, 0.1, 0, 0.5, 0.06],
@@ -75,5 +79,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", explosion: "explosion", splash: "splash", throw: "throw", fizzle: "fizzle", ropeCut: "ropeCut", cargoLand: "cargoLand", climbStep: "climbStep", breach: "breach", groan: "groan", uiMove: "uiMove", trip: "trip", board: "board", flood: "flood", swim: "swim", gasp: "gasp", yardCut: "yardCut", yardLand: "yardLand", overboard: "overboard", seaSplash: "seaSplash", toll: "toll", appear: "appear", gust: "gust", reflect: "reflect", shieldRip: "shieldRip", cannon: "cannon", brace: "brace", gunTurn: "hookAttach", restart: "restart",
 };

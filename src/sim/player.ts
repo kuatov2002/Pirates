@@ -1,7 +1,8 @@
 import { A } from "./actions.ts";
 import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
-import { PLAYER_ATTACKS, attackLength, type PlayerAttackId } from "../data/attacks.ts";
+import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
+import { nextInChain, techniqueDef } from "../data/chain.ts";
 import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
@@ -12,7 +13,6 @@ import { CARGO, YARD } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
 
 const ACTION_PRIORITY = [A.parry, A.light, A.heavy, A.shoot, A.hook] as const;
-const COMBO: PlayerAttackId[] = ["light1", "light2", "light3"];
 const COMBO_GRACE = 24;
 
 export function createPlayer(x: number, y: number): Player {
@@ -20,9 +20,9 @@ export function createPlayer(x: number, y: number): Player {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    combo: 0, comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
+    comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
-    shroud: -1, climbT: 0, climbDist: 0,
+    shroud: -1, climbT: 0, climbDist: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
 
@@ -37,7 +37,7 @@ function accepts(p: Player, action: number): boolean {
     case "attack": {
       const d = attackDef(p), afterActive = p.stateT - d.startup - d.active;
       if (action === A.parry) return afterActive >= 0; // parry cancels recovery once the blade has swung
-      if (action === A.light && p.attack !== "light3") return afterActive >= 4;
+      if (action === A.light && (p.attack === "heavy" || !p.chainEnd)) return afterActive >= 4; // the next slot of the chain (a heavy may always follow up)
       return false;
     }
     case "shoot": return action === A.parry && p.stateT > PISTOL.startup;
@@ -45,13 +45,15 @@ function accepts(p: Player, action: number): boolean {
   }
 }
 
-function startAttack(w: World, p: Player, id: PlayerAttackId, held: number): void {
+function startAttack(w: World, p: Player, id: PlayerAttackId, held: number, chained: { def: AttackDef; mods: string[] } | null = null): void {
   const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
   if (dir) p.facing = dir as 1 | -1;
   p.attack = id;
-  setState(p, id === "finisher" ? "finisher" : "attack", attackLength(PLAYER_ATTACKS[id]));
-  const d = PLAYER_ATTACKS[id];
-  w.events.push({ t: "swing", id: p.id, attack: id, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy });
+  p.chainDef = chained?.def ?? null;
+  p.chainMods = chained?.mods ?? [];
+  const d = chained?.def ?? PLAYER_ATTACKS[id];
+  setState(p, id === "finisher" ? "finisher" : "attack", attackLength(d));
+  w.events.push({ t: "swing", id: p.id, attack: id, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, mods: p.chainMods.length ? p.chainMods : undefined });
 }
 
 function fire(w: World, p: Player, action: number, held: number): void {
@@ -69,13 +71,15 @@ function fire(w: World, p: Player, action: number, held: number): void {
   if (action === A.light) {
     const target = w.foes.find((f) => canFinish(p, f));
     if (target) { p.facing = target.x >= p.x ? 1 : -1; startAttack(w, p, "finisher", 0); return; }
-    const id = COMBO[p.state === "attack" ? Math.min(p.combo, 2) : p.comboGrace > 0 ? Math.min(p.combo, 2) : 0]!;
-    p.combo = COMBO.indexOf(id) + 1;
+    // the blade chain: within a combo the next filled slot, otherwise the row from its start
+    const n = nextInChain(w.build.chain, p.state === "attack" || p.comboGrace > 0 ? p.chainIx : 0);
+    p.chainIx = n.next;
+    p.chainEnd = n.wrapped;
     p.comboGrace = 0;
-    startAttack(w, p, id, held);
+    startAttack(w, p, n.tech, held, { def: techniqueDef(n.tech, n.mods), mods: n.mods });
     return;
   }
-  if (action === A.heavy) { p.combo = 0; startAttack(w, p, "heavy", held); return; }
+  if (action === A.heavy) { p.chainIx = 0; startAttack(w, p, "heavy", held); return; }
   if (action === A.shoot) {
     if (p.loaded) { setState(p, "shoot", PISTOL.startup + PISTOL.recovery); return; }
     setState(p, "reload", PISTOL.reloadFrames);
@@ -286,7 +290,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   if (p.invuln > 0) p.invuln--;
   if (p.jumpBuffer > 0) p.jumpBuffer--;
   if (p.onGround) p.coyote = FEEL.coyoteFrames; else if (p.coyote > 0) p.coyote--;
-  if (p.comboGrace > 0 && --p.comboGrace === 0) p.combo = 0;
+  if (p.comboGrace > 0 && --p.comboGrace === 0) p.chainIx = 0; // the row starts again
   const guarding = p.state === "parry" || p.state === "block" || p.state === "blockhit";
   if (!guarding) regenPosture(p, POSTURE.regenDelay, POSTURE.playerRegen, POSTURE.playerMax);
   else p.postureIdle = Math.min(p.postureIdle, POSTURE.regenDelay); // posture holds while guarding

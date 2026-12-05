@@ -30,6 +30,7 @@ export const HEALTH = {
 } as const;
 
 export const HURT = {
+  tripExtra: 24, // a swept foe stays down this much longer than a heavy hit holds him
   playerHitstun: 22,
   playerInvuln: 40,
   playerHitstop: 7,

@@ -102,7 +102,7 @@ export class Presenter {
           break;
         case "strike": {
           const heavy = e.heavy, f = w.foes.find((o) => o.id === e.id);
-          const d = e.kind === "foe" ? (f ? foeAttackOf(f, e.attack) : undefined) : PLAYER_ATTACKS[e.attack as keyof typeof PLAYER_ATTACKS];
+          const d = e.kind === "foe" ? (f ? foeAttackOf(f, e.attack) : undefined) : (w.player.chainDef?.id === e.attack ? w.player.chainDef : PLAYER_ATTACKS[e.attack as keyof typeof PLAYER_ATTACKS]);
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
@@ -144,7 +144,12 @@ export class Presenter {
           this.whiteColor = C.gold3;
           break;
         case "parryPress": this.snd("parryPress", e.x); break;
-        case "swing": this.snd("windup", e.x, e.heavy ? 1 : 0.6); break;
+        case "swing":
+          this.snd("windup", e.x, e.heavy ? 1 : 0.6);
+          // a technique shaped by a chain modifier rings and glints on the blade as it winds up
+          if (e.mods?.length) { this.snd("temper", e.x, 0.6 + 0.2 * e.mods.length); this.vfx.tell(e.x - e.facing * 4, e.y - 34, false); }
+          break;
+        case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
         case "finisher":

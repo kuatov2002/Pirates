@@ -12,6 +12,7 @@ import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYa
 import { createFloods, stepFloods, breathe, stepHeel } from "./water.ts";
 import { dispatchHooks } from "./mods.ts";
 import { MODS } from "../data/modifiers.ts";
+import { CHAIN } from "../data/chain.ts";
 import type { World, Foe } from "./types.ts";
 import { enemyType } from "../data/enemies.ts";
 
@@ -39,7 +40,7 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
 function createWorldShell(seed: number, foeType: string, base: Level): World {
   const level = liveLevel(base);
   return {
-    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, board: null, arrival: null, mods: [],
+    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, board: null, arrival: null, mods: [], build: { chain: [...CHAIN.start] },
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
