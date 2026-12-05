@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
 import { TROPHIES, TROPHY_SLOTS, trophyOf } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
@@ -9,6 +9,8 @@ import { enemyType } from "../data/enemies.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
 
 export function attackDef(f: Fighter): AttackDef {
+  // a vault strike over the top of the ratlines: his own blow, swung fast
+  if (f.kind === "foe" && (f as Foe).brain.vault && f.state === "attack") { const d = enemyType((f as Foe).type).attacks[f.attack]; if (d) return { ...d, startup: VAULT.startup }; }
   // the hero's blade-chain technique, as its chain modifiers shaped it
   if (f.kind === "player") { const c = (f as Player).chainDef; if (c && c.id === f.attack) return c; }
   const table: Record<string, AttackDef> = f.kind === "player" ? PLAYER_ATTACKS : enemyType((f as Foe).type).attacks;
@@ -112,8 +114,18 @@ export function stagger(w: World, foe: Foe): void {
 export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): void {
   if (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe)) return;
   if (foe.state === "dead" || foe.state === "dodge") return;
-  // a man on the ratlines has a fist round them: a light blow rings off his hold, only a heavy tears him loose
-  if (foe.state === "climb" && !d.heavy && p.attack !== "heavy") {
+  // a man on the ratlines has a fist round them: a light blow rings off his hold, a heavy tears him loose (his balance,
+  // not his blood) and he will not try the ratlines again for a while
+  if (foe.state === "climb" && (d.heavy || p.attack === "heavy")) {
+    p.swingHit = true;
+    addPosture(foe, VAULT.tornPosture, POSTURE.enemyMax);
+    setState(foe, "hurt", HURT.heavyHitstun); foe.vx = (Math.sign(foe.x - p.x) || 1) * 1.6; foe.vy = -1; foe.onGround = false;
+    foe.brain.noClimbUntil = w.tick + VAULT.regrip;
+    freeze(p, d.hitstop); freeze(foe, d.hitstop);
+    w.events.push({ t: "hit", x: foe.x, y: foe.y - 24, dir: Math.sign(foe.x - p.x) || 1, heavy: true, target: "foe", damage: 0 });
+    return;
+  }
+  if (foe.state === "climb") {
     p.swingHit = true; freeze(p, PARRY.blockHitstop); freeze(foe, PARRY.blockHitstop);
     w.events.push({ t: "block", x: foe.x, y: foe.y - 24, dir: Math.sign(foe.x - p.x) || 1, heavy: false, target: "foe" });
     return;
@@ -170,6 +182,7 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   const broken = addPosture(foe, posture, POSTURE.enemyMax);
   if (foe.state === "stagger") return; // already open: hits land but the window does not close
   if (broken || foe.hp <= 0) return stagger(w, foe);
+  if (foe.state === "attack" && foe.brain.vault && !heavy) return; // nothing light stops a vault strike
   // light hits do not interrupt a heavy windup past its midpoint: hyper armour makes heavies a real threat
   if (foe.state === "attack" && !heavy) {
     const d = enemyType(foe.type).attacks[foe.attack];
@@ -252,7 +265,7 @@ export function stepBullets(w: World): void {
       }
       if (b.kind === "wave") {
         // a ringing wave along the planks: only feet on the deck feel it
-        if (p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(b.x - p.x) <= p.w / 2 + 2 && Math.abs(p.y - w.level.floorY) < 4) {
+        if (p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(b.x - p.x) <= p.w / 2 + 2 && Math.abs(p.y - (b.y + 4)) < 6) { // on the deck the wave rolls along
           hurtPlayer(w, p, 1, dir * 1.5, { x: p.x, y: p.y - 8 }, false);
           if (p.state === "hurt") p.stateLen += 18; // the toll rings in the head: a longer stun
           b.life = 0;

@@ -17,7 +17,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, vault: false, noClimbUntil: 0 },
     elite: false,
   };
 }
@@ -81,6 +81,7 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false): v
   if (d.ranged) aim(w, f);
   if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
   f.brain.sigHp = w.player.hp;
+  f.brain.vault = false; // a vault strike is marked by whoever starts it, after this
   // a foe with a blade who has just thrown in from range comes in for the next blade turn (the bell-ringer swings too)
   f.brain.pressIn = isRangedAttack(d) && Object.values(enemyType(f.type).attacks).some((q) => !isRangedAttack(q)) && w.foes.length > 1;
   // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
@@ -188,7 +189,12 @@ export function stepFoe(w: World, f: Foe): void {
         // the hero is near a rail: work round to his inner side, so the next blow drives him over (the wind herds from anywhere)
         const inner = p.x < (w.level.left + w.level.right) / 2 ? 1 : -1, spot = p.x + inner * (AI.idealDist[0] + 6);
         want = Math.abs(spot - f.x) > 6 ? Math.sign(spot - f.x) : 0;
-      } else if (!sameLevel) want = dist > 8 ? Math.sign(dx) * 0.6 : 0; // wait under the player rather than chase upward
+      } else if (!sameLevel) {
+        // under a hero on a raised deck: get under its edge (where the hop can take you), else wait beneath him
+        const deck = p.y < f.y ? w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && p.x >= q.x0 - 2 && p.x <= q.x1 + 2) : undefined;
+        const tx = deck ? Math.max(deck.x0 + 8, Math.min(deck.x1 - 8, p.x)) : p.x;
+        want = Math.abs(tx - f.x) > (deck ? 2 : 8) ? Math.sign(tx - f.x) * (deck ? 1 : 0.6) : 0;
+      }
       else if (dist > (b.pressIn ? AI.farDist - 6 : AI.idealDist[1])) want = Math.sign(dx); // pressing in: right up to blade range
       else if (dist < AI.idealDist[0]) want = -Math.sign(dx);
       // a hero up on a low deck is no refuge: hop up onto it; a hero on the deck below: drop through to him
@@ -210,7 +216,7 @@ export function stepFoe(w: World, f: Foe): void {
       }
       // a hero up on a yard is no refuge either: a rope-cutter goes to the halyard's pin to bring it down under him; a
       // blade goes up the ratlines after him, one at a time
-      if (!waiting && !shooter && !lobber && f.onGround && p.onGround && rise > HOP.maxRise) {
+      if (!waiting && !shooter && !lobber && f.onGround && p.onGround && rise > HOP.maxRise && w.tick >= b.noClimbUntil) {
         // the pin is only for a cutter who may drop the yard (one who goes to the pin himself)
         const pin = AI.ropeCutter && (AI.ropeCutRange ?? 64) <= 64 && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
         // the ratlines whose foot is nearest, of those the hero is not standing at the head of
@@ -253,7 +259,11 @@ export function stepFoe(w: World, f: Foe): void {
       if (d.feint && f.stateT === d.feint.at) { startFoeAttack(w, f, d.feint.into, true); break; } // the real blow comes now
       if (d.teleport && f.stateT === d.startup) {
         // out of the fog behind the hero, already facing him
-        f.x = Math.max(w.level.left + 10, Math.min(w.level.right - 10, p.x - p.facing * d.teleport.behind));
+        // on the hero's own plank: behind him if there is room on it, otherwise on his other side
+        const plank = w.level.platforms.find((q) => Math.abs(q.y - p.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1);
+        let tx = p.x - p.facing * d.teleport.behind;
+        if (plank && (tx < plank.x0 + 6 || tx > plank.x1 - 6)) tx = p.x + p.facing * d.teleport.behind;
+        f.x = Math.max(plank ? plank.x0 + 6 : w.level.left + 10, Math.min(plank ? plank.x1 - 6 : w.level.right - 10, tx));
         f.y = p.y; f.vx = 0; f.vy = 0;
         f.facing = p.x >= f.x ? 1 : -1;
         w.events.push({ t: "appear", x: f.x, y: f.y });
@@ -346,7 +356,7 @@ export function stepFoe(w: World, f: Foe): void {
         setState(f, "move"); f.onGround = !!top;
         // over the top with the blade already moving: a hero waiting at the head meets a vault strike, not a free kill
         const near = Math.abs(p.x - f.x) < 44 && Math.abs(p.y - f.y) < 4;
-        if (top && near) { f.facing = p.x >= f.x ? 1 : -1; const id = choose(w, f, 0); if (!isRangedAttack(T.attacks[id]!) && tokenFree(w, f, id)) startFoeAttack(w, f, id); }
+        if (top && near) { f.facing = p.x >= f.x ? 1 : -1; const id = choose(w, f, 0); if (!isRangedAttack(T.attacks[id]!)) { startFoeAttack(w, f, id); b.vault = true; } }
       }
       return; // held on the ratlines: no gravity
     }

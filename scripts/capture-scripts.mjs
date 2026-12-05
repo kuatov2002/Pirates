@@ -24,7 +24,7 @@ export const CAPTURES = {
   "musketeer-jump": { scenario: "musketeer-open", frames: 90, steps: [[1, "set", "foes.0.brain.cooldown", 9999], [8, "foe", "shot"], [8 + 44 - 12, "press", ["jump"], 14]] },
   "rope-cut": { scenario: "duel:deckhand", frames: 110, steps: [[1, "set", "player.x", 216], [1, "set", "foes.0.x", 256], [1, "set", "foes.0.brain.cooldown", 0]] },
   // the halyard: cut at its pin with the blade, parted by a pistol ball, and cut by the witch over a hero under the yard
-  "yard-drop": { scenario: "duel:deckhand,cook", frames: 120, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.0.x", 222], [1, "set", "foes.1.x", 262], [1, "set", "player.x", 150], [1, "set", "player.facing", -1], [12, "press", ["light"], 1]] },
+  "yard-drop": { scenario: "duel:deckhand,cook", frames: 120, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.0.x", 240], [1, "set", "foes.1.x", 310], [1, "set", "player.x", 150], [1, "set", "player.facing", -1], [12, "press", ["light"], 1]] },
   "yard-shot": { scenario: "duel:deckhand", frames: 110, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 240], [1, "set", "player.x", 60], [1, "set", "player.facing", 1], [8, "press", ["shoot"], 1]] },
   "yard-witch": { scenario: "duel:storm-witch", frames: 150, steps: [[1, "set", "player.x", 240], [1, "set", "foes.0.x", 120], [1, "set", "foes.0.brain.cooldown", 0]] },
   // a gunman firing up at a hero on the forecastle: the flash, the tracer and the ball share one rising line

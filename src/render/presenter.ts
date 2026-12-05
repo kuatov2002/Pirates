@@ -1,7 +1,7 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -259,7 +259,12 @@ export class Presenter {
   private foeTag(w: World, f: Foe): [string, number] {
     switch (f.state) {
       // a swing caught on the hero's guard holds the locked-blades pose through the block freeze
-      case "attack": return [f.attack, f.stateT];
+      case "attack": {
+        // a vault strike runs its windup fast: the windup pose is played through in the vault's own frames
+        const base = f.brain.vault ? foeAttackOf(f, f.attack)?.startup : undefined;
+        if (base && base > VAULT.startup) return [f.attack, f.stateT < VAULT.startup ? Math.floor((f.stateT * base) / VAULT.startup) : f.stateT + base - VAULT.startup];
+        return [f.attack, f.stateT];
+      }
       // a swing caught on the hero's guard: locked blades through the freeze, then the rebound
       case "guardhit": return f.blocked && f.freeze > 0 ? [f.attack === "overhead" ? "clashhigh" : "clash", 0] : [f.blocked ? "parried" : "guardhit", f.stateT];
       case "pulled": return ["hurt", f.stateT];

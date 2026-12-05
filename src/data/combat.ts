@@ -111,6 +111,12 @@ export const FLOOD = {
   gurgleEvery: 45, // the rising water is heard this often
 } as const;
 
+export const VAULT = {
+  startup: 8, // a blow swung as he comes over the top of the ratlines: the creaking climb was its warning
+  regrip: 240, // frames a foe torn off the ratlines waits before he climbs again
+  tornPosture: 30, // what tearing him loose costs him (balance, not blood)
+} as const;
+
 export const MUSKET = {
   maxSlope: 0.6, // the steepest a musket can be laid: px of rise per px of range (enough to reach a yard from across the deck)
 } as const;

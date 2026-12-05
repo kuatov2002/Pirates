@@ -52,7 +52,7 @@ Each cell: win rate / median time to kill / perfect parries per foe swing met.
 ${rows.join("\n")}
 
 Newbie (mashes parry, slow reactions) overall win rate: **${newbieRate.toFixed(1)}%** (gate: under 25%).
-Same newbie with an early-biased jump (6-24 f before impact): ${altRate.toFixed(1)}% (the gate's margin).
+Same newbie with an early-biased jump (6-24 f before impact): ${altRate.toFixed(1)}% (the gate's margin); mean of the two models: ${((newbieRate + altRate) / 2).toFixed(1)}%.
 `;
 mkdirSync("docs/reviews/G2", { recursive: true });
 writeFileSync("docs/reviews/G2/metrics.md", md);

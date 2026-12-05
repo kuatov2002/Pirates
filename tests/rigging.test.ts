@@ -192,3 +192,54 @@ describe("critic G2 pass 7 fixes", () => {
     }
   });
 });
+
+describe("critic G2 pass 8 fixes", () => {
+  // the hero walks to the head of whichever ratlines are being climbed and strikes every 4 frames
+  const masher = (type: string, seed: number, press: number) => {
+    const w = createWorld(seed, type), p = w.player, heads = (w.level.shrouds ?? []).map((s) => s.x1);
+    step(w, 0);
+    let hit = false;
+    for (let i = 0; i < 1800 && w.phase === "fight"; i++) {
+      const climber = w.foes.find((f) => f.state === "climb");
+      const at = climber ? heads[climber.brain.shroud]! : heads[0]!;
+      if (p.state === "move") { p.x = at + (at < 240 ? 4 : -4); p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = at < 240 ? -1 : 1; }
+      const near = w.foes.some((f) => Math.abs(f.x - p.x) < 34 && f.state !== "dead");
+      const hp = p.hp; step(w, near && i % 4 === 0 ? press : 0); if (p.hp < hp) hit = true;
+    }
+    return { killed: w.foes[0]!.hp <= 0 || w.foes[0]!.state === "dead", hit };
+  };
+  it("the head of the ratlines is no free kill: an adaptive masher, light or heavy, never kills unhit", () => {
+    for (const type of ["duelist", "novice-flail", "monk-bell"]) for (const press of [A.light, A.heavy]) for (let s = 1; s <= 6; s++) {
+      const r = masher(type, 500 + s, press);
+      expect(!r.killed || r.hit, `${type} seed ${500 + s} ${press === A.light ? "light" : "heavy"}`).toBe(true);
+    }
+  });
+  it("the monk and the shade reach a still hero anywhere on the yard", () => {
+    for (const type of ["monk-bell", "fog-shade"]) for (const x of [206, 240, 274]) {
+      let ok = 0;
+      for (let s = 1; s <= 6; s++) {
+        const w = createWorld(500 + s, type), p = w.player;
+        step(w, 0);
+        let touched = false;
+        for (let i = 0; i < 600 && !touched; i++) {
+          if (p.state === "move") { p.x = x; p.y = 132; p.vx = 0; p.vy = 0; p.onGround = true; }
+          const hp = p.hp; step(w, 0); touched = p.hp < hp;
+        }
+        if (touched) ok++;
+      }
+      expect(ok, `${type} at ${x}`).toBeGreaterThanOrEqual(5);
+    }
+  });
+  it("no spot on a raised deck is a refuge: every x on both decks is reached by a blade within 15 s", () => {
+    for (const deck of [{ x0: 24, x1: 100 }, { x0: 380, x1: 456 }]) for (let x = deck.x0 + 8; x <= deck.x1 - 6; x += 8) {
+      const w = createWorld(501, "duelist"), p = w.player;
+      step(w, 0);
+      let touched = false;
+      for (let i = 0; i < 900 && !touched; i++) {
+        if (p.state === "move") { p.x = x; p.y = 200; p.vx = 0; p.vy = 0; p.onGround = true; }
+        const hp = p.hp; step(w, 0); touched = p.hp < hp;
+      }
+      expect(touched, `hero at ${x}`).toBe(true);
+    }
+  });
+});

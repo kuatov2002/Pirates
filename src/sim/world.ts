@@ -153,7 +153,7 @@ function separate(w: World): void {
     a.x -= s * push; b.x += s * push;
   }
   for (const f of w.foes) {
-    if (f.state === "dead" || p.state === "dead" || p.state === "zip") continue;
+    if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
     if (Math.abs(p.y - f.y) > 16) continue;
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;

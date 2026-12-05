@@ -91,6 +91,8 @@ export interface FoeBrain {
   climbLost: number; // frames the hero has been off the yard this climber is going up to
   read: boolean; // an elite whose signature the hero has read: finish him and it is the hero's
   sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
+  vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it
+  noClimbUntil: number; // torn off the ratlines: he will not climb again before this tick
 }
 
 export interface Player extends Fighter, PlayerExtra {}
