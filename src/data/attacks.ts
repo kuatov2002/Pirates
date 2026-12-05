@@ -18,6 +18,7 @@ export interface AttackDef {
   heavy: boolean; // heavy class: longer hitstop on block, heavy hit reaction
   trail?: "light" | "rising" | "sweep" | "heavy" | "thrust" | "low"; // which blade trail the presenter draws
   tell?: readonly [number, number]; // where an unparryable windup glows, px from the feet facing right (default: blade point)
+  ranged?: { speed: number; muzzle: readonly [number, number] }; // fires a ball on the first active frame instead of a hitbox
 }
 
 const a = (d: AttackDef) => d;
@@ -40,6 +41,13 @@ export const DUELIST_ATTACKS = {
 export const DECKHAND_ATTACKS = {
   poke: a({ trail: "thrust", id: "poke", startup: 22, active: 4, recovery: 22, reach: [10, 50], height: [-34, -18], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 5, trauma: 0.35, parryable: true, step: 0.4, heavy: false }),
   sweep: a({ trail: "low", tell: [-26, -8], id: "sweep", startup: 30, active: 5, recovery: 28, reach: [4, 44], height: [-11, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 1.5, hitstop: 6, trauma: 0.4, parryable: false, step: 0.3, heavy: true }),
+} as const;
+
+// Musketeer: a long aim with a smouldering match (unparryable: get out of the line or knock him off his aim)
+// and a quick butt-stroke for anyone who closes in.
+export const MUSKETEER_ATTACKS = {
+  shot: a({ ranged: { speed: 14, muzzle: [30, -27] }, tell: [6, -27], id: "shot", startup: 44, active: 1, recovery: 34, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2.6, hitstop: 5, trauma: 0.4, parryable: false, step: 0, heavy: true }),
+  butt: a({ trail: "heavy", id: "butt", startup: 18, active: 3, recovery: 20, reach: [4, 28], height: [-38, -10], damage: 1, posture: 0, blockPosture: 22, knockback: 3.2, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;

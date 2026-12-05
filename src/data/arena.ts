@@ -15,6 +15,7 @@ export const ARENA = {
     { x: 200, y: 130 },
     { x: 280, y: 130 },
   ] as readonly Anchor[],
+  barrels: [110, 372] as readonly number[], // x of powder barrels on the main deck
   playerStart: 150,
   foeStart: 330,
 } as const;

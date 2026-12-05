@@ -1,15 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { createWorld, step, type World } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
-import { setState } from "../src/sim/body.ts";
+import { startFoeAttack } from "../src/sim/foe.ts";
 import { ENEMIES } from "../src/data/enemies.ts";
-import { attackLength } from "../src/data/attacks.ts";
 import type { SimEvent } from "../src/sim/types.ts";
 
 function force(w: World, id: string) {
   const f = w.foes[0]!;
-  f.attack = id; f.facing = w.player.x >= f.x ? 1 : -1;
-  setState(f, "attack", attackLength(ENEMIES[f.type]!.attacks[id]!));
+  f.facing = w.player.x >= f.x ? 1 : -1;
+  startFoeAttack(w, f, id);
 }
 function setup(type: string, gap: number) {
   const w = createWorld(5, type); w.player.x = 200; w.foes[0]!.x = 200 + gap; w.foes[0]!.brain.cooldown = 1e9;
@@ -49,5 +48,33 @@ describe("deckhand", () => {
     const seen = new Set<string>();
     for (let s = 1; s <= 3; s++) { const w = createWorld(s, "deckhand"), b = createBot("skilled", s); for (let i = 0; i < 2400; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); } }
     expect([...seen].sort()).toEqual(["poke", "sweep"]);
+  });
+});
+
+describe("musketeer", () => {
+  it("shoots the hero at chest height; a jump at the right time clears the ball", () => {
+    const hit = setup("musketeer", 130), log: SimEvent[] = [];
+    hit.barrels = [];
+    force(hit, "shot");
+    for (let i = 0; i < 70; i++) { step(hit, 0); log.push(...hit.events); }
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
+    const jump = setup("musketeer", 130), log2: SimEvent[] = [];
+    jump.barrels = [];
+    force(jump, "shot");
+    for (let i = 1; i <= 70; i++) { step(jump, i >= 30 && i <= 44 ? A.jump : 0); log2.push(...jump.events); }
+    expect(log2.some((e) => e.t === "hit" && e.target === "player")).toBe(false);
+  });
+  it("aims at a powder barrel beside the hero, and the blast hurts the hero", async () => {
+    const { startFoeAttack } = await import("../src/sim/foe.ts");
+    const w = createWorld(4, "musketeer"), log: SimEvent[] = [];
+    w.player.x = 102; w.foes[0]!.x = 260; w.foes[0]!.brain.cooldown = 1e9;
+    let explodedNearHero = false;
+    for (let tries = 0; tries < 5 && !explodedNearHero; tries++) {
+      startFoeAttack(w, w.foes[0]!, "shot");
+      for (let i = 0; i < 80; i++) { step(w, 0); log.push(...w.events); }
+      explodedNearHero = log.some((e) => e.t === "explosion" && Math.abs(e.x - 110) < 2);
+    }
+    expect(explodedNearHero).toBe(true);
+    expect(log.some((e) => e.t === "hit" && e.target === "player")).toBe(true);
   });
 });

@@ -1,0 +1,37 @@
+// Props drawn as pixel rows in the game palette and written as cosprite sprites (assets/props/*.sprite.json).
+import { writeFileSync, mkdirSync } from "node:fs";
+
+const sprite = (w, h, palette, frames, pivot, tags) => ({
+  format: "cosprite/sprite@1", width: w, height: h, encoding: "indexed", palette: ["#00000000", ...palette.map((c) => c + "ff")],
+  layers: [{ id: "body", name: "Body", visible: true, opacity: 1 }], frames: frames.map(() => ({ duration: 100 })), tags, pivot,
+  cels: { body: frames.map((rows) => rows.map((r) => [...r].map((ch) => (ch === "." ? "00" : (parseInt(ch, 36)).toString(16).padStart(2, "0"))).join(""))) },
+});
+
+// powder barrel: oak staves lit from the left, iron hoops, a painted powder mark; frame 1 is the lit fuse
+// 1 ink, 2 wood0, 3 wood1, 4 wood2, 5 wood3, 6 steel0, 7 steel1, 8 red2, 9 gold3, a danger
+const barrel = [
+  "...1111111111...",
+  "..155555444431..",
+  ".15776777766631.",
+  ".15544444443331.",
+  "1554444444433331",
+  "1554448884433331",
+  "1554488888433331",
+  "1776777777766661",
+  "1554448884433331",
+  "1554444444433331",
+  "1554444444433331",
+  "1554444444433331",
+  "1776777777766661",
+  ".15544444443331.",
+  ".15544444433331.",
+  ".15776777766631.",
+  "..155544443331..",
+  "...1111111111...",
+];
+const lit = barrel.map((r, i) => (i === 0 ? "...1111aa111111." : i === 1 ? "..15555944443a1." : r));
+mkdirSync("assets/props", { recursive: true });
+writeFileSync("assets/props/barrel.sprite.json", JSON.stringify(sprite(16, 18,
+  ["#140f1c", "#3a2218", "#5e3a24", "#8c5c34", "#ba864a", "#3e3e50", "#6e7290", "#d23c3c", "#fff6c0", "#ff5a32"],
+  [barrel, lit], { x: 8, y: 18 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }, { name: "lit", from: 1, to: 1, direction: "forward" }])));
+console.log("props: barrel");

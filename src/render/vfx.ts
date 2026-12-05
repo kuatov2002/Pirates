@@ -10,6 +10,7 @@ import * as muzzle from "pixelfx/fx/projectiles/muzzle-pistol";
 import { W, H } from "./screen.ts";
 import * as clash from "./fx/clash.ts";
 import * as glint from "./fx/glint.ts";
+import * as blastFx from "./fx/blast.ts";
 
 export const RAMPS = {
   steel: ["#1c2440", "#24395e", "#3e3e50", "#6e7290", "#aab2c4", "#eef0f4", "#fff6c0"],
@@ -125,6 +126,11 @@ export class Vfx {
   }
   bulletHit(x: number, y: number, dir: number, feetY: number): void {
     this.spawn(bulletImpact, { x, y: feetY, flip: dir < 0, height: Math.max(4, feetY - y), palette: RAMPS.warm });
+  }
+  blast(x: number, y: number): void {
+    this.spawn(blastFx as unknown as FxModule, { x, y, light: 1 });
+    this.dust(x - 20, y, -1, 8);
+    this.dust(x + 20, y, 1, 8);
   }
   tell(x: number, y: number, danger: boolean): void {
     this.spawn(glint as unknown as FxModule, { x, y, danger, light: danger ? 1 : 0.6 });

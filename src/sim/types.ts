@@ -69,6 +69,7 @@ export interface FoeBrain {
   riposte: boolean;
   thinkIn: number;
   passive: boolean; // a practice dummy: never attacks or guards on its own
+  aimY: number; // height a ranged foe fires at (chest, or a barrel)
   taken: number; // hits taken in the current stagger-free punish; the guard comes back after AI.punishHits
 }
 
@@ -76,6 +77,7 @@ export interface Player extends Fighter, PlayerExtra {}
 export interface Foe extends Fighter { type: string; brain: FoeBrain }
 
 export interface Bullet { x: number; y: number; vx: number; life: number; owner: number }
+export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
 
 export type SimEvent =
   | { t: "jump"; x: number; y: number }
@@ -92,7 +94,7 @@ export type SimEvent =
   | { t: "stagger"; x: number; y: number }
   | { t: "finisher"; x: number; y: number; dir: number }
   | { t: "death"; x: number; y: number; kind: Kind }
-  | { t: "shot"; x: number; y: number; dir: number }
+  | { t: "shot"; x: number; y: number; dir: number; feet: number }
   | { t: "bulletHit"; x: number; y: number; dir: number; target: Kind | "none" }
   | { t: "reloadStart"; x: number; y: number }
   | { t: "reloaded"; x: number; y: number }
@@ -100,6 +102,7 @@ export type SimEvent =
   | { t: "hookAttach"; x: number; y: number; on: "anchor" | "foe" }
   | { t: "dodge"; x: number; y: number }
   | { t: "bodyFall"; x: number; y: number }
+  | { t: "explosion"; x: number; y: number }
   | { t: "restart" };
 
 export type Phase = "fight" | "dead" | "won";
@@ -112,6 +115,7 @@ export interface World {
   player: Player;
   foes: Foe[];
   bullets: Bullet[];
+  barrels: Barrel[];
   events: SimEvent[];
   phase: Phase;
   phaseT: number;

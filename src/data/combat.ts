@@ -69,6 +69,17 @@ export const HOOK = {
   hangFrames: 10,
 } as const;
 
+export const BARREL = {
+  radius: 46,
+  damagePlayer: 2,
+  damageFoe: 30,
+  postureFoe: 45,
+  push: 4.2,
+  chainFuse: 9, // frames before a neighbouring barrel catches
+  w: 14,
+  h: 18,
+} as const;
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

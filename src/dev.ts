@@ -3,7 +3,7 @@ import { A, type ActionName } from "./sim/actions.ts";
 import { SCENARIOS } from "./data/scenarios.ts";
 import { attackLength } from "./data/attacks.ts";
 import { enemyType } from "./data/enemies.ts";
-import { setState } from "./sim/body.ts";
+import { startFoeAttack } from "./sim/foe.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, type Game } from "./main.ts";
 
@@ -35,7 +35,8 @@ export function installDevHook(game: Game): void {
       const f = game.world.foes[0]!;
       f.attack = attack;
       f.facing = game.world.player.x >= f.x ? 1 : -1;
-      setState(f, "attack", attackLength(enemyType(f.type).attacks[attack]!));
+      startFoeAttack(game.world, f, attack);
+      game.world.events.length = 0;
       game.world.events.length = 0;
       game.world.events.push({ t: "telegraph", id: f.id, attack, x: f.x, y: f.y, unparryable: !enemyType(f.type).attacks[attack]!.parryable, facing: f.facing });
       game.presenter.consume(game.world);

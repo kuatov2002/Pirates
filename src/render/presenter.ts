@@ -15,6 +15,8 @@ import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import playerDoc from "../../assets/actors/player.sprite.json";
 import duelistDoc from "../../assets/actors/duelist.sprite.json";
 import deckhandDoc from "../../assets/actors/deckhand.sprite.json";
+import barrelDoc from "../../assets/props/barrel.sprite.json";
+import musketeerDoc from "../../assets/actors/musketeer.sprite.json";
 
 const foeAttackOf = (f: Foe, id: string): AttackDef | undefined => enemyType(f.type).attacks[id];
 
@@ -45,7 +47,7 @@ export class Presenter {
   lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
   constructor() {
-    this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc), deckhand: loadSprite(deckhandDoc as SpriteDoc) };
+    this.sprites = { player: loadSprite(playerDoc as SpriteDoc), duelist: loadSprite(duelistDoc as SpriteDoc), deckhand: loadSprite(deckhandDoc as SpriteDoc), barrel: loadSprite(barrelDoc as SpriteDoc), musketeer: loadSprite(musketeerDoc as SpriteDoc) };
   }
 
   private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }
@@ -73,7 +75,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
+          if (e.attack !== "finisher" && !stopped && !d?.ranged) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind);
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
@@ -115,7 +117,7 @@ export class Presenter {
           break;
         case "death": this.snd(e.kind === "player" ? "deathPlayer" : "deathFoe", e.x); break;
         case "shot":
-          this.vfx.muzzle(e.x, e.y, e.dir, w.player.y);
+          this.vfx.muzzle(e.x, e.y, e.dir, e.feet);
           this.tracers.push({ x0: e.x, x1: e.x + e.dir * 220, y: e.y, life: 4 });
           this.snd("shot", e.x);
           this.shake(0.22, -e.dir);
@@ -127,6 +129,7 @@ export class Presenter {
         case "hookAttach": this.snd("hookAttach", e.x); this.shake(0.1); break;
         case "dodge": this.snd("dodge", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "bodyFall": this.snd("bodyFall", e.x); this.vfx.dust(e.x - 16, e.y, -1, 8); this.vfx.dust(e.x + 16, e.y, 1, 8); this.shake(0.22); break;
+        case "explosion": this.vfx.blast(e.x, e.y + 9); this.snd("explosion", e.x); this.shake(0.7, 0); this.whiteout = Math.max(this.whiteout, 1); this.whiteColor = C.gold3; break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -211,6 +214,7 @@ export class Presenter {
     ctx.drawImage(this.backdrop, 0, 0);
     drawLive(ctx, w.tick);
     this.vfx.draw(ctx, "back", 0, 0);
+    for (const b of w.barrels) if (b.alive) drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
 
     const lerp = (f: Fighter) => {
       const p = prev.get(f.id) ?? f;

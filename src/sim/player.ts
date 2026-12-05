@@ -241,7 +241,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
         const mx = p.x + p.facing * 20, my = p.y + PISTOL.muzzleY;
         w.bullets.push({ x: mx, y: my, vx: p.facing * 16, life: Math.ceil(PISTOL.range / 16), owner: p.id });
         p.vx = -p.facing * 1.4;
-        w.events.push({ t: "shot", x: mx, y: my, dir: p.facing });
+        w.events.push({ t: "shot", x: mx, y: my, dir: p.facing, feet: p.y });
       }
       if (ends) setState(p, "move");
       break;

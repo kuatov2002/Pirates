@@ -299,6 +299,14 @@ const haft = (T, from, to, a, d, r = 0.8) => {
   for (let i = from; i <= to; i += 0.4) for (let k = -r; k <= r + 0.01; k += 0.4) T(i, k, k > 0.1 ? d : a);
 };
 export const WEAPONS = {
+  // a matchlock musket: walnut stock under the hand, a long dark barrel, a brass lock
+  musket: { two: 9, draw(T) {
+    for (let i = -9; i <= 3; i += 0.4) for (let k = -1.2; k <= 1.8; k += 0.4) T(i, k + (i < -4 ? (i + 4) * -0.25 : 0), k > 1 ? STEEL.woodD : STEEL.wood);
+    for (let i = 3; i <= 31; i += 0.4) for (let k = -1.2; k <= -0.2; k += 0.4) T(i, k, k < -0.8 ? STEEL.b : STEEL.dark);
+    for (let i = 3; i <= 18; i += 0.4) T(i, 0.4, STEEL.wood);
+    for (let i = -1; i <= 1.5; i += 0.4) T(i, -1.8, STEEL.gold);
+    T(31.4, -0.8, STEEL.hi);
+  } },
   // a boathook: a long ash haft with an iron point and a back-curved hook
   boathook: { two: -10, draw(T) {
     haft(T, -16, 30, STEEL.wood, STEEL.woodD, 0.6);

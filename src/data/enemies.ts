@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -18,6 +18,7 @@ export interface EnemyAI {
   punishHits: number; // a parried foe eats this many hits, then the next one meets his guard
   readsMash: boolean; // after three blocked hits in a row he deflects the fourth and ripostes
   riposte: string | null;
+  barrelChance?: number; // a ranged foe aims at a powder barrel next to the hero this often
 }
 
 export interface EnemyType {
@@ -43,8 +44,16 @@ export const DECKHAND_AI: EnemyAI = {
   guardReactDist: 40, guardChance: 0.15, guardFrames: 24, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
 };
 
+export const MUSKETEER_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [50, 100], afterHurtCooldown: 34, idealDist: [100, 150], attackDist: 190, farDist: 30, walkSpeed: 0.8,
+  weights: { shot: { near: 0, far: 1 }, butt: { near: 1, far: 0 } },
+  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
+  barrelChance: 0.85,
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
+  musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

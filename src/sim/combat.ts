@@ -1,5 +1,6 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL } from "../data/combat.ts";
+import { ignite } from "./props.ts";
 import { addPosture, setState } from "./body.ts";
 import { enemyType } from "../data/enemies.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
@@ -173,22 +174,38 @@ export function canFinish(p: Player, foe: Foe): boolean {
   return foe.state === "stagger" && Math.abs(foe.x - p.x) <= FINISH.range && Math.abs(foe.y - p.y) < 20;
 }
 
+/** Bullets fly in 4 sub-steps per frame. The hero's hit foes; foes' bullets hit the hero (no parry: dodge, hook or
+ * interrupt the aim). Both set off powder barrels. */
 export function stepBullets(w: World): void {
+  const p = w.player;
   for (const b of w.bullets) {
-    const steps = 4, dx = b.vx / steps;
+    const steps = 4, dx = b.vx / steps, mine = b.owner === p.id;
     for (let s = 0; s < steps && b.life > 0; s++) {
       b.x += dx;
-      for (const foe of w.foes) {
-        if (foe.state === "dead" || foe.state === "dodge") continue;
-        if (Math.abs(b.x - foe.x) <= foe.w / 2 && b.y >= foe.y - foe.h && b.y <= foe.y) {
-          const dir = Math.sign(b.vx);
-          hurtFoe(w, foe, PISTOL.damage, PISTOL.posture, dir * PISTOL.knockback, { x: b.x, y: b.y }, true, PISTOL.hitstop);
-          w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" });
-          b.life = 0;
-          break;
-        }
+      const dir = Math.sign(b.vx);
+      const barrel = w.barrels.find((r) => r.alive && Math.abs(b.x - r.x) <= BARREL.w / 2 && b.y >= r.y - BARREL.h && b.y <= r.y);
+      if (barrel) {
+        ignite(barrel, 1);
+        w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" });
+        b.life = 0;
+        break;
       }
-      if (b.life > 0 && (b.x < 20 || b.x > 460)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir: Math.sign(b.vx), target: "none" }); b.life = 0; }
+      if (mine) {
+        for (const foe of w.foes) {
+          if (foe.state === "dead" || foe.state === "dodge") continue;
+          if (Math.abs(b.x - foe.x) <= foe.w / 2 && b.y >= foe.y - foe.h && b.y <= foe.y) {
+            hurtFoe(w, foe, PISTOL.damage, PISTOL.posture, dir * PISTOL.knockback, { x: b.x, y: b.y }, true, PISTOL.hitstop);
+            w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" });
+            b.life = 0;
+            break;
+          }
+        }
+      } else if (p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
+        hurtPlayer(w, p, 1, dir * PISTOL.knockback, { x: b.x, y: b.y }, true);
+        w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
+        b.life = 0;
+      }
+      if (b.life > 0 && (b.x < 20 || b.x > 460)) { w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" }); b.life = 0; }
     }
     b.life--;
   }

@@ -13,7 +13,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0 },
   };
 }
 
@@ -21,8 +21,18 @@ export function startFoeAttack(w: World, f: Foe, id: string): void {
   const AI = enemyType(f.type).ai, d = enemyType(f.type).attacks[id]!;
   f.attack = id;
   setState(f, "attack", attackLength(d));
+  if (d.ranged) aim(w, f);
   f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]));
   w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
+}
+
+/** Pick what to shoot: a powder barrel beside the hero when there is one in front, otherwise his chest. */
+function aim(w: World, f: Foe): void {
+  const p = w.player, AI = enemyType(f.type).ai;
+  f.facing = p.x >= f.x ? 1 : -1;
+  f.brain.aimY = p.y - 26;
+  const barrel = w.barrels.find((b) => b.alive && Math.abs(b.x - p.x) < 40 && Math.sign(b.x - f.x) === f.facing && Math.abs(b.x - f.x) > 24);
+  if (barrel && next(w.rng) < (AI.barrelChance ?? 0)) f.brain.aimY = barrel.y - 9;
 }
 
 function choose(w: World, f: Foe, dist: number): string {
@@ -77,7 +87,12 @@ export function stepFoe(w: World, f: Foe): void {
       if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
       else f.vx = approach(f.vx, 0, 0.35);
       if (f.stateT === d.startup) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "foe" });
-      foeStrikesPlayer(w, f, d, p);
+      if (d.ranged && f.stateT === d.startup) {
+        const mx = f.x + f.facing * d.ranged.muzzle[0];
+        w.bullets.push({ x: mx, y: b.aimY, vx: f.facing * d.ranged.speed, life: 40, owner: f.id });
+        w.events.push({ t: "shot", x: mx, y: f.y + d.ranged.muzzle[1], dir: f.facing, feet: f.y });
+        f.vx = -f.facing * 1.2;
+      } else if (!d.ranged) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;
     }
