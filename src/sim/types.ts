@@ -98,6 +98,7 @@ export type SimEvent =
   | { t: "hookThrow"; x: number; y: number; dir: number }
   | { t: "hookAttach"; x: number; y: number; on: "anchor" | "foe" }
   | { t: "dodge"; x: number; y: number }
+  | { t: "bodyFall"; x: number; y: number }
   | { t: "restart" };
 
 export type Phase = "fight" | "dead" | "won";

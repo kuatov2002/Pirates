@@ -147,7 +147,7 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   // light hits do not interrupt a heavy windup past its midpoint: hyper armour makes heavies a real threat
   if (foe.state === "attack" && !heavy) {
     const d = DUELIST_ATTACKS[foe.attack as keyof typeof DUELIST_ATTACKS];
-    if (d && d.heavy && foe.stateT > d.startup / 2) return;
+    if (d && d.heavy && foe.stateT > d.startup / 2 && foe.stateT < d.startup) return; // armour covers the late windup only
   }
   setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);
 }
@@ -159,7 +159,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
   foe.vx = dir * 2.8; // the body is thrown clear of the hero so its fall stays visible
   freeze(p, PLAYER_ATTACKS.finisher.hitstop);
   freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
-  w.slowmoDelay = PLAYER_ATTACKS.finisher.hitstop; // freeze first, then the slow-motion fall
+  w.slowmoDelay = PLAYER_ATTACKS.finisher.hitstop + 1; // the whole freeze first, then the slow-motion fall
   w.events.push({ t: "finisher", x: at.x, y: at.y, dir });
   w.events.push({ t: "death", x: foe.x, y: foe.y, kind: "duelist" });
 }

@@ -28,6 +28,7 @@ export const SFX = {
   telegraph: [0.35, 0, 1600, 0, 0.02, 0.12, 1, 0.5, 0, 0, 400, 0.02],
   telegraphDanger: [0.9, 0, 440, 0, 0.12, 0.25, 2, 1, 0, 0, 220, 0.06, 0, 0, 0, 0, 0, 0.7, 0.05, 0.2],
   dodge: [0.3, 0.1, 400, 0.01, 0.02, 0.1, 4, 0.5, 20, 0, 0, 0, 0, 5],
+  bodyFall: [1.1, 0.05, 55, 0, 0.06, 0.35, 4, 2.5, -1, 0, 0, 0, 0, 6, 0, 0.2, 0, 0.5, 0.08],
   restart: [0.5, 0, 300, 0.02, 0.1, 0.2, 0, 1, 8],
 } as const satisfies Record<string, readonly number[]>;
 
@@ -39,5 +40,5 @@ export const EVENT_SOUND: Record<SimEvent["t"], SfxName> = {
   jump: "jump", land: "land", step: "step", swing: "windup", strike: "swing", telegraph: "telegraph", hit: "hit", block: "block",
   parry: "parry", parryPress: "parryPress", guardbreak: "guardbreak", stagger: "stagger", finisher: "finisher", death: "deathPlayer",
   shot: "shot", bulletHit: "bulletHit", reloadStart: "reloadStart", reloaded: "reloaded", hookThrow: "hookThrow", hookAttach: "hookAttach",
-  dodge: "dodge", restart: "restart",
+  dodge: "dodge", bodyFall: "bodyFall", restart: "restart",
 };

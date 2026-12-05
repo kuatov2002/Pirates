@@ -27,6 +27,34 @@ describe("CLAUDE.md starting ranges", () => {
   });
 });
 
+describe("critic pass 2 fixes", () => {
+  it("a hit during heavy recovery always shows a hurt reaction (armour covers late windup only)", () => {
+    for (const id of ["overhead", "thrust"] as const) {
+      const w = createWorld(1), f = w.foes[0]!; w.player.x = 200; f.x = 224; f.facing = -1; f.brain.cooldown = 9999;
+      f.attack = id; setState(f, "attack", 200); f.stateT = DA[id].startup + DA[id].active + 2;
+      w.player.x = f.x - 22; w.player.invuln = 999;
+      let hurt = false;
+      step(w, A.light);
+      for (let i = 0; i < 12; i++) { step(w, 0); if (f.state === "hurt") hurt = true; }
+      expect(hurt, id).toBe(true);
+    }
+  });
+  it("after the punish the guard is up at least 8 frames before a third light could land", () => {
+    const w = createWorld(1), f = w.foes[0]!; w.player.x = 200; f.x = 224; setState(f, "parried", 24); f.brain.cooldown = 9999;
+    let hits = 0, guardAt = -1, hitAt = -1;
+    for (let i = 0; i < 80 && guardAt < 0; i++) {
+      step(w, [0, 13].includes(i) ? A.light : 0);
+      const n = w.events.filter((e) => e.t === "hit" && e.target === "duelist").length;
+      hits += n; if (n && hits === 2) hitAt = i;
+      if (f.state === "guard") guardAt = i;
+    }
+    expect(hits).toBe(2);
+    // earliest light3 contact after the 2nd hit: rest of light2's active + cancel point + light3 startup + hitstop
+    const earliest = (PA.light2.active - 1) + 4 + PA.light3.startup + PA.light2.hitstop;
+    expect(earliest - (guardAt - hitAt)).toBeGreaterThanOrEqual(8);
+  });
+});
+
 describe("critic pass 1 fixes", () => {
   it("attacker and target freeze for the same number of frames", () => {
     const w = createWorld(1); w.player.x = 200; w.foes[0]!.x = 222; w.foes[0]!.brain.passive = true;

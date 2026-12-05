@@ -14,10 +14,10 @@ import * as glint from "./fx/glint.ts";
 export const RAMPS = {
   steel: ["#1c2440", "#24395e", "#3e3e50", "#6e7290", "#aab2c4", "#eef0f4", "#fff6c0"],
   gold: ["#3a2218", "#6c4c14", "#c89428", "#e2bc7c", "#f8d24a", "#fff6c0", "#eef0f4"],
-  warm: ["#4a1426", "#8e2434", "#d23c3c", "#ff5a32", "#f8d24a", "#fff6c0", "#eef0f4"],
-  blood: ["#4a1426", "#4a1426", "#8e2434", "#d23c3c", "#ff5a32", "#f8d24a", "#fff6c0"],
+  warm: ["#4a1426", "#8e2434", "#d23c3c", "#c89428", "#f8d24a", "#fff6c0", "#eef0f4"],
+  blood: ["#4a1426", "#4a1426", "#8e2434", "#d23c3c", "#d23c3c", "#f8d24a", "#fff6c0"],
   danger: ["#4a1426", "#8e2434", "#d23c3c", "#ff5a32", "#ff5a32", "#fff6c0", "#fff6c0"],
-  sparks: ["#fff6c0", "#f8d24a", "#ff5a32", "#d23c3c"],
+  sparks: ["#fff6c0", "#f8d24a", "#c89428", "#d23c3c"],
   smoke: ["#3e3e50", "#6e7290", "#aab2c4", "#aab2c4", "#eef0f4", "#eef0f4", "#eef0f4"],
   brass: ["#6c4c14", "#c89428", "#f8d24a", "#fff6c0"],
   ink: ["#140f1c", "#fff6c0"],

@@ -26,7 +26,7 @@ export const POSTURE = {
 
 export const HEALTH = {
   player: 4,
-  duelist: 100,
+  duelist: 70, // about seven clean hits: health and posture race, either one opens the finisher
 } as const;
 
 export const HURT = {

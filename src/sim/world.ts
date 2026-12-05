@@ -38,7 +38,7 @@ function separate(w: World): void {
   for (const f of w.foes) {
     if (f.state === "dead" || p.state === "dead" || p.state === "zip") continue;
     if (Math.abs(p.y - f.y) > 16) continue;
-    const min = (p.w + f.w) / 2 + 7, dx = f.x - p.x;
+    const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
     p.x -= s * push;

@@ -48,6 +48,7 @@ export const anims = {
   thrust: [[DA.thrust.startup, T_PULL], [DA.thrust.active, T_LUNGE], [DA.thrust.recovery - 8, { ...T_LUNGE, crouch: 9, fx: 25 }], [8, { ...EN_GARDE, crouch: 6 }]],
   // the blades locked: shown through the freeze of a perfect parry, rapier angled up across the hero's raised cutlass
   clash: [[9, { ...EN_GARDE, crouch: 4, lean: 3, fx: 9, fy: -31, sa: -0.5, bx: -8, by: -31, ffx: 11, fbx: -9 }]],
+  clashhigh: [[9, { ...EN_GARDE, two: true, crouch: 3, lean: 4, fx: 8, fy: -40, sa: -0.15, ffx: 12, fbx: -9, toeB: true }]],
   guard: [[10, { ...EN_GARDE, crouch: 5, lean: -1, fx: 13, fy: -33, sa: -1.3 }]],
   guardhit: [[8, { ...EN_GARDE, crouch: 6, lean: -4, fx: 10, fy: -32, sa: -1.5, fbx: -10 }]],
   parried: [[6, { ...EN_GARDE, crouch: 2, lean: -7, fx: -2, fy: -38, sa: -2.4, bx: -9, by: -30, ffx: 6, fbx: -11 }], [18, { ...EN_GARDE, crouch: 5, lean: -4, fx: 4, fy: -30, sa: -1.9, bx: -8, by: -28, fbx: -11 }]],

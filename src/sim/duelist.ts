@@ -89,8 +89,13 @@ export function stepDuelist(w: World, f: Foe): void {
       f.vx = approach(f.vx, 0, 0.3);
       if (ends) setState(f, b.riposte ? "move" : "guard", b.riposte ? 0 : AI.guardFrames);
       break;
-    case "parried":
     case "hurt":
+      // the punish is over: the guard comes up early enough to be seen before the next blow lands
+      if (b.taken >= AI.punishHits && f.stateT >= 5 && !b.passive) { setState(f, "guard", AI.guardFrames); f.facing = dx >= 0 ? 1 : -1; break; }
+      f.vx = approach(f.vx, 0, 0.3);
+      if (ends) { setState(f, "move"); if (b.cooldown < AI.afterHurtCooldown) b.cooldown = AI.afterHurtCooldown; }
+      break;
+    case "parried":
     case "pulled":
     case "dodge":
       f.vx = approach(f.vx, 0, f.state === "pulled" ? 0.22 : 0.3);
@@ -106,7 +111,7 @@ export function stepDuelist(w: World, f: Foe): void {
       break;
     case "dead":
       f.vx = approach(f.vx, 0, 0.1);
-      if (f.stateT === 20) w.events.push({ t: "land", x: f.x, y: f.y, speed: 6 }); // the body hits the deck
+      if (f.stateT === 20) w.events.push({ t: "bodyFall", x: f.x, y: f.y }); // the body hits the deck
       break;
   }
   integrate(w, f, FEEL.gravityDown);

@@ -21,3 +21,13 @@ Hitstop off by one between attacker (5 f) and target (4 f); hardcoded 7 in stepP
 
 ## What works
 0-frame parry stance with its own press sound; 2-frame ink inversion on the finisher; duellist frozen on the hit frame with the hero; 7-frame buffer survives hitstop and slow-mo; instant restart; distinct block and parry sounds and effects.
+
+# G1 feel review, pass 2 (HEAD 6495fea)
+
+Verdict: FAIL. Responsiveness 4, Readability 4, Weight of hits 3, Parry satisfaction 4, Cause-and-effect 4, Want-another-run 3. All pass-1 blockers closed (clash pose holds parry-perfect 0029-0038; finisher readable from 0064, body lands 0116; ai-duel 0145 third hit blocked), all majors closed; danger orange still in the hero's hit sparks (warm/blood ramps).
+
+Blocker: hyper armour has no upper bound (combat.ts `stateT > startup/2`), so hits in overhead/thrust recovery show no hurt pose: 15% of skilled-bot hits, 6% expert (ai-duel 0247, 0263, 0481). Fix: armour only `startup/2 < stateT < startup`, test.
+Major: guard on the third punish hit snaps up on the impact frame (ai-duel 0144-0145), no warning. Raise it as soon as the 2nd hit's stun allows, 8+ frames before light3 lands.
+Major: a block freeze shows the duellist's strike pose cutting under the cutlass to the shins (parry-block 0029-0032). Use a blocked/clash hold.
+Major: fights always one shape, HP decorative: 1.0 stagger per win, ~5 hits (50/100 HP). Make HP a real kill path or drop the strip.
+Minor: overhead parry reuses the slash clash pose; finisher landing dust weak and the thud is the footstep land SFX; finisher freeze about 16 frames (slow-mo starts with freeze1 still held); thrust hot point reads as a glowing eye; close-range body overlap; light3 hitstop now equals light1.
