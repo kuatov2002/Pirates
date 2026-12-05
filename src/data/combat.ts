@@ -139,6 +139,7 @@ export const BOARD = {
   swingDrop: 24, // px above the yard the hero lets go of the boarding line
   ropeFrames: 18, // the line he swung in on stays in view this long
   grace: 60, // frames after boarding before any foe starts a blow
+  yardGrace: 240, // frames after swinging onto a yard before a rope-cutter goes for its pin
 } as const;
 
 export const HEEL = {

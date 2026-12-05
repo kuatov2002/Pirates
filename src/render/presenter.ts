@@ -217,7 +217,7 @@ export class Presenter {
         case "yardLand": this.snd("yardLand", e.x); for (let x = e.x0; x <= e.x1; x += 22) this.vfx.dust(x, e.y, x < e.x ? -1 : 1, 10); this.vfx.splinters(e.x0 + 6, e.y); this.vfx.splinters(e.x1 - 6, e.y); this.shake(0.8, 0); break;
         case "cargoLand": this.snd("cargoLand", e.x); this.vfx.dust(e.x - 12, e.y, -1, 10); this.vfx.dust(e.x + 12, e.y, 1, 10); this.vfx.splinters(e.x, e.y); this.shake(0.55); break;
         case "overboard": this.snd("overboard", e.x); break;
-        case "seaSplash": this.vfx.splash(e.x, w.level.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
+        case "seaSplash": this.vfx.splash(e.x, e.y); this.snd("seaSplash", e.x); this.shake(0.25); break;
         case "toll": this.snd("toll", e.x); this.shake(0.35); this.vfx.dust(e.x, e.y, 0, 8); break;
         case "appear": this.snd("appear", e.x); this.vfx.tell(e.x, e.y - 22, false); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "gust": this.snd("gust", e.x); this.vfx.gust(e.x, e.y, e.dir); this.shake(0.3, e.dir); break;

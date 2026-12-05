@@ -157,6 +157,13 @@ function drown(w: World): void {
   }
 }
 
+/** Push a body sideways, but never into a solid: bodies part in the open, a hull or a crate stops the shove. */
+function shove(w: World, f: World["player"] | World["foes"][number], dx: number): void {
+  const x = f.x + dx, half = f.w / 2;
+  if (w.level.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < f.y - 0.5 && s.y1 > f.y - f.h)) return;
+  f.x = x;
+}
+
 /** Keep grounded bodies from walking through each other: hero against foes, and foes against each other. */
 function separate(w: World): void {
   const p = w.player;
@@ -166,7 +173,11 @@ function separate(w: World): void {
     const min = Math.max((a.w + b.w) / 2 + 2, 26), dx = b.x - a.x; // foes keep a body's width apart: a crowd, never a blob
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
-    a.x -= s * push; b.x += s * push;
+    // a hop lands where it was aimed: the one in the air is not pushed, the one on the planks gives way for both
+    const ha = a.state === "hop", hb = b.state === "hop";
+    if (ha && hb) continue;
+    if (!ha) shove(w, a, -s * push * (hb ? 2 : 1));
+    if (!hb) shove(w, b, s * push * (ha ? 2 : 1));
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
@@ -174,8 +185,8 @@ function separate(w: World): void {
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;
     if (Math.abs(dx) >= min) continue;
     const push = (min - Math.abs(dx)) / 2, s = dx === 0 ? f.facing * -1 : Math.sign(dx);
-    p.x -= s * push;
-    f.x += s * push;
+    shove(w, p, -s * push);
+    shove(w, f, s * push);
   }
 }
 

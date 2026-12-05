@@ -6,15 +6,21 @@
 import type { Level } from "../data/arena.ts";
 import { HOP } from "../data/combat.ts";
 import { surfaces, surfaceAt, type Surface } from "./pathcheck.ts";
-import { groundBelow } from "./body.ts";
+import { groundBelow, integrate } from "./body.ts";
+import { FEEL } from "../data/feel.ts";
+import type { World, Fighter } from "./types.ts";
 
 // fromLo..fromHi: where along its surface the move can start (under an overlapping deck, anywhere beneath it)
 // over: the top of the highest thing standing in the way (a crate between two stretches of deck) to rise past first
-export interface NavEdge { to: number; kind: "hop" | "drop" | "climb"; fromLo: number; fromHi: number; shroud?: number; walkOff?: number; over?: number }
+// at: the exact points the move was proven from (a foe walks to the nearest and goes from there)
+export interface NavEdge { to: number; kind: "hop" | "drop" | "climb"; fromLo: number; fromHi: number; shroud?: number; walkOff?: number; over?: number; at?: number[] }
 export interface NavGraph { S: Surface[]; edges: NavEdge[][] }
 
 const cache = new WeakMap<object, NavGraph>();
 export const NAV = {
+  leapSpeed: 3.6, // the fastest a leap carries across
+  upGap: 40, // the widest gap a hop up also crosses
+  across: 3.2, // how fast a hop moves across once its feet are over the lip
   leap: 48, // the widest gap a foe leaps across (a hatch is 42)
   clear: 14, // a hop rises this far over the planks it lands on, so its feet clear the lip
   inboard: 10, // and comes down this far in from their end
@@ -31,9 +37,10 @@ export function navGraph(L: Level): NavGraph {
       const rise = a.y - b.y;
       if (rise <= 2 || rise > HOP.maxRise) continue;
       const gap = Math.max(b.x0 - a.x1, a.x0 - b.x1);
-      if (gap > 22) continue;
+      if (gap > NAV.upGap) continue; // up and across a gap (a hatch below a castle's face) in one hop
       // beside it: from the end of this surface; beneath it: anywhere under it, kept in from its ends
-      const lo = b.x0 > a.x1 ? a.x1 : b.x1 < a.x0 ? a.x0 : Math.max(a.x0, b.x0 + 6), hi = b.x0 > a.x1 ? a.x1 : b.x1 < a.x0 ? a.x0 : Math.min(a.x1, b.x1 - 6);
+      // beside: from a band in from this surface's end (the body must clear the face it rises along)
+      const lo = b.x0 > a.x1 ? Math.max(a.x0, a.x1 - 16) : b.x1 < a.x0 ? a.x0 : Math.max(a.x0, b.x0 + 6), hi = b.x0 > a.x1 ? a.x1 : b.x1 < a.x0 ? Math.min(a.x1, a.x0 + 16) : Math.min(a.x1, b.x1 - 6);
       if (hi >= lo) add(a, { to: b.id, kind: "hop", fromLo: lo, fromHi: hi });
     }
     // leaps: across a gap (a hatch, a hole, the space between two decks) onto planks level with these or a little below
@@ -63,9 +70,60 @@ export function navGraph(L: Level): NavGraph {
     const a = surfaceAt(S, r.x0, r.y0), b = surfaceAt(S, r.x1, r.y1);
     if (a && b) add(a, { to: b.id, kind: "climb", fromLo: r.x0, fromHi: r.x0, shroud: i });
   });
+  // every hop, leap and walk-off is tried with a foe's own body from the points it starts from; a move that does
+  // not land where it says is dropped, and its start is narrowed to the points that work
+  // (a move that lands on some other surface than it meant is kept as a move to where it really lands)
+  for (const a of S) {
+    const out: NavEdge[] = [];
+    for (const e of edges[a.id]!) {
+      if (e.kind === "climb") { out.push(e); continue; }
+      const xs = e.fromLo === e.fromHi ? [e.fromLo] : [...Array(9).keys()].map((k) => Math.round(e.fromLo + ((e.fromHi - e.fromLo) * k) / 8));
+      const byLanding = new Map<number, number[]>();
+      for (const x of xs) { const to = tryMove(L, S, a, S[e.to]!, e, x); if (to >= 0 && to !== a.id) byLanding.set(to, [...(byLanding.get(to) ?? []), x]); }
+      for (const [to, ok] of byLanding) if (!out.some((o) => o.to === to && o.kind === e.kind && o.fromLo === Math.min(...ok))) out.push({ ...e, to, fromLo: Math.min(...ok), fromHi: Math.max(...ok), at: ok });
+    }
+    edges[a.id] = out;
+  }
   const g = { S, edges };
   cache.set(L.platforms, g);
   return g;
+}
+
+/** A hop in flight: where it lands, the lip it must rise past first, and whether it must rise before it moves across. */
+export interface HopPlan { x: number; lip: number; up: boolean }
+type Body = Pick<Fighter, "x" | "y" | "vx" | "vy" | "onGround">;
+
+/** Start a hop or a leap from where the body stands toward a surface (rising past `over`, if something stands between). */
+export function launchHop(f: Body, to: Surface, over?: number): HopPlan {
+  const lip = Math.min(to.y, over ?? to.y), rise = f.y - lip, beside = to.x1 < f.x - 1 || to.x0 > f.x + 1;
+  const x = beside ? (to.x1 < f.x ? to.x1 - NAV.inboard : to.x0 + NAV.inboard) : Math.max(to.x0 + 6, Math.min(to.x1 - 6, f.x + Math.sign((to.x0 + to.x1) / 2 - f.x) * 8));
+  const vy = Math.sqrt(2 * FEEL.gravityDown * (Math.max(0, rise) + NAV.clear)), flight = vy / FEEL.gravityDown + Math.sqrt((2 * (NAV.clear + Math.max(0, f.y - to.y < 0 ? to.y - f.y : 0))) / FEEL.gravityDown);
+  const up = rise > 2 && beside;
+  f.vy = -vy; f.onGround = false;
+  f.vx = up ? 0 : Math.max(-NAV.leapSpeed, Math.min(NAV.leapSpeed, (x - f.x) / flight));
+  return { x, lip, up };
+}
+
+/** Each frame of a hop: no drift until the feet are over the lip, then across onto the planks. */
+export function steerHop(f: Body, plan: HopPlan): void {
+  if (plan.up) f.vx = f.y > plan.lip - 2 && f.vy < 0 ? 0 : Math.sign(plan.x - f.x) * Math.min(NAV.across, Math.abs(plan.x - f.x) / 3);
+}
+
+/** Try a move with a foe's body (16 px wide, 40 tall) from x: the surface it comes to rest on, or -1. */
+function tryMove(L: Level, S: Surface[], a: Surface, b: Surface, e: NavEdge, x: number): number {
+  const w = { level: L, events: [] as unknown[] } as unknown as World;
+  const f = { x, y: a.y, vx: 0, vy: 0, w: 16, h: 40, onGround: true, dropThrough: 0, facing: 1, over: false, state: "hop", kind: "foe" } as unknown as Fighter;
+  let plan: HopPlan | null = null;
+  if (e.kind === "hop") plan = launchHop(f, b, e.over);
+  else if (!e.walkOff) { f.dropThrough = 10; f.onGround = false; }
+  for (let t = 0; t < 120; t++) {
+    if (plan) steerHop(f, plan);
+    else if (e.walkOff && f.onGround) f.vx = e.walkOff * 0.9;
+    integrate(w, f, FEEL.gravityDown);
+    if (f.onGround && t > 2 && (plan || Math.abs(f.y - a.y) > 0.5)) return surfaceAt(S, f.x, f.y)?.id ?? -1;
+    if (f.y > L.h + 40) return -1;
+  }
+  return -1;
 }
 
 /** The surface a body stands on (or will land on), by its feet. */
@@ -80,7 +138,7 @@ export function firstMove(g: NavGraph, from: number, to: number, x: number, skip
   while (queue.length) {
     const s = queue.shift()!;
     // nearer takeoffs first, so among equal routes the foe takes the one he is standing by
-    const near = (e: NavEdge) => Math.abs(Math.max(e.fromLo, Math.min(e.fromHi, x)) - x);
+    const near = (e: NavEdge) => Math.abs(takeoff(e, x) - x);
     const out = [...g.edges[s]!].sort((p, q) => (s === from ? near(p) - near(q) : 0));
     for (const e of out) {
       if (seen.has(e.to) || skip(e)) continue;
@@ -110,4 +168,10 @@ export function clearLine(L: Level, x1: number, y1: number, x2: number, y2: numb
     if (L.solids.some((s) => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1)) return false;
   }
   return true;
+}
+
+/** Where a foe at x should start a move from: the nearest point it was proven from. */
+export function takeoff(e: NavEdge, x: number): number {
+  if (!e.at?.length) return Math.max(e.fromLo, Math.min(e.fromHi, x));
+  return e.at.reduce((best, p) => (Math.abs(p - x) < Math.abs(best - x) ? p : best), e.at[0]!);
 }

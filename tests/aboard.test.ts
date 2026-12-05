@@ -32,3 +32,29 @@ describe("the crew gets about the ship (G3 critic pass 1, blocker 2)", () => {
     }
   });
 });
+
+describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
+  it("hops land where they aim (under 8% fall back), and no foe is ever pushed into the hull", async () => {
+    const { shipCrew } = await import("../src/sim/shipgen.ts");
+    let hops = 0, failed = 0, inSolid = 0;
+    for (const type of ["merchant", "warship", "fireship", "cog", "ghost"] as const) for (let seed = 1; seed <= 3; seed++) {
+      const { level } = generateShip(seed, type);
+      const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), p = w.player, sx = p.x, sy = p.y;
+      const start = new Map<number, number>();
+      for (let t = 0; t < 1200 && w.phase === "fight"; t++) {
+        if (p.state === "move") { p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.onGround = true; }
+        p.invuln = 5;
+        step(w, 0);
+        for (const f of w.foes) {
+          if (f.state === "hop" && f.stateT === 1 && f.brain.hopUp) { hops++; start.set(f.id, f.y); }
+          const y0 = start.get(f.id);
+          if (y0 !== undefined && f.state !== "hop") { if (Math.abs(f.y - Math.round(y0)) < 12 && f.y > f.brain.hopY + 2) failed++; start.delete(f.id); }
+          if (f.state !== "dead" && level.solids.some((q) => q.x0 + 3 < f.x + f.w / 2 && q.x1 - 3 > f.x - f.w / 2 && q.y0 + 3 < f.y && q.y1 > f.y - f.h + 3)) inSolid++;
+        }
+      }
+    }
+    expect(hops).toBeGreaterThan(30);
+    expect(failed / hops).toBeLessThan(0.08);
+    expect(inSolid).toBe(0);
+  });
+});

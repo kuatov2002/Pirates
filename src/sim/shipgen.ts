@@ -62,18 +62,20 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     place(M.variants[v]!, x, DECK_Y);
     if (bt) {
       const room = bt.variants[bv]!(M.w);
-      // the crate stair at the room's left end and the hatch above its top step
-      const stairX = x + 6;
+      // the crate stair at the room's left end, flush with the bulkhead (no gap a body can fall into), and the hatch
+      // above its top step, flush too (no stub of deck a hop can catch on)
+      const stairX = x;
       for (const s of STAIR) solids.push({ x0: stairX + s.dx, x1: stairX + s.dx + s.w, y0: DECK_Y + HOLD_FLOOR - s.h, y1: DECK_Y + HOLD_FLOOR });
       // the hatch sits over the top step and a little past it: under the deck the hero has no headroom on that step
-      const hatch = { x0: stairX - 2, x1: stairX + 40 };
+      const hatch = { x0: stairX, x1: stairX + 42 };
       L.hatches.push(hatch);
       // clutter that would block the stair or the hatch column is left out
       room.solids = (room.solids ?? []).filter((s) => s.x0 + x > stairX + 80 || s.x1 + x < stairX - 4);
       room.platforms = (room.platforms ?? []).filter((p) => p.x0 + x > stairX + 80 || p.x1 + x < stairX - 4);
       place(room, x, DECK_Y);
       // deck slab with the hatch cut out, hold floor
-      solids.push({ x0: x, x1: hatch.x0, y0: DECK_Y, y1: DECK_Y + DECK_THICK }, { x0: hatch.x1, x1: x + M.w, y0: DECK_Y, y1: DECK_Y + DECK_THICK });
+      if (hatch.x0 > x) solids.push({ x0: x, x1: hatch.x0, y0: DECK_Y, y1: DECK_Y + DECK_THICK });
+      solids.push({ x0: hatch.x1, x1: x + M.w, y0: DECK_Y, y1: DECK_Y + DECK_THICK });
       solids.push({ x0: x, x1: x + M.w, y0: DECK_Y + HOLD_FLOOR, y1: DECK_Y + HOLD_FLOOR + 12 });
     } else {
       solids.push({ x0: x, x1: x + M.w, y0: DECK_Y, y1: DECK_Y + HOLD_FLOOR + 12 }); // solid hull below this section
@@ -116,6 +118,11 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   // a breach lands the hero in a hold: never right beside a foe's post (he would be cut down as he climbs in)
   L.entries = L.entries.map((e) => ({ ...e, ...snapped(e) })).filter((e) => e.kind !== "breach" || L.foeSlots.every((s) => Math.hypot(s.x - e.x, s.y - e.y) >= BREACH_CLEAR));
 
+  // ratlines whose foot would stand over a hatch or a rotten hole start on the deck just past it
+  for (const r of L.shrouds) {
+    const gap = [...L.hatches, ...L.holes].find((h) => Math.abs(r.y0 - DECK_Y) < 0.5 && r.x0 > h.x0 - 8 && r.x0 < h.x1 + 8);
+    if (gap) r.x0 = r.x1 > r.x0 ? gap.x1 + 10 : gap.x0 - 10;
+  }
   // every yard aloft hangs on a halyard from the masthead to a pin on the bulwark, the lowest yard's pin aft of the
   // mast, the next forward, and so on, each clear of the span it would fall on
   const yards: YardDef[] = [];

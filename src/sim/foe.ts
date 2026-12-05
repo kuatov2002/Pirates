@@ -1,12 +1,12 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT } from "../data/combat.ts";
+import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer, readSignature } from "./combat.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
 import { wetDepth, swimming, deckDrift } from "./water.ts";
-import { navGraph, surfaceOf, firstMove, clearLine, NAV, type NavEdge } from "./nav.ts";
+import { navGraph, surfaceOf, firstMove, clearLine, launchHop, steerHop, takeoff, type NavEdge } from "./nav.ts";
 import { ARENA } from "../data/arena.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import { next, range } from "./rng.ts";
@@ -49,6 +49,8 @@ function yardTarget(w: World, f: Foe) {
   const p = w.player, AI = enemyType(f.type).ai;
   // never on a hero still reeling from a blow or just hauled back aboard: a yard on top of that is no longer a choice
   if (!AI.ropeCutter || p.state === "hurt" || p.invuln > 0) return undefined;
+  // a hero who has just swung aboard onto a yard gets to stand on it a moment before anyone goes for its pin
+  if (w.arrival?.kind === "yard" && w.tick - w.arrival.tick < BOARD.yardGrace) return undefined;
   // only a cutter who goes to the pin himself drops a yard: a hex from across the deck would hide whose doing it was
   if (enemyType(f.type).attacks[AI.ropeCutter]!.ranged || (AI.ropeCutRange ?? 64) > 64) return undefined;
   // a hero under it is crushed; one standing on it is dropped to the deck
@@ -212,19 +214,19 @@ export function stepFoe(w: World, f: Foe): void {
         const g = navGraph(L), here = surfaceOf(L, g, f.x, f.y, true), there = surfaceOf(L, g, p.x, p.y, p.onGround);
         // ratlines are not taken while the hero waits at their head, while another is on them, or when shaken off
         const blocked = (e: NavEdge) => e.kind === "climb" && (waiting || w.tick < b.noClimbUntil || Math.abs((L.shrouds ?? [])[e.shroud!]!.x1 - p.x) <= CLIMB_HEAD_CLEAR || w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === e.shroud));
-        const e = here && there && here.id !== there.id ? firstMove(g, here.id, there.id, f.x, blocked) : null;
+        // the hero at the head of the only ratlines is no refuge: with no other way up, he climbs to meet him there
+        const busy = (q: NavEdge) => q.kind === "climb" && (waiting || w.tick < b.noClimbUntil || w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === q.shroud));
+        const e = here && there && here.id !== there.id ? firstMove(g, here.id, there.id, f.x, blocked) ?? firstMove(g, here.id, there.id, f.x, busy) : null;
         if (e) {
-          const at = Math.max(e.fromLo, Math.min(e.fromHi, f.x)), to = g.S[e.to]!;
-          if (Math.abs(f.x - at) > 3) want = Math.sign(at - f.x);
+          const at = takeoff(e, f.x), to = g.S[e.to]!;
+          if (Math.abs(f.x - at) > 1.5) want = Math.sign(at - f.x);
           else if (e.kind === "hop") {
-            // up onto planks: straight up past their lip first, then across onto them (a hop that drifts early meets the
-            // face of the deck); across a gap: a leap that carries its distance from the start
-            const lip = Math.min(to.y, e.over ?? to.y), rise = f.y - lip, up = rise > 2, beside = to.x1 < f.x - 4 || to.x0 > f.x + 4;
-            const landX = beside ? (to.x1 < f.x ? to.x1 - NAV.inboard : to.x0 + NAV.inboard) : Math.max(to.x0 + 6, Math.min(to.x1 - 6, f.x + Math.sign((to.x0 + to.x1) / 2 - f.x) * 8));
-            const vy = Math.sqrt(2 * FEEL.gravityDown * (Math.max(0, rise) + NAV.clear)), flight = vy / FEEL.gravityDown + Math.sqrt((2 * (NAV.clear + Math.max(0, -rise))) / FEEL.gravityDown);
-            setState(f, "hop", HOP.frames); f.vy = -vy; f.onGround = false;
-            b.hopX = landX; b.hopY = lip; b.hopUp = up && beside;
-            f.vx = b.hopUp ? 0 : Math.max(-3, Math.min(3, (landX - f.x) / flight));
+            // the same hop the route graph proved with a foe's body (nav.launchHop / steerHop), from the very point
+            setState(f, "hop", HOP.frames); f.x = at; f.vx = 0;
+            const plan = launchHop(f, to, e.over);
+            // onto the hero's own planks: come down clear of him, not on his head
+            if (plan.up && Math.abs(to.y - p.y) < 1 && Math.abs(plan.x - p.x) < 14) plan.x = Math.max(to.x0 + 4, Math.min(to.x1 - 4, p.x + (plan.x >= p.x ? 14 : -14)));
+            b.hopX = plan.x; b.hopY = plan.lip; b.hopUp = plan.up;
             w.events.push({ t: "dodge", x: f.x, y: f.y });
             break;
           } else if (e.kind === "drop") {
@@ -380,7 +382,7 @@ export function stepFoe(w: World, f: Foe): void {
     }
     case "hop":
       // a hop up beside a deck: no drift until the feet are over the lip, then across onto the planks
-      if (b.hopUp) f.vx = f.y > b.hopY - 2 && f.vy < 0 ? 0 : Math.sign(b.hopX - f.x) * Math.min(2.4, Math.abs(b.hopX - f.x) / 3);
+      steerHop(f, { x: b.hopX, lip: b.hopY, up: b.hopUp });
       if ((f.onGround && f.stateT > 4) || ends) { setState(f, "move"); f.vx = 0; b.hopUp = false; }
       break;
     case "parried":
