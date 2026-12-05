@@ -1,9 +1,10 @@
 // Things on deck that fighters use: powder barrels. A shot or a blast sets one off; the blast hurts everyone near
 // it and sets off neighbouring barrels a few frames later, so a careless line of powder goes up in sequence.
 import type { Level } from "../data/arena.ts";
-import { BARREL, CARGO } from "../data/combat.ts";
+import { BARREL, CARGO, YARD } from "../data/combat.ts";
+import { groundBelow } from "./body.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
-import type { World, Barrel, Cargo } from "./types.ts";
+import type { World, Barrel, Cargo, Yard } from "./types.ts";
 
 export function createBarrels(level: Level): Barrel[] {
   return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0 }));
@@ -60,5 +61,61 @@ export function stepCargo(w: World): void {
     const p = w.player, half = CARGO.w / 2 + 4;
     if (p.state !== "dead" && p.invuln === 0 && Math.abs(p.x - c.x) < half) hurtPlayer(w, p, CARGO.damagePlayer, Math.sign(p.x - c.x || 1) * 2, { x: p.x, y: p.y - 30 }, true);
     for (const f of w.foes) if (f.state !== "dead" && Math.abs(f.x - c.x) < half) hurtFoe(w, f, CARGO.damageFoe, CARGO.postureFoe, Math.sign(f.x - c.x || 1) * 2, { x: f.x, y: f.y - 30 }, true, 8);
+  }
+}
+
+/** The level a world plays on: its own copy, so a dropped yard can take its platform and anchors away. */
+export function liveLevel(base: Level): Level {
+  return { ...base, platforms: [...base.platforms], anchors: [...base.anchors] };
+}
+
+export function createYards(level: Level): Yard[] {
+  return (level.yards ?? []).map((d, i) => ({ id: 300 + i, ...d, y0: d.y, vy: 0, state: "up", t: 0, crushed: [] }));
+}
+
+/** An up yard whose span is over (x, y): the one a hero standing there would be crushed by. */
+export function yardOver(w: World, x: number, y: number): Yard | undefined {
+  return w.yards.find((yd) => yd.state === "up" && x >= yd.x0 - 2 && x <= yd.x1 + 2 && y > yd.y + 20);
+}
+
+/** Distance from a point to the halyard (masthead block to the pin on the bulwark). */
+export function halyardDist(yd: Yard, x: number, y: number): number {
+  const ax = yd.mastX, ay = yd.mastTop + 6, bx = yd.pinX, by = yd.pinY;
+  const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+  return Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay)));
+}
+
+/** Part the halyard: the yard sags on its lifts for a moment, its shadow on the deck darkening, then drops. */
+export function cutYard(w: World, yd: Yard): void {
+  if (yd.state !== "up") return;
+  yd.state = "cut";
+  yd.t = 0;
+  w.events.push({ t: "yardCut", x: yd.pinX, y: yd.pinY, x0: yd.x0, x1: yd.x1 });
+}
+
+export function stepYards(w: World): void {
+  for (const yd of w.yards) {
+    if (yd.state === "cut" && ++yd.t >= YARD.warn) {
+      yd.state = "falling";
+      // its platform and the hook rings on it go with it; whoever stood on it falls too, and so do its slung crates
+      const L = w.level as { platforms: Level["platforms"]; anchors: Level["anchors"] };
+      L.platforms = L.platforms.filter((q) => !(q.y === yd.y0 && q.x0 >= yd.x0 - 1 && q.x1 <= yd.x1 + 1));
+      L.anchors = L.anchors.filter((a) => !(a.x >= yd.x0 - 6 && a.x <= yd.x1 + 6 && Math.abs(a.y - yd.y0) < 8));
+      for (const c of w.cargo) if (c.yardY === yd.y0 && c.x >= yd.x0 && c.x <= yd.x1 && (c.state === "hanging" || c.state === "cut")) c.state = "falling";
+      for (const f of [w.player, ...w.foes]) if (f.onGround && Math.abs(f.y - yd.y0) < 0.5 && f.x >= yd.x0 && f.x <= yd.x1) f.onGround = false;
+    }
+    if (yd.state !== "falling") continue;
+    const land = groundBelow(w.level, (yd.x0 + yd.x1) / 2, yd.y + 1);
+    yd.vy = Math.min(yd.vy + 0.5, 10);
+    yd.y = Math.min(yd.y + yd.vy, land);
+    // the beam sweeps down its whole span: anyone under it is struck once
+    const crush = (f: World["player"] | World["foes"][number]) => {
+      if (f.state === "dead" || f.over || yd.crushed.includes(f.id) || f.x < yd.x0 - 2 || f.x > yd.x1 + 2) return false;
+      return f.y > yd.y && f.y - f.h < yd.y + 5;
+    };
+    const p = w.player;
+    if (crush(p)) { yd.crushed.push(p.id); if (p.invuln === 0) hurtPlayer(w, p, YARD.damagePlayer, Math.sign(p.x - (yd.x0 + yd.x1) / 2 || 1) * 2.5, { x: p.x, y: p.y - 34 }, true); }
+    for (const f of w.foes) if (crush(f)) { yd.crushed.push(f.id); hurtFoe(w, f, YARD.damageFoe, YARD.postureFoe, Math.sign(f.x - (yd.x0 + yd.x1) / 2 || 1) * 2.5, { x: f.x, y: f.y - 34 }, true, 10); }
+    if (yd.y >= land) { yd.state = "down"; w.events.push({ t: "yardLand", x: (yd.x0 + yd.x1) / 2, y: land, x0: yd.x0, x1: yd.x1 }); }
   }
 }

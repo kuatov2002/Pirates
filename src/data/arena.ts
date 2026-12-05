@@ -4,6 +4,9 @@
 export interface Platform { x0: number; x1: number; y: number }
 export interface Anchor { x: number; y: number }
 export interface Solid { x0: number; x1: number; y0: number; y1: number } // blocks from all sides, standable on top
+/** A yard that can be dropped: it is also one of the level's platforms; its halyard runs from a block at the masthead
+ * down to a belaying pin on the bulwark, and cutting that line brings the yard down on whoever is under it. */
+export interface YardDef { x0: number; x1: number; y: number; mastX: number; mastTop: number; pinX: number; pinY: number }
 
 export interface Level {
   w: number; // world size in px
@@ -17,6 +20,7 @@ export interface Level {
   barrels: readonly { x: number; y: number }[];
   cargo: readonly { x: number; y: number; yardY: number }[]; // a crate slung under a yard at yardY, hanging at y
   cannon: { x: number; y?: number; facing: number } | null;
+  yards?: readonly YardDef[];
   playerStart: number;
   foeStart: number;
   rails?: { left: "low" | "high"; right: "low" | "high" }; // a low rail lets a thrown fighter go over the side; a high one stops him (default low)
@@ -46,6 +50,8 @@ export const DECK_ARENA: Level = {
   // cargo slung under the yard
   cargo: [{ x: 216, y: 168, yardY: 132 }, { x: 266, y: 168, yardY: 132 }],
   cannon: { x: 420, facing: -1 }, // a deck gun on the main deck, run out to port
+  // the yard hangs on a halyard belayed at the waist bulwark, well clear of what the yard falls on
+  yards: [{ x0: 198, x1: 282, y: 132, mastX: 240, mastTop: 60, pinX: 128, pinY: 204 }],
   playerStart: 150,
   foeStart: 330,
 };

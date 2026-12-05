@@ -18,6 +18,13 @@ const STYLE = {
   ghost: { hull: C.green0, line: C.ink, lip: C.green1, sail: [C.sea4, C.sea3], trim: null, pennant: C.sea5, belly: 0 },
 } as const;
 
+/** Sail colours for a level's yards (the presenter draws yards live: they can come down). */
+export function SAIL(level: Level): readonly [string, string] {
+  return level.ship ? STYLE[level.ship.type].sail : [C.steel3, C.steel2];
+}
+
+const onYard = (level: Level, x0: number, x1: number, y: number) => (level.yards ?? []).some((d) => Math.abs(d.y - y) < 8 && x0 >= d.x0 - 6 && x1 <= d.x1 + 6);
+
 function rect(ctx: CanvasRenderingContext2D, c: string, x: number, y: number, w: number, h: number) {
   ctx.fillStyle = c;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -82,7 +89,7 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
     rect(ctx, C.wood1, mx - 3, top, 7, deckTop - top);
     rect(ctx, C.wood2, mx - 3, top, 2, deckTop - top);
     rect(ctx, C.wood0, mx + 3, top, 1, deckTop - top);
-    for (const y of yards) for (let x = y.x0 - 4; x < y.x1 + 4; x++) {
+    for (const y of yards) if (!onYard(level, y.x0, y.x1, y.y)) for (let x = y.x0 - 4; x < y.x1 + 4; x++) {
       if (L.type === "ghost" && (x * 13) % 7 < 2) continue; // tattered
       const sag = 3 + Math.round(Math.sin((x - y.x0) / 9) * 1.5);
       rect(ctx, x % 9 === 0 ? st.sail[1] : st.sail[0], x, y.y + 5, 1, sag);
@@ -125,10 +132,11 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   for (const h of L.holes) { rect(ctx, C.ink, h.x0, deckTop, 1, DECK_THICK); rect(ctx, C.ink, h.x1 - 1, deckTop, 1, DECK_THICK); }
   // one-way decks and yards: beams with a lit top
   for (const p of level.platforms) {
+    if (onYard(level, p.x0, p.x1, p.y)) continue; // drawn live
     rect(ctx, C.wood1, p.x0, p.y, p.x1 - p.x0, 4);
     rect(ctx, C.wood3, p.x0, p.y, p.x1 - p.x0, 1);
     rect(ctx, C.wood0, p.x0, p.y + 4, p.x1 - p.x0, 1);
   }
-  for (const a of level.anchors) { rect(ctx, C.gold1, a.x - 2, a.y - 3, 5, 1); rect(ctx, C.gold1, a.x - 2, a.y - 2, 1, 3); rect(ctx, C.gold1, a.x + 2, a.y - 2, 1, 3); rect(ctx, C.gold2, a.x - 1, a.y - 3, 2, 1); }
+  for (const a of level.anchors) if (!onYard(level, a.x, a.x, a.y)) { rect(ctx, C.gold1, a.x - 2, a.y - 3, 5, 1); rect(ctx, C.gold1, a.x - 2, a.y - 2, 1, 3); rect(ctx, C.gold1, a.x + 2, a.y - 2, 1, 3); rect(ctx, C.gold2, a.x - 1, a.y - 3, 2, 1); }
   return cv;
 }

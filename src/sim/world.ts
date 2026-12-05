@@ -8,7 +8,7 @@ import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
-import { createBarrels, stepBarrels, createCargo, stepCargo } from "./props.ts";
+import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
 import type { World } from "./types.ts";
 
 export type { World, SimEvent, Player, Foe, Fighter } from "./types.ts";
@@ -30,9 +30,10 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
   return w;
 }
 
-function createWorldShell(seed: number, foeType: string, level: Level): World {
+function createWorldShell(seed: number, foeType: string, base: Level): World {
+  const level = liveLevel(base);
   return {
-    level,
+    level, base, yards: createYards(level),
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
@@ -48,6 +49,8 @@ function restart(w: World): void {
   w.bullets = [];
   w.barrels = createBarrels(w.level);
   w.cargo = createCargo(w.level);
+  if (w.yards.some((y) => y.state !== "up")) w.level = liveLevel(w.base); // the dropped yards are rigged again
+  w.yards = createYards(w.level);
   w.hazards = [];
   w.gun = w.level.cannon ? { x: w.level.cannon.x, y: w.level.cannon.y ?? w.level.floorY, facing: w.level.cannon.facing, turn: 0, reload: 0 } : null;
   w.phase = "fight";
@@ -149,6 +152,7 @@ export function step(w: World, held: number): void {
   stepBullets(w);
   stepBarrels(w);
   stepCargo(w);
+  stepYards(w);
   stepHazards(w);
   if (w.gun) { if (w.gun.reload > 0) w.gun.reload--; if (w.gun.turn > 0 && --w.gun.turn === 0) w.gun.facing = -w.gun.facing; }
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames

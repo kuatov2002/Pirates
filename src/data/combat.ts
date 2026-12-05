@@ -97,6 +97,14 @@ export const OVERBOARD = {
   playerDamage: 2, // the hero climbs back aboard, but it costs
 } as const;
 
+export const YARD = {
+  warn: 30, // frames the cut yard sags and its shadow darkens before it drops
+  damagePlayer: 2,
+  damageFoe: 40,
+  postureFoe: 80,
+  pinReach: 10, // a blade or ball this close to the halyard line parts it
+} as const;
+
 export const HOP = {
   maxRise: 44, // a foe hops onto a deck up to this far above him (the forecastle is 22 px up)
   reach: 40, // only when the hero on it is this close

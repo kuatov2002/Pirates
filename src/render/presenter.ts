@@ -1,7 +1,7 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN } from "../data/combat.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -12,7 +12,7 @@ import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
-import { paintShip } from "./shippaint.ts";
+import { paintShip, SAIL } from "./shippaint.ts";
 import type { Level } from "../data/arena.ts";
 import { groundBelow } from "../sim/body.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
@@ -164,6 +164,8 @@ export class Presenter {
         case "throw": this.snd("throw", e.x); break;
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
+        case "yardCut": this.snd("yardCut", e.x); this.vfx.dust(e.x, e.y, 0, 4); this.vfx.splinters(e.x, e.y); this.shake(0.15); break;
+        case "yardLand": this.snd("yardLand", e.x); for (let x = e.x0; x <= e.x1; x += 22) this.vfx.dust(x, e.y, x < e.x ? -1 : 1, 10); this.vfx.splinters(e.x0 + 6, e.y); this.vfx.splinters(e.x1 - 6, e.y); this.shake(0.8, 0); break;
         case "cargoLand": this.snd("cargoLand", e.x); this.vfx.dust(e.x - 12, e.y, -1, 10); this.vfx.dust(e.x + 12, e.y, 1, 10); this.vfx.splinters(e.x, e.y); this.shake(0.55); break;
         case "overboard": this.snd("overboard", e.x); break;
         case "seaSplash": this.vfx.splash(e.x, w.level.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
@@ -270,6 +272,7 @@ export class Presenter {
       ctx.globalAlpha = 0.5 + 0.4 * k; ctx.fillStyle = C.sea4; ctx.fillRect(Math.round(h.x) - half, h.y - 1, half * 2 + 1, 2);
       ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
     }
+    this.drawYards(ctx, w);
     this.drawCargo(ctx, w);
     const gun = w.gun;
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
@@ -382,6 +385,64 @@ export class Presenter {
       ctx.fillRect(x - 1, y - 1, 3, 3);
       ctx.fillStyle = C.gold3;
       ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  /** Yards that can come down: the halyard to its pin, the spar and its furled sail, the hook rings on it. A parted
+   * halyard leaves the spar sagging on its lifts while its shadow darkens on the deck below; then it drops and lies there. */
+  private drawYards(ctx: CanvasRenderingContext2D, w: World) {
+    const sail = SAIL(w.level);
+    for (const yd of w.yards) {
+      const cx = (yd.x0 + yd.x1) / 2, floor = groundBelow(w.level, cx, yd.state === "down" ? yd.y - 1 : yd.y0 + 6);
+      // the halyard is bright, tarred rope against the dark shrouds: the line you can cut reads first
+      ctx.strokeStyle = C.wood4; ctx.lineWidth = 1;
+      const bx = yd.mastX, by = yd.mastTop + 6;
+      if (yd.state === "up") {
+        ctx.beginPath(); ctx.moveTo(bx + 0.5, by + 0.5); ctx.lineTo(yd.pinX + 0.5, yd.pinY + 0.5); ctx.stroke();
+        ctx.fillStyle = C.wood1; for (let k = 1; k < 12; k++) ctx.fillRect(Math.round(bx + (yd.pinX - bx) * k / 12), Math.round(by + (yd.pinY - by) * k / 12), 1, 1); // the lay of the rope
+      }
+      else {
+        // the parted ends: one swings from the masthead block, the other hangs off the pin
+        const k = Math.min(1, (yd.state === "cut" ? yd.t : YARD.warn) / 10), dx = (yd.pinX - bx) * 0.18;
+        ctx.beginPath(); ctx.moveTo(bx + 0.5, by + 0.5); ctx.lineTo(bx + dx * (1 - k) + 0.5, by + 26 + 10 * k + 0.5); ctx.stroke();
+        ctx.fillStyle = C.wood4; ctx.fillRect(yd.pinX, yd.pinY, 1, 6);
+      }
+      // the belaying pin in its rail and the block at the masthead
+      ctx.fillStyle = C.wood3; ctx.fillRect(yd.pinX - 3, yd.pinY + 1, 7, 2); ctx.fillStyle = C.wood4; ctx.fillRect(yd.pinX, yd.pinY - 2, 1, 4);
+      ctx.fillStyle = C.wood1; ctx.fillRect(bx - 2, by - 2, 4, 4);
+      // a cutter reaching for this halyard: pale pulse along the span on the deck and a hot point on the pin
+      const reaching = yd.state === "up" && w.foes.some((f) => f.state === "attack" && f.brain.slingId === yd.id && foeAttackOf(f, f.attack)?.cutsRope);
+      if (reaching && (w.tick >> 2) % 2) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.ink; ctx.fillRect(yd.x0, floor + 1, yd.x1 - yd.x0, 2); ctx.globalAlpha = 1; ctx.fillStyle = C.danger; ctx.fillRect(yd.pinX - 1, yd.pinY - 3, 3, 3); }
+      if (yd.state === "cut" || yd.state === "falling") {
+        const k = yd.state === "cut" ? yd.t / YARD.warn : 1;
+        ctx.fillStyle = C.ink; ctx.globalAlpha = 0.3 + 0.5 * k;
+        ctx.fillRect(yd.x0 - 4, floor + 1, yd.x1 - yd.x0 + 8, 2); ctx.fillRect(yd.x0 - 1, floor, yd.x1 - yd.x0 + 2, 1);
+        ctx.globalAlpha = 1;
+      }
+      // the spar: level while rigged, its ends dipping and shivering on the lifts once cut
+      const y = Math.round(yd.y), sag = yd.state === "cut" ? Math.round(1 + 2 * (yd.t / YARD.warn)) : 0, jit = yd.state === "cut" && yd.t % 4 < 2 ? 1 : 0;
+      if (yd.state === "down") {
+        // lying across the deck, the sail heaped against it, splintered at the ends
+        ctx.fillStyle = sail[0]; for (let x = yd.x0 + 4; x < yd.x1 - 4; x += 3) ctx.fillRect(x, y - 3 - ((x * 7) % 3), 3, 3 + ((x * 7) % 3));
+        ctx.fillStyle = C.wood1; ctx.fillRect(yd.x0 - 4, y - 4, yd.x1 - yd.x0 + 8, 3);
+        ctx.fillStyle = C.wood3; ctx.fillRect(yd.x0 - 4, y - 4, yd.x1 - yd.x0 + 8, 1);
+        ctx.fillStyle = C.wood0; ctx.fillRect(yd.x0 - 6, y - 3, 2, 1); ctx.fillRect(yd.x1 + 4, y - 4, 2, 1);
+        continue;
+      }
+      for (let x = yd.x0 - 4; x < yd.x1 + 4; x++) {
+        const t = (x - yd.x0) / Math.max(1, yd.x1 - yd.x0), dip = Math.round(sag * Math.abs(t - 0.5) * 2) + (x < cx ? jit : 0);
+        const fold = yd.state === "falling" ? 2 : 3 + Math.round(Math.sin((x - yd.x0) / 9) * 1.5);
+        ctx.fillStyle = x % 9 === 0 ? sail[1] : sail[0]; ctx.fillRect(x, y + 5 + dip, 1, fold);
+        ctx.fillStyle = C.steel1; ctx.fillRect(x, y + 5 + dip + fold, 1, 1);
+        ctx.fillStyle = C.wood1; ctx.fillRect(x, y + dip, 1, 4);
+        ctx.fillStyle = C.wood3; ctx.fillRect(x, y + dip, 1, 1);
+        ctx.fillStyle = C.wood0; ctx.fillRect(x, y + dip + 4, 1, 1);
+      }
+      if (yd.state !== "up") continue;
+      for (const a of w.level.anchors) if (a.x >= yd.x0 - 6 && a.x <= yd.x1 + 6 && Math.abs(a.y - yd.y) < 8) {
+        ctx.fillStyle = C.gold1; ctx.fillRect(a.x - 2, a.y - 3, 5, 1); ctx.fillRect(a.x - 2, a.y - 2, 1, 3); ctx.fillRect(a.x + 2, a.y - 2, 1, 3);
+        ctx.fillStyle = C.gold2; ctx.fillRect(a.x - 1, a.y - 3, 2, 1);
+      }
     }
   }
 

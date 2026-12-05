@@ -4,9 +4,9 @@ import { POSTURE, HOP } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, foeStrikesPlayer } from "./combat.ts";
-import { cutRope } from "./props.ts";
+import { cutRope, cutYard, yardOver } from "./props.ts";
 import { ARENA } from "../data/arena.ts";
-import { CARGO } from "../data/combat.ts";
+import { CARGO, YARD } from "../data/combat.ts";
 import { next, range } from "./rng.ts";
 import type { Foe, World } from "./types.ts";
 
@@ -32,8 +32,14 @@ export function impactTick(w: World, f: Foe, id: string): number {
   if (d.cannon) t += Math.abs(p.x - (w.gun?.x ?? f.x)) / d.cannon.speed;
   if (d.waves) t += Math.max(0, dist - 8) / d.waves.speed;
   if (d.thrown) t += d.thrown.flight + (d.thrown.kind === "grenade" ? 50 : 0);
-  if (d.cutsRope) t += CARGO.warn + 14;
+  if (d.cutsRope) t += yardTarget(w, f) ? YARD.warn + 18 : CARGO.warn + 14;
   return Math.round(t);
+}
+
+/** A yard a rope-cutter can bring down on the hero: the hero stands under it and the cutter is within reach of its pin. */
+function yardTarget(w: World, f: Foe) {
+  const yd = yardOver(w, w.player.x, w.player.y), AI = enemyType(f.type).ai;
+  return yd && AI.ropeCutter && Math.abs(yd.pinX - f.x) < (AI.ropeCutRange ?? 64) ? yd : undefined;
 }
 
 export function tokenFree(w: World, f: Foe, id: string): boolean {
@@ -65,8 +71,9 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false): v
   }
   if (d.cutsRope) {
     // pick the sling now and mark it: its shadow and a glint on its knot are the tell, not the cutter's body
-    const p = w.player, sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
-    f.brain.slingId = sling ? sling.id : -1;
+    // a yard over the hero beats a crate: it is the bigger blow
+    const p = w.player, yd = yardTarget(w, f), sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
+    f.brain.slingId = yd ? yd.id : sling ? sling.id : -1;
   }
   f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]));
   w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
@@ -164,7 +171,7 @@ export function stepFoe(w: World, f: Foe): void {
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
       const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
-      if (sling && b.cooldown === 0 && p.onGround && tokenFree(w, f, AI.ropeCutter!)) { startFoeAttack(w, f, AI.ropeCutter!); break; }
+      if ((sling || yardTarget(w, f)) && b.cooldown === 0 && p.onGround && tokenFree(w, f, AI.ropeCutter!)) { startFoeAttack(w, f, AI.ropeCutter!); break; }
       // a hero standing with his back to the rail is an invitation to the wind
       const gustId = Object.keys(T.attacks).find((k) => T.attacks[k]!.gust);
       const rail = f.facing > 0 ? w.level.right : w.level.left;
@@ -228,8 +235,9 @@ export function stepFoe(w: World, f: Foe): void {
         for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
         w.events.push({ t: "toll", x: f.x, y: f.y });
       } else if (d.cutsRope && f.stateT === d.startup) {
-        const sling = w.cargo.find((c) => c.id === b.slingId && c.state === "hanging");
+        const sling = w.cargo.find((c) => c.id === b.slingId && c.state === "hanging"), yd = w.yards.find((q) => q.id === b.slingId);
         if (sling) cutRope(w, sling);
+        if (yd) cutYard(w, yd);
       } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt && !d.cannon) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;

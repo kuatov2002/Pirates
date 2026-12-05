@@ -87,6 +87,7 @@ export interface Bullet {
   dud?: boolean; // wet powder: the fuse fizzles out
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
 }
+export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; crushed: number[] }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number }
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
@@ -126,6 +127,8 @@ export type SimEvent =
   | { t: "overboard"; x: number; y: number; kind: Kind }
   | { t: "seaSplash"; x: number; y: number; kind: Kind }
   | { t: "cargoLand"; x: number; y: number }
+  | { t: "yardCut"; x: number; y: number; x0: number; x1: number }
+  | { t: "yardLand"; x: number; y: number; x0: number; x1: number }
   | { t: "splash"; x: number; y: number }
   | { t: "throw"; x: number; y: number; kind: "kettle" | "grenade" }
   | { t: "fizzle"; x: number; y: number }
@@ -147,6 +150,8 @@ export interface World {
   barrels: Barrel[];
   gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
   cargo: Cargo[];
+  yards: Yard[];
+  base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back
   events: SimEvent[];
   phase: Phase;
   phaseT: number;

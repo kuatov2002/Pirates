@@ -1,6 +1,6 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN } from "../data/combat.ts";
-import { ignite, explodeAt, cutRope } from "./props.ts";
+import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
@@ -192,6 +192,8 @@ export function stepBullets(w: World): void {
     }
     for (let s = 0; s < steps && b.life > 0; s++) {
       b.x += dx;
+      // a ball, a hex or chain-shot crossing a halyard parts it (lobs fly over the rigging's lower run)
+      if (b.kind !== "grenade" && b.kind !== "kettle" && b.kind !== "wave") for (const yd of w.yards) if (yd.state === "up" && halyardDist(yd, b.x, b.y) <= 2.5) cutYard(w, yd);
       if (b.climbTo !== undefined && b.y > b.climbTo) b.y = Math.max(b.climbTo, b.y - 0.75);
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;

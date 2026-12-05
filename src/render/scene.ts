@@ -79,17 +79,7 @@ function paintShip(ctx: CanvasRenderingContext2D) {
   rect(ctx, C.wood2, mx - 4, 0, 3, fy);
   rect(ctx, C.wood0, mx + 4, 0, 1, fy);
   for (let y = 20; y < fy; y += 46) { rect(ctx, C.steel1, mx - 5, y, 11, 2); rect(ctx, C.steel2, mx - 5, y, 11, 1); }
-  const yd = ARENA.platforms[2]!;
-  rect(ctx, C.wood1, yd.x0 - 8, yd.y, yd.x1 - yd.x0 + 16, 4);
-  rect(ctx, C.wood3, yd.x0 - 8, yd.y, yd.x1 - yd.x0 + 16, 1);
-  rect(ctx, C.wood0, yd.x0 - 8, yd.y + 4, yd.x1 - yd.x0 + 16, 1);
-  // furled sail lashed under the yard
-  for (let x = yd.x0 - 6; x < yd.x1 + 6; x++) {
-    const sag = 3 + Math.round(Math.sin((x - yd.x0) / 9) * 1.5);
-    rect(ctx, C.steel3, x, yd.y + 5, 1, sag);
-    if (x % 9 === 0) rect(ctx, C.steel2, x, yd.y + 5, 1, sag);
-    rect(ctx, C.steel1, x, yd.y + 5 + sag, 1, 1);
-  }
+  // the yard, its sail and the hook rings on it are drawn live by the presenter: a cut halyard brings them down
   ctx.strokeStyle = C.wood0;
   ctx.lineWidth = 1;
   for (const [x0, x1] of [[150, mx - 4], [180, mx - 4], [330, mx + 4], [300, mx + 4]] as const) {
@@ -102,13 +92,6 @@ function paintShip(ctx: CanvasRenderingContext2D) {
     const t = r / 8, y = fy - 21 - t * (fy - 81);
     rect(ctx, C.wood0, 150 + t * (mx - 154), y, 30 - t * 30 + 1, 1);
     rect(ctx, C.wood0, 300 + t * (mx - 296), y, 30 - t * 30 + 1, 1);
-  }
-  // anchor rings on the yard ends: the things the hook bites
-  for (const a of ARENA.anchors) {
-    rect(ctx, C.gold1, a.x - 2, a.y - 3, 5, 1);
-    rect(ctx, C.gold1, a.x - 2, a.y - 2, 1, 3);
-    rect(ctx, C.gold1, a.x + 2, a.y - 2, 1, 3);
-    rect(ctx, C.gold2, a.x - 1, a.y - 3, 2, 1);
   }
   // flag at the masthead
   rect(ctx, C.wood0, mx, 0, 1, 8);

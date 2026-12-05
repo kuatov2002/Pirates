@@ -1,7 +1,7 @@
 // Ship generator: a fixed skeleton per ship type, filled with hand-made modules and their variants, turned into a
 // Level. Spaces below the main deck get a hatch and a crate stair back up. Deterministic for a seed.
 import { MODULES, BELOW, SHIP_TYPES, DECK_THICK, HOLD_FLOOR, type ModuleKind, type Below, type Piece, type ShipType, type Tag } from "../data/modules.ts";
-import type { Level, Solid, Platform } from "../data/arena.ts";
+import type { Level, Solid, Platform, YardDef } from "../data/arena.ts";
 import { makeRng, next, int } from "./rng.ts";
 
 export const DECK_Y = 200; // main deck in world px
@@ -114,9 +114,21 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
   find: for (let sx = MARGIN + 12; sx < MARGIN + 120; sx += 4) for (const sy of [...new Set(solids.map((s) => s.y0))].filter((y) => y <= DECK_Y).sort((a, b) => a - b)) if (standable(sx, sy)) { start = { x: sx, y: sy }; break find; }
   L.entries = L.entries.map((e) => ({ ...e, ...snapped(e) }));
 
+  // every yard aloft hangs on a halyard from the masthead to a pin on the bulwark, the lowest yard's pin aft of the
+  // mast, the next forward, and so on, each clear of the span it would fall on
+  const yards: YardDef[] = [];
+  for (const s of L.sections) if (s.kind === "mast") {
+    const ys = platforms.filter((q) => q.x0 >= s.x0 && q.x1 <= s.x1 && q.y < DECK_Y - 60).sort((a, b) => b.y - a.y);
+    const mastX = Math.round((s.x0 + s.x1) / 2), mastTop = Math.min(...ys.map((q) => q.y), DECK_Y - 90) - 40;
+    ys.forEach((q, k) => {
+      const side = k % 2 ? 1 : -1, pinX = side < 0 ? Math.max(MARGIN + 6, q.x0 - 12 - 6 * k) : Math.min(right - 6, q.x1 + 12 + 6 * k);
+      yards.push({ x0: q.x0, x1: q.x1, y: q.y, mastX, mastTop, pinX, pinY: DECK_Y - 14 });
+    });
+  }
+
   const level: Level = {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR,
-    platforms, solids, anchors, barrels, cargo, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
+    platforms, solids, anchors, barrels, cargo, yards, cannon: L.cannons[0] ? { x: L.cannons[0].x, y: L.cannons[0].y, facing: L.cannons[0].facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)

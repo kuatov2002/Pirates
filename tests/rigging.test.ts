@@ -1,0 +1,92 @@
+import { describe, it, expect } from "vitest";
+import { createWorld, step } from "../src/sim/world.ts";
+import { A } from "../src/sim/actions.ts";
+import { YARD } from "../src/data/combat.ts";
+import { generateShip, DECK_Y } from "../src/sim/shipgen.ts";
+import { SHIP_TYPES } from "../src/data/modules.ts";
+
+const yardY = 132; // the duel deck's yard
+
+function run(w: ReturnType<typeof createWorld>, frames: number, input = 0) {
+  for (let i = 0; i < frames; i++) step(w, input);
+}
+
+describe("[Такелаж] yards come down", () => {
+  it("a blade through the halyard at its pin drops the yard on the foes under it, not on the cutter", () => {
+    const w = createWorld(1, "deckhand,cook"), p = w.player;
+    for (const f of w.foes) f.brain.passive = true;
+    w.foes[0]!.x = 222; w.foes[1]!.x = 262; p.x = 150; p.facing = -1;
+    run(w, 2);
+    step(w, A.light);
+    run(w, 12);
+    const yd = w.yards[0]!;
+    expect(yd.state).toBe("cut");
+    expect(w.level.platforms.some((q) => q.y === yardY)).toBe(true); // still rigged while it sags: the warning
+    const hp = w.foes.map((f) => f.hp);
+    run(w, YARD.warn + 40);
+    expect(yd.state).toBe("down");
+    expect(w.level.platforms.some((q) => q.y === yardY)).toBe(false);
+    expect(w.level.anchors.some((a) => Math.abs(a.y - yardY) < 8)).toBe(false);
+    w.foes.forEach((f, i) => expect(f.hp).toBeLessThanOrEqual(Math.max(0, hp[i]! - YARD.damageFoe)));
+    expect(p.hp).toBe(4);
+    expect(w.cargo.every((c) => c.state === "gone")).toBe(true); // the slung crates came down with it
+  });
+
+  it("a pistol ball crossing the halyard parts it", () => {
+    const w = createWorld(1, "deckhand"), p = w.player;
+    w.foes[0]!.brain.passive = true; w.foes[0]!.x = 300; p.x = 60; p.facing = 1;
+    run(w, 2);
+    step(w, A.shoot);
+    let cut = false;
+    for (let i = 0; i < 60 && !cut; i++) { step(w, 0); cut = w.yards[0]!.state !== "up"; }
+    expect(cut).toBe(true);
+  });
+
+  it("a hero standing on the yard falls with it and is not crushed by it", () => {
+    const w = createWorld(1, "deckhand"), p = w.player;
+    w.foes[0]!.brain.passive = true; w.foes[0]!.x = 400;
+    run(w, 2);
+    p.x = 240; p.y = yardY; p.vy = 0; p.onGround = true;
+    run(w, 2);
+    w.yards[0]!.state = "cut"; w.yards[0]!.t = YARD.warn - 1;
+    run(w, 60);
+    expect(p.y).toBeGreaterThan(yardY + 60);
+    expect(p.hp).toBe(4);
+  });
+
+  it("the witch brings the yard down on a hero standing under it; the hero who stays is crushed", () => {
+    const w = createWorld(2, "storm-witch"), p = w.player, f = w.foes[0]!;
+    run(w, 2);
+    p.x = 240; f.x = 120; f.brain.cooldown = 0;
+    let target = -1;
+    for (let i = 0; i < 40 && target < 0; i++) { step(w, 0); p.x = 240; if (f.state === "attack" && f.attack === "hexcut") target = f.brain.slingId; }
+    expect(target).toBe(w.yards[0]!.id);
+    for (let i = 0; i < 120 && w.yards[0]!.state !== "down"; i++) { step(w, 0); p.x = 240; }
+    expect(p.hp).toBe(4 - YARD.damagePlayer);
+  });
+
+  it("a restart rigs the dropped yard again", () => {
+    const w = createWorld(1, "deckhand");
+    w.yards[0]!.state = "cut"; w.yards[0]!.t = YARD.warn - 1;
+    run(w, 60);
+    expect(w.level.platforms.some((q) => q.y === yardY)).toBe(false);
+    w.player.hp = 0; w.player.state = "dead"; w.phase = "dead";
+    for (let i = 0; i < 400 && (w.phase as string) !== "fight"; i++) step(w, i % 2 ? A.jump : 0);
+    expect(w.phase).toBe("fight");
+    expect(w.yards[0]!.state).toBe("up");
+    expect(w.level.platforms.some((q) => q.y === yardY)).toBe(true);
+  });
+
+  it("every yard aloft on a generated ship has a halyard to a pin on the bulwark, clear of the yard's own span", () => {
+    for (const type of Object.keys(SHIP_TYPES)) for (let seed = 1; seed <= 20; seed++) {
+      const { level } = generateShip(seed, type as keyof typeof SHIP_TYPES);
+      const aloft = level.platforms.filter((q) => level.ship!.sections.some((s) => s.kind === "mast" && q.x0 >= s.x0 && q.x1 <= s.x1) && q.y < DECK_Y - 60);
+      expect(level.yards!.length, `${type} ${seed}`).toBe(aloft.length);
+      for (const yd of level.yards!) {
+        expect(yd.pinX < yd.x0 - 4 || yd.pinX > yd.x1 + 4, `${type} ${seed} pin under its yard`).toBe(true);
+        expect(yd.pinX).toBeGreaterThanOrEqual(level.left);
+        expect(yd.pinX).toBeLessThanOrEqual(level.right);
+      }
+    }
+  });
+});

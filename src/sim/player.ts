@@ -5,9 +5,9 @@ import { PLAYER_ATTACKS, attackLength, type PlayerAttackId } from "../data/attac
 import { PARRY, POSTURE, PISTOL, HOOK, GUN } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
-import { cutRope } from "./props.ts";
+import { cutRope, cutYard, halyardDist } from "./props.ts";
 import { TOKENS } from "../data/enemies.ts";
-import { CARGO } from "../data/combat.ts";
+import { CARGO, YARD } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
 
 const ACTION_PRIORITY = [A.parry, A.light, A.heavy, A.shoot, A.hook] as const;
@@ -171,6 +171,13 @@ function cutSlings(w: World, p: Player, d: { reach: readonly [number, number]; h
     const rel = (c.x - p.x) * p.facing, ropeTop = c.yardY, ropeBottom = c.y - CARGO.h;
     const y0 = p.y + d.height[0], y1 = p.y + d.height[1];
     if (rel >= d.reach[0] - 4 && rel <= d.reach[1] && y0 < ropeBottom && y1 > ropeTop) cutRope(w, c);
+  }
+  // the blade through a halyard where it runs down to its pin
+  for (const yd of w.yards) {
+    if (yd.state !== "up") continue;
+    let near = 1e9;
+    for (const r of [d.reach[0], (d.reach[0] + d.reach[1]) / 2, d.reach[1]]) for (const h of [d.height[0], (d.height[0] + d.height[1]) / 2, d.height[1]]) near = Math.min(near, halyardDist(yd, p.x + p.facing * r, p.y + h));
+    if (near <= YARD.pinReach) cutYard(w, yd);
   }
 }
 
