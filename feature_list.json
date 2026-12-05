@@ -719,7 +719,7 @@
       "docs/reviews/G2/silent.md",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g2.newbie-bot",
@@ -739,7 +739,7 @@
       "docs/reviews/G2/metrics.md",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g3.module-templates",
@@ -1080,7 +1080,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.wind",
@@ -1091,7 +1091,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.provisions",
@@ -1102,7 +1102,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.boarding-flow",
@@ -1113,7 +1113,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.storm",
@@ -1124,7 +1124,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g5.port",

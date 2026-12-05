@@ -157,6 +157,8 @@ export type SimEvent =
   | { t: "uiMove"; index: number }
   | { t: "trip"; x: number; y: number }
   | { t: "scrape"; x: number; y: number }
+  | { t: "flicker"; x: number }
+  | { t: "lightning"; x: number; y: number }
   | { t: "barrelRoll"; x: number; y: number; speed: number }
   | { t: "barrelThud"; x: number; y: number }
   | { t: "talisman"; id: string; x: number; y: number }
@@ -198,6 +200,7 @@ export interface World {
   yards: Yard[];
   floods: Flood[]; // the compartments below deck, each with its water line
   heel: { angle: number; target: number }; // the deck's slope in rad, + when the right end is down (a ship settling by a flooded end)
+  storm: { t: number; boltIn: number; boltX: number; snapIn: number } | null; // a storm boarding's weather
   base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back
   events: SimEvent[];
   phase: Phase;

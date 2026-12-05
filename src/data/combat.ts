@@ -123,6 +123,17 @@ export const MUSKET = {
   maxSlope: 0.6, // the steepest a musket can be laid: px of rise per px of range (enough to reach a yard from across the deck)
 } as const;
 
+export const STORM = {
+  swell: 0.045, // rad: the heaving deck's widest swing either way
+  swellPeriod: 420, // frames for the swell to go over and back
+  boltEvery: [360, 600] as const, // frames between lightning strikes
+  flicker: 45, // frames of warning flicker at the mast before the strike
+  dropsYard: 0.6, // a struck mast brings its yard down this often (else the fire finds a barrel near its foot)
+  yardWarn: 40, // the struck yard's sag before it falls
+  fuse: 50, // a barrel the lightning sets burning
+  snapEvery: [500, 800] as const, // frames between ropes parting in the wind
+} as const;
+
 export const BOARD = {
   settle: 12, // frames the choice is shown before a press can confirm it
   swingDrop: 24, // px above the yard the hero lets go of the boarding line

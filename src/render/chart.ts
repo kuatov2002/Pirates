@@ -97,11 +97,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   ctx.fillStyle = C.wood3; ctx.fillRect(bx - 4, by, 9, 2);
   ctx.fillStyle = C.red2; ctx.fillRect(bx + 1, by - 7, 4, 3);
   // the stores and the hero's health
-  for (let i = 0; i < Math.max(run.provisions, 0) && i < 20; i++) barrel(ctx, 8 + i * 7, 22, true);
+  // the stores: new ones pop in and blink while they are fresh
+  for (let i = 0; i < Math.max(run.provisions, 0) && i < 20; i++) {
+    const fresh = fl.gainedT > 0 && i >= run.provisions - fl.gained;
+    if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
+    barrel(ctx, 8 + i * 7, 22 - (fresh ? Math.round(fl.gainedT / 20) : 0), true);
+  }
   for (let i = 0; i < 4; i++) {
     const x = 10 + i * 10, y = 10, full = i < run.hp;
     ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
-    ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
+    ctx.fillStyle = fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
   }
   // which sea: one, two or three anchors top right
   for (let s = 0; s <= run.sea; s++) { const x = W - 16 - s * 12, y = 8; ctx.fillStyle = C.gold1; ctx.fillRect(x, y, 1, 8); ctx.fillRect(x - 3, y + 6, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1); ctx.fillRect(x - 3, y + 5, 1, 1); ctx.fillRect(x + 3, y + 5, 1, 1); }

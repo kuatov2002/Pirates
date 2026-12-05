@@ -131,6 +131,9 @@ export function stepFoe(w: World, f: Foe): void {
   if (b.cooldown > 0) b.cooldown--;
   if (f.state !== "stagger" && f.state !== "dead") {
     const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / T.hp));
+    // torn off the ratlines he stays winded while he is still after the hero up there; once the fight is on his own
+    // deck (the hero came down to him), the tear no longer weighs on him
+    if (b.torn && f.onGround && p.onGround && Math.abs(p.y - f.y) < 4) b.torn = false;
     if (!b.torn) regenPosture(f, POSTURE.regenDelay, f.state === "guard" ? slow * 1.6 : slow, POSTURE.enemyMax); // torn off the ratlines, he gets no breath back until he stands on the yard
   }
   const ends = f.stateLen > 0 && f.stateT >= f.stateLen;
@@ -230,6 +233,9 @@ export function stepFoe(w: World, f: Foe): void {
           } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; b.gripWait = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
         }
       }
+      // on a plank (a yard, a raised deck) with the hero: backing off or waiting stops short of its end, never over it
+      const plank = f.onGround ? w.level.platforms.find((q) => Math.abs(q.y - f.y) < 0.5 && f.x >= q.x0 && f.x <= q.x1) : undefined;
+      if (plank && Math.abs(p.y - f.y) < 0.5 && p.x >= plank.x0 && p.x <= plank.x1 && ((want < 0 && f.x - plank.x0 < 8) || (want > 0 && plank.x1 - f.x < 8))) want = 0;
       f.vx = approach(f.vx, want * AI.walkSpeed * (wetDepth(w, f) > 6 ? FLOOD.wade : 1) + (f.onGround ? deckDrift(w) : 0), FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it

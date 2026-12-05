@@ -58,6 +58,8 @@ export const CAPTURES = {
   "order-b": { scenario: "duel", frames: 480, steps: [[1, "set", "build.chain.0", "pommel"], [1, "set", "build.chain.1", "keen"], [1, "set", "build.chain.2", "sweep"], [1, "set", "build.chain.3", "lunge"], [1, "bot", "skilled", 3]] },
   // a voyage begins: the chart, a leg chosen and sailed, aboard the first ship, a skilled bot fights her crew
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
+  // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
+  "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },

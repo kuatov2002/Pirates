@@ -232,12 +232,12 @@ describe("critic G2 pass 8 fixes", () => {
       expect(ok, `${type} at ${x}`).toBeGreaterThanOrEqual(5);
     }
   });
-  it("no spot on a raised deck is a refuge: every whole x on both decks is reached by a blade within 15 s", () => {
+  it("no spot on a raised deck is a refuge: every whole x on both decks is reached by a blade within 8 s", () => {
     for (const deck of [{ x0: 24, x1: 100 }, { x0: 380, x1: 456 }]) for (let x = deck.x0 + 2; x <= deck.x1 - 2; x++) {
       const w = createWorld(501, "duelist"), p = w.player;
       step(w, 0);
       let touched = false;
-      for (let i = 0; i < 900 && !touched; i++) {
+      for (let i = 0; i < 480 && !touched; i++) {
         if (p.state === "move") { p.x = x; p.y = 200; p.vx = 0; p.vy = 0; p.onGround = true; }
         const hp = p.hp; step(w, 0); touched = p.hp < hp;
       }

@@ -4,6 +4,7 @@
 import { A } from "../sim/actions.ts";
 import { createWorld, beginBoarding, type World } from "../sim/world.ts";
 import { generateShip, shipCrew } from "../sim/shipgen.ts";
+import { startStorm } from "../sim/storm.ts";
 import { RUN } from "../data/seas.ts";
 import { CHAIN } from "../data/chain.ts";
 import { createRun, choices, sail, leaveNode, type Run, type SeaNode } from "../sim/run.ts";
@@ -17,14 +18,17 @@ export interface RunFlow {
   world: World | null; // the ship being fought on
   pause: number; // frames left on a beat (a won ship, a port's rest, the death of the run)
   lastHeld: number;
+  gained: number; gainedT: number; // stores just come aboard, and how long they still show as new
+  hungerT: number; // a leg just paid in health: the hearts flash
 }
-export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart";
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger";
+export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
 
 export function startRun(seed: number): RunFlow {
-  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0 };
+  return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0 };
 }
 
 /** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */
@@ -36,6 +40,7 @@ function boardingWorld(fl: RunFlow, node: SeaNode): World {
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;
   w.player.hp = fl.run.hp;
+  if (node.kind === "storm") startStorm(w); // the storm node: the same boarding, in a gale
   beginBoarding(w);
   return w;
 }
@@ -45,6 +50,8 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   const pressed = held & ~fl.lastHeld;
   fl.lastHeld = held;
   const run = fl.run;
+  if (fl.gainedT > 0) fl.gainedT--;
+  if (fl.hungerT > 0) fl.hungerT--;
   if (run.state === "dead" || run.state === "won") {
     if (fl.pause > 0) { fl.pause--; return null; }
     if (pressed & (A.light | A.jump)) { Object.assign(fl, startRun(run.seed + 1)); return "restart"; }
@@ -60,22 +67,24 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]);
       fl.world = null;
       leaveNode(run, { provisions: loot });
-      fl.cursor = 0;
+      fl.cursor = 0; fl.gained = loot; fl.gainedT = NEW_STORES_FRAMES;
       return "loot";
     }
     return null; // the fight runs in the world's own step
   }
   if (fl.sailing) {
     if (++fl.sailing.t < SAIL_FRAMES) return null;
-    const node = sail(run, fl.sailing.to.id);
+    const hp = run.hp, node = sail(run, fl.sailing.to.id);
     fl.sailing = null;
+    const hungry = run.hp < hp;
+    if (hungry) fl.hungerT = 60;
     if ((run.state as Run["state"]) === "dead") { fl.pause = 60; return null; }
     if (node.kind === "port") {
       // a night in port: the hold restocked and the hero's wounds dressed (the shops are the port feature)
-      run.provisions += 3; run.hp = 4; leaveNode(run); fl.cursor = 0; return "loot";
+      run.provisions += 3; run.hp = 4; leaveNode(run); fl.cursor = 0; fl.gained = 3; fl.gainedT = NEW_STORES_FRAMES; return "loot";
     }
     fl.world = boardingWorld(fl, node); // a boarding, the storm's ship or the flagship: aboard her
-    return null;
+    return hungry ? "hunger" : null;
   }
   const opts = choices(run);
   const dir = (pressed & (A.down | A.right) ? 1 : 0) - (pressed & (A.up | A.left) ? 1 : 0);

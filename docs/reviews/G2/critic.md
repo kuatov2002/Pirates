@@ -93,3 +93,12 @@ Closed: M12 (210 vaults from 7 types, all parryable plain blows, 1 damage, light
 Major M13 (new): vault strikes skip the group scheduler: 102/435 vaults land within 24 f of another foe's booked impact (70 within 12 f). Fix: hold the climber in the grip pose at the top until his vault clears the bookings; test the trios, 20 seeds, none within 24 f.
 Major M14: "torn off twice, broken at the foot" never happens (0/42): regen resumes during the walk and the climb; the tear ignores addPosture's broken result. Fix: no regen from a tear until he stands on the yard; a tear that breaks him staggers him; test two heavy tears -> staggered and finishable, 7 types x 6 seeds.
 Minor: toll waves run past the bulwark over the sea (16/80 duel waves, 32/446 in the monk trio). Fix: end a wave at level.left/right.
+
+# G2 feel review, pass 11
+
+Verdict: PASS. Responsiveness 4, Readability 4, Weight 4, Parry 4, Cause-and-effect 4, Want-another-run 4. No blocker or major open.
+Closed: M13 (273 vaults in 5 trios x 20 seeds, 0 within 24 f of another booked impact); M14 (42/42 second tears stagger, 42/42 finishers land); toll waves at the rail (0 cross); vault sweep unchanged (210/210 perfect); raised decks every integer x (13/13 types); the yard at 206/240/274 (18/18); adaptive masher (0 unhit kills); gunner beside his gun (12/12); scheduler in four groups (0 under the gap); metrics stable (19.7 / 26.9 / 23.3); trio recording reads as a queue.
+Minor 1: one tear freezes the foe's posture for the rest of the fight (torn cleared only on the yard). Fix: clear it when the regrip wait ends or when he lands on the deck.
+Minor 2: a climber waiting for his vault turn climbs in place. Fix: a still grip pose while he holds.
+Minor 3: climbers walk off the far end of the yard (monk trio at x 212: 105/157 back on deck within 2 s). Fix: stop 6 px short of the plank's end; no drop while the hero is on his plank.
+Minor 4: the new routing is slower in places (gunner 1.3 -> 2.2 s; grenadier to raised decks 9.6 s). Fix: none now; add an 8 s ceiling to the every-x test.

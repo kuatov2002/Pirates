@@ -52,6 +52,7 @@ export class Presenter {
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
   private trophyFlash = 0;
+  private flickerX = 0; private flickerT = 0; private boltX = 0; private boltY = 0; private boltT = 0;
   private hudTrophies: readonly TrophyId[] = [];
   private tracers: { x0: number; x1: number; y: number; slope: number; life: number }[] = [];
   private deathFade = 0;
@@ -89,7 +90,7 @@ export class Presenter {
   /** A clock for screens drawn outside the world (the chart). */
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart"): void { this.snd(name, W / 2); }
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger"): void { this.snd(name, W / 2); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }
@@ -165,6 +166,8 @@ export class Presenter {
         case "talisman": this.snd("talisman", e.x); this.vfx.tell(e.x, e.y, false); break;
         case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
         case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
+        case "flicker": this.snd("flicker", e.x, 0.8); this.flickerX = e.x; this.flickerT = 45; break;
+        case "lightning": this.snd("lightning", e.x); this.boltX = e.x; this.boltY = e.y; this.boltT = 8; this.whiteout = Math.max(this.whiteout, 3); this.whiteColor = C.steel3; this.shake(0.6); this.flickerT = 0; break;
         case "scrape": this.snd("scrape", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 2); break;
         case "barrelRoll": this.snd("barrelRoll", e.x, Math.min(1, 0.4 + e.speed / 2)); break;
         case "barrelThud": this.snd("barrelThud", e.x); this.vfx.dust(e.x, e.y, 0, 4); break;
@@ -270,6 +273,7 @@ export class Presenter {
   private foeTag(w: World, f: Foe): [string, number] {
     switch (f.state) {
       // a swing caught on the hero's guard holds the locked-blades pose through the block freeze
+      case "climb": return f.brain.climbT >= 1 ? ["hop", 0] : ["climb", f.stateT]; // holding at the head: a still grip, waiting
       case "attack": {
         // a vault strike runs its windup fast: the windup pose is played through in the vault's own frames
         const base = f.brain.vault ? foeAttackOf(f, f.attack)?.startup : undefined;
@@ -399,6 +403,7 @@ export class Presenter {
       else if (b.owner !== p.id) { ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y), 3, 1); }
     }
     this.drawWater(ctx, w);
+    if (w.storm) this.drawStorm(ctx, w, -ox);
     for (const t of this.tracers) {
       ctx.fillStyle = t.life > 2 ? C.gold3 : C.gold2;
       if (!t.slope) ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
@@ -478,6 +483,30 @@ export class Presenter {
       if (on) { ctx.fillStyle = C.gold2; for (const [dx, dy] of [[-8, -2], [6, -2], [-8, 10], [6, 10]] as const) { ctx.fillRect(x0 + 4 + dx, y0 + dy, 3, 1); ctx.fillRect(x0 + 4 + dx + (dx < 0 ? 0 : 2), y0 + dy + (dy < 0 ? 0 : -2), 1, 3); } }
       ctx.globalAlpha = 1;
     });
+  }
+
+  /** A storm: the light gone grey, rain driven across, a pale flicker crawling on a masthead before the strike, and
+   * the bolt itself, jagged from the cloud to the mast. */
+  private drawStorm(ctx: CanvasRenderingContext2D, w: World, x0: number) {
+    ctx.globalAlpha = 0.2; ctx.fillStyle = C.sea0; ctx.fillRect(x0, 0, W, w.level.h); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.sea5;
+    for (let k = 0; k < 90; k++) {
+      const x = x0 + ((k * 53 + w.tick * 5) % (W + 40)) - 20, y = (k * 37 + w.tick * 9) % (w.level.h + 20) - 10;
+      ctx.globalAlpha = 0.35 + (k % 3) * 0.15;
+      for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(x - i), Math.round(y + i * 2), 1, 1);
+    }
+    ctx.globalAlpha = 1;
+    if (this.flickerT > 0) {
+      this.flickerT--;
+      const yd = w.yards.find((y) => y.mastX === this.flickerX), top = yd ? yd.mastTop : 40;
+      if ((this.flickerT >> 1) % 3 === 0) { ctx.fillStyle = C.steel3; ctx.fillRect(this.flickerX - 1, top - 4, 3, 3); ctx.fillStyle = C.sea5; ctx.fillRect(this.flickerX + ((w.tick * 7) % 5) - 2, top - 7, 1, 2); }
+    }
+    if (this.boltT > 0) {
+      this.boltT--;
+      ctx.fillStyle = C.steel3;
+      let x = this.boltX + 14, y = 0;
+      while (y < this.boltY) { const ny = Math.min(this.boltY, y + 9), nx = this.boltX + ((y * 13 + this.boltX) % 15) - 7; for (let k = 0; k <= 9; k++) ctx.fillRect(Math.round(x + ((nx - x) * k) / 9), Math.round(y + ((ny - y) * k) / 9), 2, 1); x = nx; y = ny; }
+    }
   }
 
   /** Just aboard by a yard: the line he swung in on, for a moment. */

@@ -11,6 +11,7 @@ import { stepBullets } from "./combat.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
 import { dispatchHooks } from "./mods.ts";
+import { stepStorm } from "./storm.ts";
 import { MODS } from "../data/modifiers.ts";
 import { CHAIN } from "../data/chain.ts";
 import type { World, Foe } from "./types.ts";
@@ -42,7 +43,7 @@ export function createWorld(seed: number, foeType = "duelist", level: Level = DE
 function createWorldShell(seed: number, foeType: string, base: Level): World {
   const level = liveLevel(base);
   return {
-    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, board: null, arrival: null, mods: [], build: { chain: [...CHAIN.start], trophies: [] },
+    level, base, yards: createYards(level), floods: createFloods(level), heel: { angle: 0, target: 0 }, storm: null, board: null, arrival: null, mods: [], build: { chain: [...CHAIN.start], trophies: [] },
     duelType: foeType,
     seed, tick: 0, rng: makeRng(seed), prevHeld: 0,
     player: createPlayer(level.playerStart, groundBelow(level, level.playerStart, level.startProbeY ?? 0)),
@@ -222,6 +223,7 @@ export function step(w: World, held: number): void {
   stepCargo(w);
   stepYards(w);
   stepFloods(w);
+  stepStorm(w);
   stepHeel(w);
   drown(w);
   stepHazards(w);

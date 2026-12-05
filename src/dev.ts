@@ -9,6 +9,7 @@ import type { ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
 import { startRun } from "./ui/runflow.ts";
+import { startStorm } from "./sim/storm.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
 export function installDevHook(game: Game): void {
@@ -105,12 +106,14 @@ export function installDevHook(game: Game): void {
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
       // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
       // "board:<type>:<seed>": the same ship, starting with the choice of a way aboard
-      if (id.startsWith("ship:") || id.startsWith("board:")) {
+      // "storm:<type>:<seed>": the same ship in a gale
+      if (id.startsWith("ship:") || id.startsWith("board:") || id.startsWith("storm:")) {
         const [, type, seedStr] = id.split(":");
         const seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as ShipType["id"]);
         const types = shipCrew(seed, type as ShipType["id"], level.spawns?.length ?? 2).join(",");
         game.world = createWorld(seed, types, level);
         if (id.startsWith("board:")) beginBoarding(game.world);
+        if (id.startsWith("storm:")) startStorm(game.world);
         game.prev.clear(); queue.length = 0; bot = null; game.paused = true;
         return;
       }
