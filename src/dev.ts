@@ -7,7 +7,7 @@ import { startFoeAttack } from "./sim/foe.ts";
 import { generateShip } from "./sim/shipgen.ts";
 import { SHIP_TYPES, type ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
-import { simStep, render, type Game } from "./main.ts";
+import { simStep, render, menuStep, type Game } from "./main.ts";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
 export function installDevHook(game: Game): void {
@@ -24,9 +24,16 @@ export function installDevHook(game: Game): void {
     pause: (on = true) => { game.paused = on; },
     step: (n = 1) => {
       game.paused = true;
-      for (let i = 0; i < n; i++) simStep(game, queue.shift() ?? (bot ? botInput(bot, game.world) : 0));
+      for (let i = 0; i < n; i++) if (!game.menu) simStep(game, queue.shift() ?? (bot ? botInput(bot, game.world) : 0)); // the chain at rest holds the world still
       render(game, 1);
       return api.getState();
+    },
+    /** Work the chain at rest as a player would: press these actions for one step, then release. */
+    menu: (action: ActionName | ActionName[]) => {
+      const mask = (Array.isArray(action) ? action : [action]).reduce((m, a) => m | A[a], 0);
+      menuStep(game, mask); menuStep(game, 0);
+      render(game, 1);
+      return { open: !!game.menu, cursor: game.menu?.cursor ?? -1, carrying: game.menu?.carrying ?? false, chain: [...game.world.build.chain] };
     },
     press: (action: ActionName | ActionName[], frames = 1) => {
       const mask = (Array.isArray(action) ? action : [action]).reduce((m, a) => m | A[a], 0);

@@ -44,6 +44,9 @@ export const SFX = {
   temper: [0.35, 0, 1200, 0, 0.02, 0.18, 0, 1.6, 0, 0, 300, 0.04, 0, 0, 0, 0, 0, 0.5, 0.03],
   // feet taken: a thud and a scrape
   trip: [1.0, 0.1, 80, 0, 0.05, 0.25, 4, 2, -2, 0, 0, 0, 0, 7, 0, 0.1, 0, 0.5, 0.06],
+  // taking a slot of the chain up and setting it down: a short wooden knock up, and down
+  uiPick: [0.4, 0, 380, 0, 0.02, 0.06, 1, 1, 6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
+  uiDrop: [0.45, 0, 260, 0, 0.02, 0.08, 1, 1, -6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   uiMove: [0.3, 0, 520, 0, 0.01, 0.04, 1, 1, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.4, 0.01],
   // going aboard: boots and a rope's slap on wood
   board: [0.9, 0.1, 90, 0, 0.04, 0.22, 4, 2, -3, 0, 0, 0, 0, 6, 0, 0.1, 0, 0.5, 0.06],

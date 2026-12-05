@@ -3,6 +3,9 @@ import { Keyboard } from "./input/keyboard.ts";
 import { Gamepad } from "./input/gamepad.ts";
 import { Presenter } from "./render/presenter.ts";
 import { fitCanvas } from "./render/screen.ts";
+import { A } from "./sim/actions.ts";
+import { openMenu, stepMenu, type ChainMenu } from "./ui/chainmenu.ts";
+import { drawChainMenu } from "./render/chainui.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -21,9 +24,22 @@ export interface Game {
   paused: boolean; // dev hook stops real-time stepping so scripted steps are exact
   override: number | null; // scripted input mask (dev only)
   presenter: Presenter;
+  menu: ChainMenu | null; // the chain at rest: the sim does not step while it is open
+  lastHeld: number;
 }
 
-const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter };
+const game: Game = { world: createWorld(1), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0 };
+
+/** Outside the sim: pause toggles the chain at rest; while it is open its keys work the chain instead of the hero. */
+export function menuStep(g: Game, held: number): boolean {
+  const pressed = held & ~g.lastHeld;
+  g.lastHeld = held;
+  if (pressed & A.pause && g.world.phase !== "board") { g.menu = g.menu ? null : openMenu(); g.presenter.uiSound(g.menu ? "uiPick" : "uiDrop"); return true; }
+  if (!g.menu) return false;
+  const s = stepMenu(g.menu, g.world.build.chain, pressed);
+  if (s) g.presenter.uiSound(s);
+  return true;
+}
 
 export function simStep(g: Game, held: number): void {
   g.prev.clear();
@@ -34,6 +50,7 @@ export function simStep(g: Game, held: number): void {
 
 export function render(g: Game, alpha: number): void {
   g.presenter.draw(ctx, g.world, g.prev, alpha);
+  if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0);
 }
 
 let acc = 0;
@@ -45,11 +62,12 @@ function frame(): void {
   last = now;
   if (!game.paused) {
     while (acc >= STEP_MS) {
-      simStep(game, game.override ?? (keyboard.held() | pad.held()));
+      const held = game.override ?? (keyboard.held() | pad.held());
+      if (!menuStep(game, held)) simStep(game, held & ~A.pause);
       acc -= STEP_MS;
     }
   } else acc = 0;
-  render(game, game.paused ? 1 : acc / STEP_MS);
+  render(game, game.paused || game.menu ? 1 : acc / STEP_MS);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

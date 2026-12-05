@@ -3,7 +3,7 @@ import { A, type ActionName } from "../sim/actions.ts";
 // Standard-mapping gamepad buttons and the stick, folded into the same action mask as the keyboard. Polled per sim step.
 export const DEFAULT_PAD: Record<ActionName, number[]> = {
   left: [14], right: [15], up: [12], down: [13],
-  jump: [0], light: [2], heavy: [3], parry: [4, 6], shoot: [7], hook: [5],
+  jump: [0], light: [2], heavy: [3], parry: [4, 6], shoot: [7], hook: [5], pause: [9],
 };
 const DEAD = 0.35;
 

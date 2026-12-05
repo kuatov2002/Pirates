@@ -46,6 +46,7 @@ for (const id of ids) {
         if (op === "foe" && at === f) s.forceFoe(a);
         if (op === "set" && at === f) s.set(a, b);
         if (op === "bot" && at === f) s.bot(a, b);
+        if (op === "menu" && at === f) s.menu(a);
       }
       const st = s.step(1);
       const cv = document.getElementById("screen");

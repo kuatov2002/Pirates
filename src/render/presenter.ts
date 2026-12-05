@@ -81,6 +81,9 @@ export class Presenter {
     this.sprites = Object.fromEntries(Object.entries(SPRITE_DOCS).map(([path, doc]) => [spriteName(path), loadSprite(doc)]));
   }
 
+  /** Menu sounds, centred. */
+  uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }
+
   private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }
   private shake(amount: number, dir = 0) {
     this.trauma = Math.min(1, this.trauma + amount);

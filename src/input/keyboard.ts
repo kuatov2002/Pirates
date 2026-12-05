@@ -12,6 +12,7 @@ export const DEFAULT_KEYS: Record<ActionName, string[]> = {
   parry: ["KeyL", "ShiftLeft"],
   shoot: ["KeyI"],
   hook: ["KeyO"],
+  pause: ["Escape", "KeyP"],
 };
 
 export class Keyboard {

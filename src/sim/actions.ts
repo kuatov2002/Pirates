@@ -10,6 +10,7 @@ export const A = {
   parry: 1 << 7,
   shoot: 1 << 8,
   hook: 1 << 9,
+  pause: 1 << 10, // read outside the sim: opens the chain at rest (the sim never sees it)
 } as const;
 
 export type ActionName = keyof typeof A;

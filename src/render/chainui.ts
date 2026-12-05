@@ -1,0 +1,63 @@
+// The chain at rest, drawn over the dimmed deck: a row of slots in the middle of the screen, each with a hand-drawn
+// 11x11 pixel icon (no glyphs, no text). A chain modifier sits in a gold-rimmed slot and a bracket under the row runs
+// from it to the technique it shapes. The cursor is four gold corners; a slot being carried rides higher. A small
+// notch under a slot marks where the next press of the combo will start.
+import type { Slot, TechId, ChainModId } from "../data/chain.ts";
+import { isChainMod } from "../data/chain.ts";
+import type { ChainMenu } from "../ui/chainmenu.ts";
+import { C } from "./scene.ts";
+import { W, H } from "./screen.ts";
+
+// # ink, s blade light, b blade shade, g hilt gold, d gold dark, w wood, r rope/grey, o lead, k spark
+const ICONS: Record<TechId | ChainModId, readonly string[]> = {
+  light1: ["..........#", ".........#s", "........#sb", ".......#sb#", "......#sb#.", ".....#sb#..", "..#.#sb#...", "..g#sb#....", "...gg#.....", "..d.g......", ".d........."],
+  light2: ["....#s#....", "....#sb#...", "....#sb#...", "#...#sb#..#", ".#..#sb#.#.", "..#.#sb##..", "....#sb#...", "...gggg....", ".....g.....", ".....d.....", "..........."],
+  light3: ["..#####....", ".#.....#...", "#.......#..", "...........", "#ssssssssb#", "#bbbbbbbb#.", "ggd........", ".g.........", "...........", "...........", "..........."],
+  lunge: ["...........", "...........", "...........", "#.#........", "...........", "ggd#sssssss", "ggd#bbbbbb#", "#.#........", "...........", "...........", "..........."],
+  sweep: ["...........", "...........", "...........", "...........", "...........", "....#......", "...#w#.....", "..#w#......", "ggd#ssssss#", "ggd#bbbbb#.", "#.#.#.#.#.#"],
+  pommel: ["....#s#....", "....#sb#...", "....#sb#...", "....#sb#...", "...#gggg#..", "..#gdddg#..", "....#g#....", "....#g#....", "...#ggg#...", "..#ggkgg#..", "...#ggg#..."],
+  keen: ["......k....", ".....k.k...", "......k....", "...........", "..#######..", ".#rrrrrrr#.", "#rrrrrrrrr#", "#r#r#r#r#r#", ".#########.", "...........", "..........."],
+  lead: ["...........", "....###....", "....#.#....", "...#####...", "..#ooooo#..", ".#ooooooo#.", ".#ooooooo#.", "#ooooooooo#", "#ooooooooo#", "###########", "..........."],
+  long: ["...........", "...........", "#.........#", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "#.........#", "...........", "...........", "..........."],
+};
+const COLORS: Record<string, string> = { "#": C.ink, s: C.steel3, b: C.steel2, g: C.gold2, d: C.gold1, w: C.wood3, r: C.steel1, o: C.steel0, k: C.gold3 };
+
+const SLOT = 19, GAP = 5;
+
+function icon(ctx: CanvasRenderingContext2D, id: TechId | ChainModId, x: number, y: number) {
+  ICONS[id].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = COLORS[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i, y + j, 1, 1); } } });
+}
+
+export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slot[], m: ChainMenu, next: number, tick: number): void {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 0.62; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  const n = chain.length, total = n * SLOT + (n - 1) * GAP, x0 = Math.round((W - total) / 2), y0 = Math.round(H / 2 - SLOT / 2);
+  // the row's rail: a plank the slots hang from
+  ctx.fillStyle = C.wood1; ctx.fillRect(x0 - 8, y0 - 6, total + 16, 3);
+  ctx.fillStyle = C.wood3; ctx.fillRect(x0 - 8, y0 - 6, total + 16, 1);
+  chain.forEach((s, i) => {
+    const x = x0 + i * (SLOT + GAP), lift = m.carrying && i === m.cursor ? -4 : 0, y = y0 + lift;
+    const mod = isChainMod(s);
+    ctx.fillStyle = C.wood0; ctx.fillRect(x + Math.floor(SLOT / 2), y0 - 3, 1, 3 + lift + 3); // the cord it hangs by
+    ctx.fillStyle = mod ? C.gold1 : C.wood2; ctx.fillRect(x, y, SLOT, SLOT);
+    ctx.fillStyle = C.ink; ctx.fillRect(x + 2, y + 2, SLOT - 4, SLOT - 4);
+    if (s) icon(ctx, s, x + 4, y + 4);
+    if (i === next) { ctx.fillStyle = C.sea5; ctx.fillRect(x + 7, y0 + SLOT + 3, 5, 1); ctx.fillRect(x + 8, y0 + SLOT + 4, 3, 1); ctx.fillRect(x + 9, y0 + SLOT + 5, 1, 1); }
+    // a modifier's bracket reaches under the row to the next technique: it shapes that blow only
+    if (mod) {
+      let j = i + 1;
+      while (j < i + n && !(chain[j % n] && !isChainMod(chain[j % n]!))) j++;
+      if (j < i + n && j < n) {
+        const xa = x + SLOT / 2, xb = x0 + j * (SLOT + GAP) + SLOT / 2, yb = y0 + SLOT + 9;
+        ctx.fillStyle = C.gold1; ctx.fillRect(Math.round(xa), y0 + SLOT + 1, 1, 8); ctx.fillRect(Math.round(xa), yb, Math.round(xb - xa) + 1, 1); ctx.fillRect(Math.round(xb), y0 + SLOT + 7, 1, 3);
+      }
+    }
+    if (i === m.cursor) {
+      const pulse = (tick >> 3) % 2;
+      ctx.fillStyle = m.carrying ? C.gold3 : C.gold2;
+      for (const [cx, cy, dx, dy] of [[x - 2 - pulse, y - 2 - pulse, 1, 1], [x + SLOT + 1 + pulse, y - 2 - pulse, -1, 1], [x - 2 - pulse, y + SLOT + 1 + pulse, 1, -1], [x + SLOT + 1 + pulse, y + SLOT + 1 + pulse, -1, -1]] as const) {
+        ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + dx, cy, 1, 1); ctx.fillRect(cx + 2 * dx, cy, 1, 1); ctx.fillRect(cx, cy + dy, 1, 1); ctx.fillRect(cx, cy + 2 * dy, 1, 1);
+      }
+    }
+  });
+}

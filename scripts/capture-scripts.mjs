@@ -42,6 +42,8 @@ export const CAPTURES = {
   "yard-climb": { scenario: "duel:duelist", frames: 300, steps: [[1, "set", "player.x", 250], [1, "set", "player.y", 132], [1, "set", "foes.0.x", 360]] },
   // a rebuilt blade chain: lead in the hilt, then a sweep that takes his feet, a lunge after him, the pommel
   "chain": { scenario: "close-duel", frames: 120, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "build.chain.0", "lead"], [1, "set", "build.chain.1", "sweep"], [1, "set", "build.chain.2", "lunge"], [1, "set", "build.chain.3", "pommel"], [5, "press", ["light"], 1], [24, "press", ["light"], 1], [42, "press", ["light"], 1], [62, "press", ["light"], 1]] },
+  // the chain at rest: open it, take the lunge up, carry it to the front of the row, set it down, close
+  "chain-menu": { scenario: "close-duel", frames: 90, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "build.chain.3", "keen"], [5, "menu", ["pause"]], [20, "menu", ["right"]], [30, "menu", ["right"]], [40, "menu", ["light"]], [50, "menu", ["left"]], [60, "menu", ["left"]], [70, "menu", ["light"]], [85, "menu", ["pause"]]] },
   "overboard": { scenario: "duel:deckhand", frames: 100, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.0.x", 452], [1, "set", "player.x", 428], [3, "press", ["heavy"], 1]] },
   "group": { scenario: "duel:deckhand,duelist,cook,merchant-guard,grenadier", frames: 600, steps: [[1, "bot", "skilled", 2]] },
   "gunner": { scenario: "duel:chainshot-gunner", frames: 300, steps: [[1, "set", "foes.0.x", 436], [1, "set", "player.x", 200], [1, "set", "foes.0.brain.passive", 1], [10, "foe", "chainshot"], [140, "foe", "roundshot"]] },
