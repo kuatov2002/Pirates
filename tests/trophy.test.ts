@@ -47,13 +47,13 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
 
   it("finishing a read elite takes his signature into a free slot; a third is held until a throw chooses its slot", () => {
     const { w, f } = eliteDuel("duelist", 22);
-    f.brain.read = true;
+    f.brain.read = true; f.brain.readT = "thrust";
     breakAndFinish(w);
     expect(w.build.trophies).toEqual(["thrust"]);
     expect(w.events.some((e) => e.t === "trophy") || w.build.trophies.length === 1).toBe(true);
     const v = eliteDuel("monk-bell", 22);
     v.w.build.trophies = ["whirl", "thrust"];
-    v.f.brain.read = true;
+    v.f.brain.read = true; v.f.brain.readT = "toll";
     breakAndFinish(v.w);
     expect(v.w.build.trophies).toEqual(["whirl", "thrust"]); // nothing pushed out unasked
     expect(v.w.build.offer).toBe("toll");

@@ -8,7 +8,7 @@ import { generateShip, shipCrew } from "./sim/shipgen.ts";
 import type { ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
-import { startRun } from "./ui/runflow.ts";
+import { startRun, balticFlagship } from "./ui/runflow.ts";
 import { openPort } from "./ui/port.ts";
 import { loadVoyage } from "./ui/save.ts";
 import { openReward } from "./ui/reward.ts";
@@ -112,6 +112,8 @@ export function installDevHook(game: Game): void {
       // "reward:<seed>": a voyage at the chart with a flagship's strongroom open
       if (id.startsWith("reward:")) { const fl = startRun(Number(id.slice(7)) || 1); fl.reward = openReward(fl); game.flow = fl; game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
       game.flow = null;
+      // "boss:<seed>": the Baltic flagship, aboard at the bow
+      if (id.startsWith("boss:")) { game.world = balticFlagship(Number(id.slice(5)) || 1); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
       // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
       // "board:<type>:<seed>": the same ship, starting with the choice of a way aboard

@@ -3,7 +3,7 @@
 // Heavy with up uses the first, heavy with down the second.
 import type { PlayerAttackId } from "./attacks.ts";
 
-export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave";
+export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor";
 
 export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string; attack: string }; attack: PlayerAttackId }> = {
   thrust: { name_ru: "Дуэльный выпад", from: { type: "duelist", attack: "thrust" }, attack: "t_thrust" }, // unblockable, long
@@ -11,10 +11,16 @@ export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string;
   toll: { name_ru: "Набат", from: { type: "monk-bell", attack: "toll" }, attack: "t_toll" }, // waves along the deck: feet only
   gust: { name_ru: "Ведьмин вздох", from: { type: "storm-witch", attack: "gust" }, attack: "t_gust" }, // throws foes back, over a low rail
   cleave: { name_ru: "Ганзейская рубка", from: { type: "merchant-guard", attack: "cleave" }, attack: "t_cleave" }, // breaks a guard
+  // the Baltic flagship's admiral has two
+  bosun: { name_ru: "Шквал боцмана", from: { type: "admiral", attack: "bosun" }, attack: "t_bosun" }, // five cuts no guard turns aside
+  anchor: { name_ru: "Якорный бросок", from: { type: "admiral", attack: "anchor" }, attack: "t_anchor" }, // knocks flat, stoves in a deck over a hold
 };
 
 export const TROPHY_SLOTS = 2;
 export const TROPHY_TOLL_IMMUNE = 90; // frames a foe the hero's toll has knocked stands firm against the next one
 
-/** The trophy an enemy type can teach, and the attack of his that must be perfect-parried to read it. */
+/** The trophy taught by this enemy type's attack (a captain may have more than one). */
+export const trophyFor = (type: string, attack: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type && TROPHIES[k].from.attack === attack);
+
+/** The (first) trophy an enemy type can teach, and the attack of his that must be perfect-parried to read it. */
 export const trophyOf = (type: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type);

@@ -8,6 +8,7 @@ import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
+import { stepBoss } from "./boss.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
 import { dispatchHooks } from "./mods.ts";
@@ -269,6 +270,7 @@ export function step(w: World, held: number): void {
   stepYards(w);
   stepFloods(w);
   stepStorm(w);
+  stepBoss(w);
   stepHeel(w);
   drown(w);
   stepHazards(w);

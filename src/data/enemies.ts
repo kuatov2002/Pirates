@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -61,6 +61,13 @@ export const DUELIST_AI: EnemyAI = {
   openingDelay: 60, cooldown: [34, 80], afterHurtCooldown: 26, idealDist: [24, 34], attackDist: 44, farDist: 34, walkSpeed: 1.1,
   weights: { slash: { near: 0.5, far: 0.25 }, overhead: { near: 0.35, far: 0.2 }, thrust: { near: 0.15, far: 0.55 } },
   guardReactDist: 46, guardChance: 0.45, guardFrames: 34, dodgeMinDist: 50, dodgeShotChance: 0.4, punishHits: 2, readsMash: true, riposte: "slash",
+};
+
+// the admiral: a duellist's footwork with weight behind it; reads a mash, answers with a cut
+export const ADMIRAL_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [24, 52], afterHurtCooldown: 20, idealDist: [28, 44], attackDist: 58, farDist: 36, walkSpeed: 1.1,
+  weights: { cut: { near: 0.5, far: 0.15 }, bosun: { near: 0.3, far: 0.35 }, anchor: { near: 0.2, far: 0.5 } },
+  guardReactDist: 46, guardChance: 0.55, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "cut",
 };
 
 export const DECKHAND_AI: EnemyAI = {
@@ -151,6 +158,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   "iron-marine": { id: "iron-marine", name_ru: "Железный морпех", sea: "strait", hp: 80, w: 17, h: 42, attacks: MARINE_ATTACKS, ai: MARINE_AI, shield: true },
   "chainshot-gunner": { id: "chainshot-gunner", name_ru: "Канонир с книппелем", sea: "strait", hp: 55, w: 15, h: 40, attacks: GUNNER_ATTACKS, ai: GUNNER_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
+  admiral: { id: "admiral", name_ru: "Адмирал Ганзы", sea: "baltic", hp: 140, w: 15, h: 43, attacks: ADMIRAL_ATTACKS, ai: ADMIRAL_AI },
 };
 
 export function enemyType(id: string): EnemyType {

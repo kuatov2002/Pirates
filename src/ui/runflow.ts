@@ -5,6 +5,8 @@ import { A } from "../sim/actions.ts";
 import { createWorld, beginBoarding, type World } from "../sim/world.ts";
 import { generateShip, shipCrew } from "../sim/shipgen.ts";
 import { startStorm } from "../sim/storm.ts";
+import { rigFlagship } from "../sim/boss.ts";
+import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN } from "../data/seas.ts";
@@ -36,8 +38,25 @@ export function startRun(seed: number): RunFlow {
   return { run: createRun(seed), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
 }
 
+/** The Baltic flagship: a warship's hull with a Hansa crew, two men at the mortar, the admiral on the quarterdeck. */
+export function balticFlagship(seed: number): World {
+  const { level } = generateShip(seed % 100000, "warship");
+  const crew = ["deckhand", "deckhand", ...shipCrew(seed, "merchant", BOSS.crew), "admiral*"];
+  const w = createWorld(seed, crew.join(","), level);
+  w.endless = false;
+  rigFlagship(w);
+  return w;
+}
+
 /** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */
 export function boardingWorld(fl: RunFlow, node: SeaNode): World {
+  // the Baltic flagship is her own fight: mortar, heel, admiral
+  if (node.kind === "flagship" && fl.run.sea === 0) {
+    const w = balticFlagship(node.seed);
+    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp;
+    beginBoarding(w);
+    return w;
+  }
   const type = node.kind === "flagship" ? (fl.run.sea === 2 ? "warship" : fl.run.sea === 1 ? "cog" : "merchant") : node.ship ?? "merchant";
   const { level } = generateShip(node.seed % 100000, type);
   const crew = shipCrew(node.seed, type, level.spawns?.length ?? 2).join(",") + (node.kind === "flagship" ? "*" : "");

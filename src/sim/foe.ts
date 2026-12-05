@@ -18,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -26,6 +26,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
+const HOLD_LEAVE = 90; // px: a man at his post leaves it only for a hero this close on his own deck
 const HEAVY_READ = 5; // frames into the hero's heavy windup before a foe in its reach raises his guard against it
 const RANGED_STALE = 150; // frames without a shot or a throw after which a shooter in sight takes the route anyway
 const QUEUE_PATIENCE = 45; // frames a foe waits his turn at a takeoff before going anyway
@@ -212,6 +213,13 @@ export function stepFoe(w: World, f: Foe): void {
       if (b.pressIn && w.tick - b.lastRanged >= TOKENS.pressInFor) b.pressIn = false;
       const myRanged = !b.pressIn && Object.values(T.attacks).some(isRangedAttack) && dist > AI.farDist;
       const waiting = myRanged ? rangedBusy : meleeBusy;
+      // a man with a post (the flagship's mortar crew) keeps to it while the hero is not on him: he serves it
+      if (b.holdX >= 0 && f.onGround && (Math.abs(p.x - f.x) > HOLD_LEAVE || Math.abs(p.y - f.y) > 30)) {
+        f.vx = approach(f.vx, Math.abs(b.holdX - f.x) > 3 ? Math.sign(b.holdX - f.x) * AI.walkSpeed : 0, FEEL.groundAccel * 0.6);
+        if (Math.abs(b.holdX - f.x) <= 3) f.facing = (Math.sign(p.x - f.x) || f.facing) as 1 | -1;
+        footsteps(w, f);
+        break;
+      }
       let want = 0, planned = false; // planned: the route itself walks him to a takeoff or over an edge
       b.goingTo = NaN; // the takeoff he is walking to this frame, for the others to see
       const gusts = Object.values(T.attacks).some((d) => d.gust);

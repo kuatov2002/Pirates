@@ -90,7 +90,9 @@ function decide(b: Bot, w: World): number {
   const puddle = w.hazards.find((h) => Math.abs(h.x - p.x) <= h.half + 4 && Math.abs(h.y - p.y) < 4);
   const falling = w.cargo.find((c) => (c.state === "cut" || c.state === "falling") && Math.abs(c.x - p.x) < 20);
   const yard = w.yards.find((yd) => (yd.state === "cut" || yd.state === "falling") && p.x > yd.x0 - 6 && p.x < yd.x1 + 6 && p.y > yd.y);
-  const danger = puddle ?? falling;
+  // a shell's landing marked on the planks: out from under it
+  const shell = w.boss?.shells.find((s) => s.flight - s.t < 50 && Math.abs(s.tx - p.x) < 30 && Math.abs(s.ty - p.y) < 20);
+  const danger = puddle ?? falling ?? (shell ? { x: shell.tx } : undefined);
   if (b.policy !== "newbie" && (danger || yard)) {
     const dir = yard ? (p.x - yard.x0 < yard.x1 - p.x ? A.left : A.right) : p.x >= danger!.x ? A.right : A.left;
     return (out & ~(A.left | A.right)) | dir;

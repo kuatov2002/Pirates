@@ -1,7 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH } from "../data/combat.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
-import { TROPHIES, TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyOf } from "../data/trophies.ts";
+import { TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyFor, type TrophyId } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
@@ -52,12 +52,15 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       addPosture(p, PARRY.perfectPostureCost, POSTURE.playerMax);
       setState(p, "deflect", 12);
       const broken = addPosture(foe, PARRY.perfectPostureToAttacker * (d.heavy ? 1.4 : 1), POSTURE.enemyMax);
+      // a string of cuts (the boatswain's squall) is turned aside cut by cut and he presses on; the last one throws him
+      const more = !!d.rehit && foe.stateT + d.rehit < d.startup + d.active;
       if (broken) stagger(w, foe);
+      else if (more) { foe.vx = dir * 0.8; foe.swingHit = true; }
       else { setState(foe, "parried", 24); foe.vx = dir * 2.4; }
       freeze(p, PARRY.perfectHitstop);
       freeze(foe, PARRY.perfectHitstop);
       w.events.push({ t: "parry", x: at.x, y: at.y, dir, target: "player" });
-      readSignature(w, foe); // a perfect parry of an elite's signature reads it
+      if (!more) readSignature(w, foe); // a perfect parry of an elite's signature reads it (a string's: its last cut)
       rechargeTrophies(w);
       return;
     }
@@ -212,9 +215,10 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
 
 /** An elite's signature blow, perfect-parried (or, if it cannot be parried, come through whole): he is read. */
 export function readSignature(w: World, foe: Foe): void {
-  const t = trophyOf(foe.type);
-  if (!foe.elite || foe.brain.read || !t || TROPHIES[t].from.attack !== foe.attack) return;
-  foe.brain.read = true;
+  // (a captain with two: the one read last is the one his finisher gives)
+  const t = trophyFor(foe.type, foe.attack);
+  if (!foe.elite || !t || foe.brain.readT === t) return;
+  foe.brain.read = true; foe.brain.readT = t;
   w.events.push({ t: "read", x: foe.x, y: foe.y - foe.h, trophy: t });
 }
 
@@ -229,7 +233,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
   rechargeTrophies(w);
   // finishing a read elite takes his signature: into the free slot (up, then down); with both full it is held as an
   // offer, and the hero chooses the slot it replaces by throwing it (heavy+up or heavy+down)
-  const t = trophyOf(foe.type);
+  const t = foe.brain.readT as TrophyId | null;
   if (foe.brain.read && t && !w.build.trophies.includes(t)) {
     if (w.build.trophies.length < TROPHY_SLOTS) { w.build.trophies.push(t); w.build.charged[w.build.trophies.length - 1] = true; }
     else w.build.offer = t;

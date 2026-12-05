@@ -384,6 +384,14 @@ export const WEAPONS = {
     for (let k = 0; k <= 4; k += 0.4) T(31 - k * 0.5, -k, k > 3 ? STEEL.hi : STEEL.d);
     for (let i = 29; i <= 31; i += 0.4) for (let k = -0.8; k <= 0.8; k += 0.4) T(i, k, STEEL.dark);
   } },
+  // a small boarding anchor on a short chain: the ring in the fist, chain links, an iron stock, the shank, two flukes
+  anchor: { two: -3, draw(T) {
+    for (let i = 0; i <= 7; i += 1.6) T(i, 0, STEEL.d); // the chain
+    for (let k = -1.2; k <= 1.2; k += 0.4) T(8, k, STEEL.dark); // the ring
+    for (let k = -5; k <= 5; k += 0.4) T(10, k, k < 0 ? STEEL.b : STEEL.dark); // the stock across
+    for (let i = 9; i <= 22; i += 0.4) for (let k = -0.8; k <= 0.8; k += 0.4) T(i, k, k < 0 ? STEEL.b : STEEL.dark); // the shank
+    for (let u = 0; u <= 6; u += 0.4) { T(22 - u * 0.6, -u, u > 4.8 ? STEEL.hi : STEEL.d); T(22 - u * 0.6, u, u > 4.8 ? STEEL.hi : STEEL.dark); } // the flukes
+  } },
   // a boarding cutlass: short, broad, curved toward the edge, with a gold knuckle bow
   cutlass: { two: -4.4, draw(T) {
     haft(T, -2.6, 2.2, STEEL.grip, STEEL.gripD);

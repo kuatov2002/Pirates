@@ -25,6 +25,7 @@ export interface AttackDef {
   feint?: { at: number; into: string }; // at this windup frame the attack turns into another one (a feint)
   waves?: { speed: number; life: number }; // sends a ground wave both ways along the deck (jump it)
   teleport?: { behind: number; into: string }; // fades out over the windup, then reappears behind the hero and attacks
+  stove?: boolean; // brought down on the planks: over a hold it stoves the deck in and the sea comes in below
   armour?: boolean; // no blow interrupts its windup (a breakout: the answer to being pressed is a read, not a race)
   gust?: { push: number; reach: number; down?: number }; // a wind that throws the hero back without a wound (near the rail: over it); down: frames he lies flat after it
   bolt?: { speed: number; muzzle: readonly [number, number] }; // a slow hex bolt: blockable, and a perfect parry sends it back
@@ -52,6 +53,10 @@ export const PLAYER_ATTACKS = {
   t_whirl: a({ trail: "sweep", id: "t_whirl", startup: 10, active: 30, recovery: 16, reach: [-14, 34], height: [-40, -10], damage: 8, posture: 10, blockPosture: 14, knockback: 2.2, hitstop: 4, trauma: 0.3, parryable: true, step: 0.7, heavy: true, rehit: 10 }),
   t_toll: a({ trail: "heavy", id: "t_toll", startup: 18, active: 2, recovery: 22, reach: [0, 0], height: [0, 0], damage: 10, posture: 30, blockPosture: 30, knockback: 1.5, hitstop: 5, trauma: 0.45, parryable: false, step: 0, heavy: true, waves: { speed: 3.6, life: 46 } }),
   t_gust: a({ id: "t_gust", startup: 16, active: 2, recovery: 20, reach: [0, 0], height: [0, 0], damage: 0, posture: 20, blockPosture: 20, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true, gust: { push: 6.5, reach: 120 } }),
+  // the admiral's two, taken: the boatswain's squall (five quick cuts no guard turns aside) and the anchor brought down
+  // on the planks (it knocks a man flat, and over a hold it stoves the deck in)
+  t_bosun: a({ trail: "light", id: "t_bosun", startup: 8, active: 40, recovery: 18, reach: [4, 34], height: [-42, -8], damage: 6, posture: 8, blockPosture: 10, knockback: 1.2, hitstop: 3, trauma: 0.22, parryable: false, step: 0.9, heavy: true, rehit: 8 }),
+  t_anchor: a({ trail: "heavy", id: "t_anchor", startup: 22, active: 4, recovery: 26, reach: [6, 44], height: [-30, 0], damage: 28, posture: 40, blockPosture: 44, knockback: 3.6, hitstop: 9, trauma: 0.6, parryable: false, step: 0.4, heavy: true, trip: true, stove: true }),
   t_cleave: a({ trail: "heavy", id: "t_cleave", startup: 20, active: 5, recovery: 22, reach: [4, 50], height: [-50, -8], damage: 30, posture: 40, blockPosture: 50, knockback: 4.2, hitstop: 8, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
   finisher: a({ id: "finisher", startup: 8, active: 3, recovery: 26, reach: [0, 30], height: [-48, 0], damage: 999, posture: 0, blockPosture: 0, knockback: 2, hitstop: 14, trauma: 0.75, parryable: false, step: 0.4, heavy: true }),
 } as const;
@@ -145,6 +150,16 @@ export const MARINE_ATTACKS = {
 
 // Chainshot gunner: works the deck gun. A low roundshot along the planks (jump it) and a high chainshot that hits a
 // jumping hero and parts every sling in its path (stay down, and watch the crates). A rammer for anyone at the gun.
+// The admiral of the Hansa (the Baltic flagship's captain): a broad hanger for his cuts, and two blows worth taking.
+// The boatswain's squall: five quick cuts in a rhythm; each one can be parried, and a perfect parry turns it aside
+// without stopping him (he presses on to the fifth); the fifth, perfectly parried, reads it. The anchor: a small
+// boarding anchor on its chain, swung up and brought down on the planks (no parry: step back out of it).
+export const ADMIRAL_ATTACKS = {
+  cut: a({ trail: "light", id: "cut", startup: 18, active: 3, recovery: 18, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
+  bosun: a({ trail: "light", tell: [16, -34], id: "bosun", startup: 22, active: 41, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 12, knockback: 1.6, hitstop: 4, trauma: 0.3, parryable: true, step: 0.5, heavy: false, rehit: 10 }),
+  anchor: a({ answer: "back", trail: "heavy", tell: [6, -48], id: "anchor", startup: 34, active: 4, recovery: 30, reach: [6, 52], height: [-50, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.0, hitstop: 8, trauma: 0.6, parryable: false, step: 1.2, heavy: true }),
+} as const;
+
 export const GUNNER_ATTACKS = {
   roundshot: a({ answer: "jump", cannon: { kind: "roundshot", y: -9, speed: 6.5 }, tell: [-8, -24], id: "roundshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),
   chainshot: a({ answer: "stay", cannon: { kind: "chainshot", y: -66, speed: 6.5 }, tell: [-8, -30], id: "chainshot", startup: 40, active: 1, recovery: 40, reach: [0, 0], height: [0, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.4, hitstop: 7, trauma: 0.6, parryable: false, step: 0, heavy: true }),

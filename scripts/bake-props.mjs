@@ -106,3 +106,24 @@ writeFileSync("assets/props/chest.sprite.json", JSON.stringify(sprite(18, 14, wo
 const coin = [[".11.", "1ab1", "1a91", ".11."], [".11.", ".ab1", ".a91", ".11."], ["..1.", "..a.", "..9.", "..1."]];
 writeFileSync("assets/props/coin.sprite.json", JSON.stringify(sprite(4, 4, woodGold, coin, { x: 2, y: 4 }, [{ name: "spin", from: 0, to: 2, direction: "pingpong" }])));
 console.log("props: barrel, kettle, grenade, crate, cannon, roundshot, chainshot, chest, coin");
+// the flagship's mortar: a squat bronze tube on a timber bed, mouth up and canted toward the bow
+// (1 ink, 2 wood0, 3 wood1, 4 wood2, 5 wood3, 6 steel0, 7 steel1, 8 gold0, 9 gold1, a gold2, b gold3)
+const mortar = [
+  "......11111.......",
+  ".....1aaab91......",
+  ".....1a9998811....",
+  "....1a99988881....",
+  "....1a99888881....",
+  "...1a999888881....",
+  "...1a99888881.....",
+  "..1aa9988881......",
+  "..1b9988881.......",
+  "..11a99881........",
+  ".1555444443331....",
+  "155444444443331...",
+  "167777777776661...",
+  ".1111111111111....",
+];
+for (const r of mortar) if (r.length !== 18) throw new Error(`mortar row ${r} is ${r.length} wide`);
+writeFileSync("assets/props/mortar.sprite.json", JSON.stringify(sprite(18, 14, woodGold, [mortar], { x: 8, y: 14 }, [{ name: "idle", from: 0, to: 0, direction: "forward" }])));
+console.log("props: mortar");

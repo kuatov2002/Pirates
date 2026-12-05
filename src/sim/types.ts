@@ -82,6 +82,7 @@ export interface FoeBrain {
   heavyBlocked: boolean; // the last blow he blocked was a heavy
   answerHeavy: boolean; // he has just rung a heavy off his guard: out of it at once, to answer in the hero's recovery
   tripped: boolean; // swept off his feet: down on the planks until the count ends
+  holdX: number; // a post he keeps to while the hero is not on him (-1: none)
   breakNow: boolean; // pressed hard (a heavy, or two blows close together): his breakout comes next
   lastHitT: number; // tick of the last blow that landed on him
   waveFrom: number; // tick his signature waves left him (-1: none running)
@@ -104,6 +105,7 @@ export interface FoeBrain {
   lastMelee: number; // tick of his last blade attack: turns go round
   queueT: number; // frames he has waited his turn at a takeoff
   goingTo: number; // x of the takeoff his route walks him to this frame (NaN when none)
+  readT: string | null; // the trophy read on him last (a captain may have two): his finisher gives it
   sigNear: boolean; // this signature found the hero in its reach and he answered it as it asks
   sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
   vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it
@@ -135,6 +137,18 @@ export interface Chest { x: number; y: number; blows: number; open: boolean; sha
 /** A coin spilled from a chest: it arcs, lands, sinks slowly under water, and is the hero's when he walks over it. */
 export interface Coin { x: number; y: number; vx: number; vy: number; taken: boolean; t: number; spin: number } // t: frames since it spilled; spin: where its turning starts
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
+
+/** The Baltic flagship: her mortar and its powder, the shells in the air, her phase, the men at the mortar, her admiral. */
+export interface Boss {
+  phase: 1 | 2 | 3;
+  mortar: { x: number; y: number; facing: number };
+  powder: { x: number; y: number };
+  shells: { tx: number; ty: number; t: number; flight: number }[];
+  nextShell: number;
+  crew: number[];
+  admiral: number;
+  blowAt: number; // tick the dropped linstock sets the powder off (-1: not yet)
+}
 
 export type SimEvent =
   | { t: "jump"; x: number; y: number }
@@ -178,6 +192,9 @@ export type SimEvent =
   | { t: "trip"; x: number; y: number }
   | { t: "chestHit"; x: number; y: number; blows: number }
   | { t: "chestOpen"; x: number; y: number }
+  | { t: "mortar"; x: number; y: number; tx: number; ty: number }
+  | { t: "horn"; x: number; y: number }
+  | { t: "whistle"; x: number; y: number }
   | { t: "coin"; x: number; y: number }
   | { t: "scrape"; x: number; y: number }
   | { t: "flicker"; x: number }
@@ -228,7 +245,8 @@ export interface World {
   yards: Yard[];
   floods: Flood[]; // the compartments below deck, each with its water line
   heel: { angle: number; target: number }; // the deck's slope in rad, + when the right end is down (a ship settling by a flooded end)
-  storm: { t: number; boltIn: number; boltX: number; snapIn: number } | null; // a storm boarding's weather
+  storm: { t: number; boltIn: number; boltX: number; snapIn: number } | null;
+  boss?: Boss | null; // the Baltic flagship's battery and admiral (sim/boss.ts) // a storm boarding's weather
   base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back
   events: SimEvent[];
   phase: Phase;

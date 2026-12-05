@@ -179,6 +179,10 @@ export class Presenter {
         case "barrelThud": this.snd("barrelThud", e.x); this.vfx.dust(e.x, e.y, 0, 4); break;
         // the blade rings on the lock in sparks; the last blow throws the lid and splinters the plank behind it
         case "chestHit": this.snd("chestHit", e.x, e.blows > 0 ? 0.85 : 1); this.vfx.block(e.x, e.y, e.y + 8); this.shake(0.2); break;
+        // the mortar's thump and its smoke; the shell's whistle starts as it turns over at the top of its arc
+        case "mortar": this.snd("mortar", e.x); this.vfx.muzzle(e.x, e.y, -1, e.y + 12); this.vfx.dust(e.x, e.y + 10, 0, 6); this.shake(0.35); break;
+        case "whistle": this.snd("whistle", e.x, 0.8); break;
+        case "horn": this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
@@ -347,6 +351,7 @@ export class Presenter {
     const gun = w.gun;
     if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
     // chests in the holds (a struck lid jumps), and the coins they spilled, spinning where they lie
+    this.drawBattery(ctx, w);
     for (const c of w.chests) drawSprite(ctx, this.sprites.chest!, c.open ? 1 : 0, c.x + (c.shake > 4 ? (c.shake % 2 ? 1 : -1) : 0), c.y, 1);
     for (const k of w.coins) if (!k.taken) drawSprite(ctx, this.sprites.coin!, [0, 1, 2, 1][((k.t >> 3) + k.spin) % 4]!, Math.round(k.x), Math.round(k.y), 1);
     for (const b of w.barrels) {
@@ -426,6 +431,7 @@ export class Presenter {
       if (!t.slope) ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
       else for (let k = 0; k < Math.abs(t.x1 - t.x0); k++) ctx.fillRect(t.x0 + Math.sign(t.x1 - t.x0) * k, Math.round(t.y + k * t.slope), 1, 1);
     }
+    this.drawShellMarks(ctx, w);
     this.vfx.draw(ctx, "front", 0, 0);
     for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
@@ -532,6 +538,34 @@ export class Presenter {
     if (!a || a.kind !== "yard" || w.tick - a.tick > BOARD.ropeFrames) return;
     ctx.strokeStyle = C.wood4; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(a.x - 46.5, a.y - 150.5); ctx.lineTo(at.x - 3.5, at.y - 36.5); ctx.stroke();
+  }
+
+  /** The flagship's battery: her mortar and its powder on the quarterdeck; each shell in the air on its arc, and on the
+   * planks where it will burst a shadow that tightens and darkens as it comes down (the read: step off it). */
+  private drawBattery(ctx: CanvasRenderingContext2D, w: World): void {
+    const b = w.boss;
+    if (!b) return;
+    drawSprite(ctx, this.sprites.mortar!, 0, b.mortar.x, b.mortar.y, 1);
+    if (b.phase === 1) drawSprite(ctx, this.sprites.barrel!, b.blowAt >= 0 && (w.tick >> 1) % 2 ? 1 : 0, b.powder.x, b.powder.y, 1); // the powder; lit, it flickers
+    for (const s of b.shells) {
+      const u = s.t / s.flight, sx = b.mortar.x + (s.tx - b.mortar.x) * u, peak = Math.min(b.mortar.y, s.ty) - 150;
+      const sy = (1 - u) * (1 - u) * (b.mortar.y - 14) + 2 * (1 - u) * u * peak + u * u * (s.ty - 6);
+      drawSprite(ctx, this.sprites.roundshot!, (w.tick >> 2) % 2, Math.round(sx), Math.round(sy), 1);
+    }
+  }
+
+  /** Where each shell will burst, drawn over the fighters so a man standing on it cannot hide it: a shadow on the planks
+   * wide and faint at the launch, tight and dark just before it lands, with flashing danger corners. */
+  private drawShellMarks(ctx: CanvasRenderingContext2D, w: World): void {
+    for (const s of w.boss?.shells ?? []) {
+      const u = s.t / s.flight, r = Math.round(5 + 16 * (1 - u)), tx = Math.round(s.tx), ty = Math.round(s.ty);
+      const lit = (w.tick >> 2) % 2 ? C.danger : C.red2;
+      ctx.globalAlpha = 0.45 + 0.45 * u; ctx.fillStyle = C.ink; ctx.fillRect(tx - r, ty - 2, r * 2 + 1, 2); // its shadow
+      ctx.globalAlpha = 1; ctx.fillStyle = lit;
+      for (let x = tx - r; x <= tx + r; x += 3) ctx.fillRect(x, ty - 1, 2, 1); // a dashed line along the planks
+      for (const sx of [tx - r - 1, tx + r]) ctx.fillRect(sx, ty - 6, 2, 6); // the bracket posts at its edges
+      if (u > 0.6) { ctx.fillRect(tx - 1, ty - 4, 3, 3); } // and its heart, once it is close
+    }
   }
 
   /** A musket laid at another deck: the barrel's sprite stays level, so a dotted line from the muzzle shows the real

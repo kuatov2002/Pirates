@@ -8,7 +8,7 @@ import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests } from "./props.ts";
-import { wetDepth, deckDrift } from "./water.ts";
+import { wetDepth, deckDrift, breachAt } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
@@ -360,6 +360,12 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       else p.vx = approach(p.vx, 0, 0.35);
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       if (d.rehit && p.stateT > d.startup && (p.stateT - d.startup) % d.rehit === 0) p.swingHit = false; // a whirl bites again
+      // the anchor into the planks: over a hold the deck gives under it, and the sea comes in below
+      if (d.stove && p.stateT === d.startup && p.onGround) {
+        const x = p.x + p.facing * 24, fl = w.floods.find((q) => x > q.x0 && x < q.x1 && q.top > p.y + 2);
+        w.events.push({ t: "cargoLand", x, y: p.y });
+        if (fl) breachAt(w, x, fl.floor - 8, false);
+      }
       if (d.waves && p.stateT === d.startup) {
         for (const dir of [-1, 1]) w.bullets.push({ x: p.x + dir * 8, y: p.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: p.id, kind: "wave" });
         w.events.push({ t: "toll", x: p.x, y: p.y });

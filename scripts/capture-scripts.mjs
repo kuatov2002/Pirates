@@ -66,6 +66,11 @@ export const CAPTURES = {
   "save": { scenario: "run:3", frames: 420, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3], [300, "bot", null], [300, "resume"]] },
   // g5.reward-pick: the strongroom over the chart, the three looked over, one taken
   "reward": { scenario: "reward:2", frames: 120, steps: [[20, "press", ["right"], 1], [40, "press", ["right"], 1], [60, "press", ["left"], 1], [80, "press", ["light"], 1]] },
+  // g5.boss1: the Baltic flagship. Shells come down on the bow; the mortar crew fall (struck down here by the script, to
+  // show the phases in one take), the linstock drops on the powder, she heels and floods; her crew fall, the admiral draws
+  "boss1": { scenario: "boss:12", frames: 1100, steps: [[1, "set", "player.invuln", 400], [1, "bot", "skilled", 12], [330, "set", "foes.0.hp", 0], [330, "set", "foes.0.state", "dead"], [330, "set", "foes.1.hp", 0], [330, "set", "foes.1.state", "dead"], [520, "set", "foes.2.hp", 0], [520, "set", "foes.2.state", "dead"], [520, "set", "foes.3.hp", 0], [520, "set", "foes.3.state", "dead"], [520, "set", "foes.4.hp", 0], [520, "set", "foes.4.state", "dead"], [520, "set", "player.x", 700], [520, "set", "player.y", 178]] },
+  // the bombardment close up: the hero stands on deck; the mark of the shell tightens on the planks and it bursts on him
+  "boss-shell": { scenario: "boss:12", frames: 200, steps: [[1, "set", "player.x", 150], [1, "set", "player.y", 200]] },
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },

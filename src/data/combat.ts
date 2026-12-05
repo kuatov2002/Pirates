@@ -78,6 +78,19 @@ export const HOOK = {
 
 /** Chests in the hold (GDD: sources, chests in the hold with a flooding risk). The lock takes a few blows; the last
  * springs the hull plank the chest was wedged against, so the hold starts to fill while the coins are gathered. */
+/** The Baltic flagship's battery (sim/boss.ts). */
+export const BOSS = {
+  firstShell: 120, // frames after the fight starts before the first shell
+  every: 150, // frames between shells while the mortar is served
+  flight: 70, // frames a shell is in the air: its landing is marked on the planks all that time
+  spread: 22, // px off the hero's feet a shell may land
+  serveDist: 40, // px from the mortar a man must stand to serve it
+  shellDamage: 1, // a shell wounds once: the bombardment presses, it does not end the fight by itself
+  linstock: 40, // frames from the last mortarman falling to the powder going up
+  drawBeat: 50, // frames the admiral takes to come on guard when he draws
+  crew: 3, // her deck crew besides the mortarmen and the admiral
+};
+
 export const CHEST = {
   chance: 0.7, // a ship with a hold carries a chest this often
   blows: 3, // blade strokes on the lock

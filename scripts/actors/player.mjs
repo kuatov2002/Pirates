@@ -119,6 +119,10 @@ export const anims = {
   t_whirl: [[PA.t_whirl.startup, L3_WIND], ...Array.from({ length: PA.t_whirl.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.t_whirl.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
   t_toll: [[6, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_toll.startup - 6, TO_UP], [PA.t_toll.active + 8, TO_DOWN], [PA.t_toll.recovery - 8, { ...TO_DOWN, crouch: 10, lean: 4 }]],
   t_gust: [[PA.t_gust.startup, TG_DRAW], [PA.t_gust.active + 8, TG_PUSH], [PA.t_gust.recovery - 8, { ...TG_PUSH, lean: 2, bx: 14 }]],
+  // the boatswain's squall: five short cuts, high and low by turns, each its own snap of the wrist
+  t_bosun: [[PA.t_bosun.startup, { ...L1_WIND, fy: -30 }], ...Array.from({ length: PA.t_bosun.active / PA.t_bosun.rehit }, (_, i) => [PA.t_bosun.rehit, i % 2 ? { ...L2_CUT, crouch: 4 } : { ...L1_CUT, crouch: 5, fx: 22 }]), [PA.t_bosun.recovery, { ...L1_FOL, crouch: 5 }]],
+  // the anchor brought down: swung up two-handed by its chain, slammed into the planks, a beat to pull it free
+  t_anchor: [[8, { ...TO_UP, weapon: "anchor", crouch: 4, fy: -38, sa: -2.2 }], [PA.t_anchor.startup - 8, { ...TO_UP, weapon: "anchor" }], [PA.t_anchor.active + 6, { ...TO_DOWN, weapon: "anchor", crouch: 14 }], [PA.t_anchor.recovery - 6, { ...TO_DOWN, weapon: "anchor", crouch: 11, lean: 4 }]],
   t_cleave: [[6, H_PREP], [PA.t_cleave.startup - 6, TC_UP], [PA.t_cleave.active, TC_CUT], [PA.t_cleave.recovery - 6, { ...TC_CUT, crouch: 11, fx: 19, fy: -9, sa: 1.15 }], [6, { ...GUARD, crouch: 6 }]],
   heavy: [[4, H_PREP], [PA.heavy.startup - 4, H_UP], [PA.heavy.active, H_CUT], [PA.heavy.recovery - 6, H_FOL], [6, { ...GUARD, crouch: 5 }]],
   parry: [[5, DEFLECT], [PARRY.stanceFrames - 5, { ...DEFLECT, crouch: 3 }]],
