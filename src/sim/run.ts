@@ -1,0 +1,108 @@
+// A run as pure, seeded state: three seas, each a chart of columns of nodes joined left to right. The hero sails
+// from node to node; each leg costs provisions, more against the wind, and the wind veers after every node. With
+// the stores gone, the legs are paid in health. Deterministic: one PRNG for the run, separate from any fight's.
+import { makeRng, next, int, type Rng } from "./rng.ts";
+import { SEAS, RUN, type SeaId } from "../data/seas.ts";
+import type { ShipType } from "../data/modules.ts";
+
+export type NodeKind = "boarding" | "storm" | "port" | "flagship";
+export interface SeaNode { id: number; col: number; row: number; kind: NodeKind; ship?: ShipType["id"]; seed: number; next: number[] }
+export interface Sea { id: SeaId; nodes: SeaNode[]; cols: number }
+export interface Run {
+  seed: number; rng: Rng;
+  sea: number; seas: Sea[];
+  at: number; // node id in the current sea; -1 at the sea's edge before the first leg
+  visited: number[];
+  wind: number; // compass point the wind blows FROM, 0 = east (from the right), counting anticlockwise in eighths
+  provisions: number;
+  hp: number;
+  state: "chart" | "node" | "dead" | "won";
+}
+
+const ROWS = 4; // a chart is at most four lanes tall
+
+/** One sea's chart: a column per stop; boardings with a storm among them, then the port, then the flagship. */
+export function generateSea(r: Rng, seaIx: number): Sea {
+  const def = SEAS[seaIx]!, boardings = int(r, def.boardings[0], def.boardings[1]), stormCol = int(r, 1, boardings - 1);
+  const nodes: SeaNode[] = [], cols: number[][] = [];
+  const add = (col: number, row: number, kind: NodeKind) => {
+    const n: SeaNode = { id: nodes.length, col, row, kind, seed: Math.floor(next(r) * 1e9), next: [] };
+    if (kind === "boarding") n.ship = def.ships[int(r, 0, def.ships.length - 1)];
+    nodes.push(n); (cols[col] ??= []).push(n.id);
+  };
+  for (let c = 0; c < boardings; c++) {
+    const n = c === 0 ? 2 : int(r, 2, 3), lanes = [...Array(ROWS).keys()];
+    for (let i = lanes.length - 1; i > 0; i--) { const j = int(r, 0, i); [lanes[i], lanes[j]] = [lanes[j]!, lanes[i]!]; } // Fisher-Yates: same order on every engine
+    const rows = lanes.slice(0, n).sort((a, b) => a - b);
+    rows.forEach((row, i) => add(c, row, c === stormCol && i === 0 ? "storm" : "boarding"));
+  }
+  add(boardings, 1, "port");
+  add(boardings + 1, 1, "flagship");
+  // each node sails on to the one or two nearest lanes of the next column; every node there is reached by someone
+  for (let c = 0; c < cols.length - 1; c++) {
+    const here = cols[c]!.map((i) => nodes[i]!), there = cols[c + 1]!.map((i) => nodes[i]!);
+    for (const a of here) {
+      const near = [...there].sort((x, y) => Math.abs(x.row - a.row) - Math.abs(y.row - a.row));
+      a.next = [near[0]!.id, ...(near[1] && Math.abs(near[1].row - a.row) <= 1 && next(r) < 0.6 ? [near[1].id] : [])];
+    }
+    for (const b of there) if (!here.some((a) => a.next.includes(b.id))) {
+      const a = [...here].sort((x, y) => Math.abs(x.row - b.row) - Math.abs(y.row - b.row))[0]!;
+      a.next.push(b.id);
+    }
+  }
+  return { id: def.id, nodes, cols: cols.length };
+}
+
+export function createRun(seed: number): Run {
+  const rng = makeRng(seed ^ 0x9e3779b9);
+  const seas = SEAS.map((_, i) => generateSea(rng, i));
+  return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, hp: 4, state: "chart" };
+}
+
+/** The nodes the hero may sail to from where he is. */
+export function choices(run: Run): SeaNode[] {
+  const sea = run.seas[run.sea]!;
+  return run.at < 0 ? sea.nodes.filter((n) => n.col === 0) : sea.nodes[run.at]!.next.map((i) => sea.nodes[i]!);
+}
+
+/** The heading of a leg in compass eighths (0 = east), from the chart's layout: columns run east, lanes south. */
+function heading(run: Run, to: SeaNode): number {
+  const sea = run.seas[run.sea]!, from = run.at < 0 ? { col: -1, row: to.row } : sea.nodes[run.at]!;
+  const a = Math.atan2(-(to.row - from.row), to.col - from.col); // y up
+  return ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+}
+
+/** Against the wind: sailing into the quarter it blows from. */
+export function upwind(run: Run, to: SeaNode): boolean {
+  const d = Math.abs(heading(run, to) - run.wind) % 8;
+  return Math.min(d, 8 - d) <= 1;
+}
+
+export function legCost(run: Run, to: SeaNode): number {
+  return RUN.legCost + (upwind(run, to) ? RUN.upwindCost : 0);
+}
+
+/** Sail one leg: pay in provisions (or, with none left, in health), arrive, and the wind veers. */
+export function sail(run: Run, toId: number): SeaNode {
+  const to = choices(run).find((n) => n.id === toId);
+  if (!to || run.state !== "chart") throw new Error(`cannot sail to ${toId}`);
+  const cost = legCost(run, to), paid = Math.min(cost, run.provisions);
+  run.provisions -= paid;
+  if (paid < cost) run.hp = Math.max(0, run.hp - RUN.hunger * (cost - paid));
+  run.at = to.id;
+  run.visited.push(to.id);
+  run.wind = (run.wind + int(run.rng, RUN.windShift[0], RUN.windShift[1]) + 8) % 8;
+  run.state = run.hp <= 0 ? "dead" : "node";
+  return to;
+}
+
+/** The node is done: back to the chart, or on to the next sea after its flagship, or the run is won. */
+export function leaveNode(run: Run, loot: { provisions?: number } = {}): void {
+  run.provisions += loot.provisions ?? 0;
+  const node = run.seas[run.sea]!.nodes[run.at]!;
+  if (node.kind === "flagship") {
+    if (run.sea === run.seas.length - 1) { run.state = "won"; return; }
+    run.sea++; run.at = -1;
+  }
+  run.state = "chart";
+}

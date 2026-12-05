@@ -1,0 +1,20 @@
+// The three seas of a run (GDD: Ран). Each sea is a branching chart of 4-6 boardings, a storm, a port and the
+// flagship; the ship types met there, and the enemies their crews are drawn from, follow the sea's character.
+import type { ShipType } from "./modules.ts";
+
+export type SeaId = "baltic" | "skerries" | "strait";
+
+export const SEAS: { id: SeaId; name_ru: string; ships: ShipType["id"][]; boardings: [number, number] }[] = [
+  { id: "baltic", name_ru: "Балтика", ships: ["merchant", "merchant", "cog"], boardings: [4, 5] }, // merchants, little powder
+  { id: "skerries", name_ru: "Туманные шхеры", ships: ["cog", "ghost", "merchant"], boardings: [4, 5] }, // monasteries, sorcery
+  { id: "strait", name_ru: "Штормовой пролив", ships: ["warship", "fireship", "warship"], boardings: [5, 6] }, // iron, wet powder
+];
+
+export const RUN = {
+  provisions: 10, // the hold's stores at the start of a run
+  legCost: 1, // provisions a leg of sailing costs
+  upwindCost: 1, // and this much more when it is against the wind
+  hunger: 1, // with the stores empty, each leg costs the hero this much health instead
+  lootProvisions: [1, 3] as const, // a boarded ship's stores
+  windShift: [-2, 2] as const, // the wind veers this many compass points (of 8) after each node
+};
