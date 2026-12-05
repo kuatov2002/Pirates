@@ -140,6 +140,11 @@ export class Vfx {
   splinters(x: number, y: number): void {
     this.spawn(blastFx as unknown as FxModule, { x, y, light: 0, woodOnly: 1 }, "front", 1);
   }
+  /** A gust: streaks of air and dust driven along the deck. */
+  gust(x: number, y: number, dir: number): void {
+    this.spawn(thrust, { x: x + dir * 10, y, flip: dir < 0, palette: ["#1c2440", "#2c5a7c", "#3a8aa2", "#6cc4c4", "#bcecdc", "#eef0f4", "#eef0f4"], sparks: ["#eef0f4", "#bcecdc", "#6cc4c4", "#3a8aa2"], reach: 110 }, "front", 0.8);
+    this.dust(x + dir * 30, y + 24, dir, 8);
+  }
   tell(x: number, y: number, danger: boolean): void {
     this.spawn(glint as unknown as FxModule, { x, y, danger, light: danger ? 1 : 0.6 });
   }

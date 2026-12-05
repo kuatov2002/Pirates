@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -21,6 +21,7 @@ export interface EnemyAI {
   barrelChance?: number; // a ranged foe aims at a powder barrel next to the hero this often
   dudChance?: number; // wet powder: this share of his grenades fizzle out
   ropeCutter?: string; // attack used to bring cargo down on a hero standing under it
+  ropeCutRange?: number; // how far from the sling she can cut it (default: arm's and hook's length)
 }
 
 export interface EnemyType {
@@ -99,6 +100,12 @@ export const SHADE_AI: EnemyAI = {
   guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.6, punishHits: 2, readsMash: false, riposte: null,
 };
 
+export const WITCH_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [50, 100], afterHurtCooldown: 30, idealDist: [70, 130], attackDist: 160, farDist: 50, walkSpeed: 0.85,
+  weights: { gust: { near: 0.6, far: 0.35 }, hex: { near: 0.4, far: 0.65 } }, ropeCutter: "hexcut", ropeCutRange: 220,
+  guardReactDist: 30, guardChance: 0.1, guardFrames: 20, dodgeMinDist: 40, dodgeShotChance: 0.5, punishHits: 2, readsMash: false, riposte: null,
+};
+
 export const ENEMIES: Record<string, EnemyType> = {
   duelist: { id: "duelist", name_ru: "Дуэлянт ганзы", sea: "baltic", hp: 70, w: 14, h: 40, attacks: DUELIST_ATTACKS, ai: DUELIST_AI },
   musketeer: { id: "musketeer", name_ru: "Мушкетёр", sea: "baltic", hp: 40, w: 14, h: 40, attacks: MUSKETEER_ATTACKS, ai: MUSKETEER_AI },
@@ -109,6 +116,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   "marine-officer": { id: "marine-officer", name_ru: "Морской офицер", sea: "strait", hp: 70, w: 14, h: 41, attacks: OFFICER_ATTACKS, ai: OFFICER_AI },
   "monk-bell": { id: "monk-bell", name_ru: "Монах-звонарь", sea: "skerries", hp: 60, w: 15, h: 40, attacks: MONK_ATTACKS, ai: MONK_AI },
   "fog-shade": { id: "fog-shade", name_ru: "Туманный утопленник", sea: "skerries", hp: 40, w: 13, h: 40, attacks: SHADE_ATTACKS, ai: SHADE_AI },
+  "storm-witch": { id: "storm-witch", name_ru: "Шторм-ведьма", sea: "skerries", hp: 45, w: 13, h: 40, attacks: WITCH_ATTACKS, ai: WITCH_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
 };
 

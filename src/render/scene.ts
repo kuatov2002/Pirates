@@ -11,6 +11,7 @@ export const C = {
   red0: "#4a1426", red1: "#8e2434", red2: "#d23c3c", danger: "#ff5a32",
   gold0: "#6c4c14", gold1: "#c89428", gold2: "#f8d24a", gold3: "#fff6c0",
   steel0: "#3e3e50", steel1: "#6e7290", steel2: "#aab2c4", steel3: "#eef0f4",
+  green0: "#1e3c2e", green1: "#3e6e46", green2: "#80ae5e",
 } as const;
 
 const HORIZON = 150;

@@ -86,7 +86,7 @@ export function stepFoe(w: World, f: Foe): void {
       f.vx = approach(f.vx, want * AI.walkSpeed, FEEL.groundAccel * 0.6);
       footsteps(w, f);
       // systems first: bring the cargo down on a hero standing under it
-      const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < 64) : undefined;
+      const sling = AI.ropeCutter ? w.cargo.find((c) => c.state === "hanging" && Math.abs(c.x - p.x) < 12 && Math.abs(c.x - f.x) < (AI.ropeCutRange ?? 64)) : undefined;
       if (sling && b.cooldown === 0 && p.onGround && !waiting) { startFoeAttack(w, f, AI.ropeCutter!); break; }
       if (!waiting && sameLevel && b.cooldown === 0 && dist <= AI.attackDist) startFoeAttack(w, f, choose(w, f, dist));
       break;
@@ -118,13 +118,23 @@ export function stepFoe(w: World, f: Foe): void {
         const tx = p.x, ty = d.thrown.kind === "grenade" ? p.y - 2 : p.y - 22;
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
+      } else if (d.gust && f.stateT === d.startup) {
+        w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });
+        if (Math.sign(p.x - f.x) === f.facing && Math.abs(p.x - f.x) <= d.gust.reach && p.state !== "dead" && p.invuln === 0) {
+          // thrown back, not wounded: helpless for a moment, which at the rail means over it
+          setState(p, "hurt", 18); p.vx = f.facing * d.gust.push; p.vy = -1.5; p.onGround = false;
+        }
+      } else if (d.bolt && f.stateT === d.startup) {
+        const mx = f.x + f.facing * d.bolt.muzzle[0];
+        w.bullets.push({ x: mx, y: f.y + d.bolt.muzzle[1], vx: f.facing * d.bolt.speed, life: 140, owner: f.id, kind: "bolt" });
+        w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y });
       } else if (d.waves && f.stateT === d.startup) {
         for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
         w.events.push({ t: "toll", x: f.x, y: f.y });
       } else if (d.cutsRope && f.stateT === d.startup) {
         const sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
         if (sling) cutRope(w, sling);
-      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport) foeStrikesPlayer(w, f, d, p);
+      } else if (!d.ranged && !d.thrown && !d.cutsRope && !d.waves && !d.teleport && !d.gust && !d.bolt) foeStrikesPlayer(w, f, d, p);
       if (ends) setState(f, "move");
       break;
     }

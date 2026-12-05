@@ -75,7 +75,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
+          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport && !d?.gust && !d?.bolt) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
@@ -139,6 +139,8 @@ export class Presenter {
         case "seaSplash": this.vfx.splash(e.x, ARENA.floorY + 10); this.snd("seaSplash", e.x); this.shake(0.25); break;
         case "toll": this.snd("toll", e.x); this.shake(0.35); this.vfx.dust(e.x, e.y, 0, 8); break;
         case "appear": this.snd("appear", e.x); this.vfx.tell(e.x, e.y - 22, false); this.vfx.dust(e.x, e.y, 0, 6); break;
+        case "gust": this.snd("gust", e.x); this.vfx.gust(e.x, e.y, e.dir); this.shake(0.3, e.dir); break;
+        case "reflect": this.snd("reflect", e.x); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -245,7 +247,13 @@ export class Presenter {
     this.drawFighter(ctx, this.sprites.player!, ptag, pt, pa.x, pa.y, p);
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
     for (const b of w.bullets) {
-      if (b.kind === "wave") {
+      if (b.kind === "bolt") {
+        // a hex bolt: a green-white mote with a short trail
+        const x = Math.round(b.x), y = Math.round(b.y), back = b.vx > 0 ? -1 : 1;
+        ctx.fillStyle = C.green1; ctx.fillRect(x + back * 6, y, 5 * -back, 1);
+        ctx.fillStyle = C.green2; ctx.fillRect(x - 2, y - 1, 4, 3);
+        ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y, 2, 1);
+      } else if (b.kind === "wave") {
         // a ringing wave: a bright crescent running along the planks with a dark wake
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, k = b.life;
         ctx.fillStyle = C.sea1; ctx.fillRect(x - dir * 6, ARENA.floorY - 2, 6 * dir, 2);

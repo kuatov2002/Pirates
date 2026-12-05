@@ -25,6 +25,8 @@ export interface AttackDef {
   feint?: { at: number; into: string }; // at this windup frame the attack turns into another one (a feint)
   waves?: { speed: number; life: number }; // sends a ground wave both ways along the deck (jump it)
   teleport?: { behind: number; into: string }; // fades out over the windup, then reappears behind the hero and attacks
+  gust?: { push: number; reach: number }; // a wind that throws the hero back without a wound (near the rail: over it)
+  bolt?: { speed: number; muzzle: readonly [number, number] }; // a slow hex bolt: blockable, and a perfect parry sends it back
 }
 
 const a = (d: AttackDef) => d;
@@ -105,6 +107,14 @@ export const SHADE_ATTACKS = {
   claw: a({ trail: "light", id: "claw", startup: 18, active: 3, recovery: 18, reach: [4, 26], height: [-38, -12], damage: 1, posture: 0, blockPosture: 16, knockback: 2, hitstop: 5, trauma: 0.34, parryable: true, step: 1.0, heavy: false }),
   vanish: a({ teleport: { behind: 24, into: "backstab" }, id: "vanish", startup: 24, active: 1, recovery: 1, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
   backstab: a({ trail: "thrust", id: "backstab", startup: 22, active: 3, recovery: 22, reach: [4, 30], height: [-36, -14], damage: 1, posture: 0, blockPosture: 18, knockback: 2.6, hitstop: 6, trauma: 0.42, parryable: true, step: 1.2, heavy: false }),
+} as const;
+
+// Storm witch: a gust that throws the hero back (no parry, no wound: but at the rail it means the sea), a slow hex
+// bolt (block it, or perfect-parry it back at her), and a hex that parts a sling over the hero from afar.
+export const WITCH_ATTACKS = {
+  gust: a({ gust: { push: 4.6, reach: 120 }, tell: [12, -30], id: "gust", startup: 32, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true }),
+  hex: a({ bolt: { speed: 3.4, muzzle: [16, -28] }, id: "hex", startup: 24, active: 1, recovery: 26, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 24, knockback: 2.2, hitstop: 6, trauma: 0.35, parryable: true, step: 0, heavy: false }),
+  hexcut: a({ cutsRope: true, id: "hexcut", startup: 26, active: 2, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false }),
 } as const;
 
 export type PlayerAttackId = keyof typeof PLAYER_ATTACKS;

@@ -333,6 +333,12 @@ export const WEAPONS = {
     haft(T, -2.4, 2, STEEL.wood, STEEL.woodD, 0.7);
     for (let i = 2; i <= 9; i += 0.4) for (let k = -0.6; k <= 4.4; k += 0.4) T(i, k, k > 3.6 ? STEEL.hi : k < 0 ? STEEL.d : STEEL.b);
   } },
+  // a driftwood staff with a knot of sea-glass at its head
+  staff: { two: -8, draw(T) {
+    haft(T, -14, 22, STEEL.wood, STEEL.woodD, 0.6);
+    for (let i = 22; i <= 26; i += 0.4) for (let k = -1.8; k <= 1.8; k += 0.4) if ((i - 24) ** 2 + k * k <= 3.6) T(i, k, k < -0.4 ? STEEL.oliveA : STEEL.olive);
+    T(24, -1, STEEL.hi);
+  } },
   // a bronze hand bell on a short chain
   bell: { draw(T) {
     haft(T, -2, 4, STEEL.wood, STEEL.woodD, 0.6);

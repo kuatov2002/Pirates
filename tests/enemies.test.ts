@@ -25,7 +25,8 @@ describe("every enemy type", () => {
         const w = createWorld(s, T.id), b = createBot("skilled", s);
         for (let i = 0; i < 1800; i++) { step(w, botInput(b, w)); for (const e of w.events) if (e.t === "telegraph") seen.add(e.attack); }
       }
-      expect([...seen].sort()).toEqual(Object.keys(T.attacks).filter((k) => !T.attacks[k]!.cutsRope).sort());
+      // every regular attack shows up; situational ones (cutting a sling) may too
+      for (const k of Object.keys(T.attacks).filter((k) => !T.attacks[k]!.cutsRope)) expect(seen.has(k), k).toBe(true);
     });
     it(`${T.id}: telegraphs meet CLAUDE.md minimums and every attack has AI weight`, () => {
       for (const [id, d] of Object.entries(T.attacks)) {
@@ -273,5 +274,32 @@ describe("fog shade", () => {
     expect(appearAt).toBeGreaterThan(0);
     expect(w.foes[0]!.x).toBeLessThan(w.player.x + 2);
     expect(log.some((e) => e.t === "parry")).toBe(true);
+  });
+});
+
+describe("storm witch", () => {
+  it("the gust throws a hero standing at the rail into the sea", () => {
+    const w = setup("storm-witch", 0);
+    w.player.x = 40; w.foes[0]!.x = 120; w.barrels = []; w.cargo = [];
+    const log: SimEvent[] = [];
+    force(w, "gust");
+    for (let i = 0; i < 120; i++) { step(w, 0); log.push(...w.events); }
+    expect(log.some((e) => e.t === "gust")).toBe(true);
+    expect(log.some((e) => e.t === "overboard" && e.kind === "player")).toBe(true);
+  });
+  it("a perfect parry sends the hex bolt back into her", () => {
+    const w = setup("storm-witch", 90), log: SimEvent[] = [];
+    w.barrels = [];
+    force(w, "hex");
+    let pressed = false;
+    for (let i = 0; i < 160; i++) {
+      const bolt = w.bullets.find((b) => b.kind === "bolt");
+      const near = bolt && Math.abs(bolt.x - w.player.x) < 3.4 * 6 && !pressed;
+      step(w, near ? A.parry : 0);
+      if (near) pressed = true;
+      log.push(...w.events);
+    }
+    expect(log.some((e) => e.t === "reflect")).toBe(true);
+    expect(log.some((e) => e.t === "hit" && e.target === "foe")).toBe(true);
   });
 });

@@ -230,7 +230,20 @@ export function stepBullets(w: World): void {
             break;
           }
         }
-      } else if (b.kind !== "grenade" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
+      } else if (b.kind === "bolt" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
+        // a hex bolt meets the hero: a perfect parry sends it back at its caster, a guard soaks it, else it hurts
+        const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit") && Math.sign(b.x - p.x) === p.facing;
+        if (guarding && w.tick - p.lastParryPress < p.parryWindow) {
+          b.owner = p.id; b.vx = -b.vx * 1.8; b.kind = "ball"; p.parryWindow = PARRY.perfectWindow;
+          w.events.push({ t: "reflect", x: b.x, y: b.y }, { t: "parry", x: b.x, y: b.y, dir: Math.sign(b.vx), target: "player" });
+          p.freeze = Math.max(p.freeze, PARRY.perfectHitstop - 3);
+          continue;
+        }
+        if (guarding) { addPosture(p, 24, POSTURE.playerMax); setState(p, "blockhit", 10); w.events.push({ t: "block", x: b.x, y: b.y, dir: Math.sign(b.vx), heavy: false, target: "player" }); }
+        else hurtPlayer(w, p, 1, Math.sign(b.vx) * 2.2, { x: b.x, y: b.y }, false);
+        b.life = 0;
+        break;
+      } else if (b.kind !== "grenade" && b.kind !== "bolt" && p.state !== "dead" && p.invuln === 0 && Math.abs(b.x - p.x) <= p.w / 2 && b.y >= p.y - p.h && b.y <= p.y) {
         hurtPlayer(w, p, 1, (dir || 1) * PISTOL.knockback, { x: b.x, y: b.y }, true);
         w.events.push(b.kind === "kettle" ? { t: "splash", x: b.x, y: b.y } : { t: "bulletHit", x: b.x, y: b.y, dir, target: "player" });
         b.life = 0;

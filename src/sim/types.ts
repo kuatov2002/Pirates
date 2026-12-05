@@ -80,7 +80,7 @@ export interface Foe extends Fighter { type: string; brain: FoeBrain }
 export interface Bullet {
   x: number; y: number; vx: number; life: number; owner: number;
   vy?: number; g?: number; // thrown things fall in an arc
-  kind?: "ball" | "kettle" | "grenade" | "wave";
+  kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt";
   fuse?: number; // grenades lie on the deck this long, then blow
   dud?: boolean; // wet powder: the fuse fizzles out
 }
@@ -114,6 +114,8 @@ export type SimEvent =
   | { t: "ropeCut"; x: number; y: number }
   | { t: "toll"; x: number; y: number }
   | { t: "appear"; x: number; y: number }
+  | { t: "gust"; x: number; y: number; dir: number }
+  | { t: "reflect"; x: number; y: number }
   | { t: "overboard"; x: number; y: number; kind: Kind }
   | { t: "seaSplash"; x: number; y: number; kind: Kind }
   | { t: "cargoLand"; x: number; y: number }
