@@ -26,6 +26,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 /** Is the token this attack needs free? One blade and one shot may be committed at a time across all foes. */
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
+const CLIMB_RETRY = 90; // frames a foe who gave up on the ratlines leaves them be
 const CLIMB_HEAD_CLEAR = 30; // a foe does not start up ratlines whose head the hero stands this close to
 const CLIMB_GIVE_UP = 20; // frames the hero may be off the yard before a climber turns back
 
@@ -207,11 +208,14 @@ export function stepFoe(w: World, f: Foe): void {
       if ((shooter || lobber) && inSight && !manned && !sameLevel && p.y < f.y - 16 && (steep || dist < AI.farDist + 20)) want = -Math.sign(dx) || 1;
       // a hero on a yard: a rope-cutter who goes to the pin himself brings it down under him
       const pin = AI.ropeCutter && (AI.ropeCutRange ?? 64) <= 64 && !enemyType(f.type).attacks[AI.ropeCutter]!.ranged && p.onGround ? w.yards.find((q) => q.state === "up" && Math.abs(p.y - q.y) < 0.5 && p.x >= q.x0 && p.x <= q.x1) : undefined;
-      if (pin && f.onGround && !manned) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
+      // (the pin is on the deck at the bulwark: from another surface he takes the route there first)
+      const g = f.onGround && !manned ? navGraph(L) : null, here = g ? surfaceOf(L, g, f.x, f.y, true) : undefined;
+      const pinDeck = pin && g ? surfaceOf(L, g, pin.pinX, groundBelow(L, pin.pinX, pin.pinY), true) : undefined;
+      if (pin && f.onGround && !manned && (!pinDeck || !here || pinDeck.id === here.id)) want = Math.abs(pin.pinX - f.x) > 36 ? Math.sign(pin.pinX - f.x) : 0;
       // getting about the ship: on another surface than the hero (and with no clear shot at him), the first move of
       // the shortest route: walk to where it starts, then hop up, drop down or take the ratlines
-      else if (f.onGround && !manned && !inSight) {
-        const g = navGraph(L), here = surfaceOf(L, g, f.x, f.y, true), there = surfaceOf(L, g, p.x, p.y, p.onGround);
+      else if (g && (!inSight || pin)) {
+        const there = pin ? pinDeck : surfaceOf(L, g, p.x, p.y, p.onGround);
         // ratlines are not taken while the hero waits at their head, while another is on them, or when shaken off
         const blocked = (e: NavEdge) => e.kind === "climb" && (waiting || w.tick < b.noClimbUntil || Math.abs((L.shrouds ?? [])[e.shroud!]!.x1 - p.x) <= CLIMB_HEAD_CLEAR || w.foes.some((o) => o !== f && o.state === "climb" && o.brain.shroud === e.shroud));
         // the hero at the head of the only ratlines is no refuge: with no other way up, he climbs to meet him there
@@ -232,7 +236,7 @@ export function stepFoe(w: World, f: Foe): void {
           } else if (e.kind === "drop") {
             if (e.walkOff) want = e.walkOff; // over the edge
             else { setState(f, "hop", HOP.frames); f.dropThrough = 10; f.onGround = false; break; } // through the boards
-          } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; b.gripWait = 0; f.vx = 0; w.events.push({ t: "climbStep", x: f.x, y: f.y }); break; }
+          } else if (e.kind === "climb") { setState(f, "climb"); b.shroud = e.shroud!; b.climbT = 0; b.gripWait = 0; b.climbLost = 0; f.vx = 0; break; }
         }
       }
       // on a plank (a yard, a raised deck) with the hero: backing off or waiting stops short of its end, never over it
@@ -348,13 +352,14 @@ export function stepFoe(w: World, f: Foe): void {
       // up the ratlines at a little under the hero's pace, a creak every few hand-holds, over onto the yard at the top
       const s = w.level.shrouds?.[b.shroud];
       if (!s) { setState(f, "move"); break; }
-      // the hero gone from the yard for a moment: back down the way he came
-      const heroUp = p.onGround && Math.abs(p.y - s.y1) < 1 && w.level.platforms.some((q) => Math.abs(q.y - s.y1) < 1 && p.x >= q.x0 && p.x <= q.x1);
+      // the hero gone down from aloft for a while: back down the way he came (a hero on this yard or one above still
+      // counts: the ratlines are the way towards him)
+      const heroUp = p.y <= s.y1 + 1;
       b.climbLost = heroUp ? 0 : b.climbLost + 1;
       const dirC = b.climbLost > CLIMB_GIVE_UP ? -1 : 1;
       const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), before = Math.floor((b.climbT * len) / FEEL.climbStepPx);
       b.climbT = Math.max(0, Math.min(1, b.climbT + (dirC * FEEL.climbSpeed * CLIMB_FOE) / len));
-      if (b.climbT <= 0 && dirC < 0) { f.x = s.x0; f.y = s.y0; f.onGround = true; f.dropThrough = 0; setState(f, "move"); return; }
+      if (b.climbT <= 0 && dirC < 0) { f.x = s.x0; f.y = s.y0; f.onGround = true; f.dropThrough = 0; b.noClimbUntil = w.tick + CLIMB_RETRY; setState(f, "move"); return; }
       if (Math.floor((b.climbT * len) / FEEL.climbStepPx) > before) w.events.push({ t: "climbStep", x: f.x, y: f.y });
       f.vx = 0; f.vy = 0; f.dropThrough = 4; f.facing = (Math.sign(s.x1 - s.x0) || 1) as 1 | -1;
       f.x = s.x0 + (s.x1 - s.x0) * b.climbT; f.y = s.y0 + (s.y1 - s.y0) * b.climbT;
