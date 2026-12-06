@@ -20,18 +20,26 @@ const SHAPE = [
 ];
 export const HEART_W = 11, HEART_STEP = 13;
 
+// one small canvas per heart drawn (its fill and tint), made on first use: four hearts are four images, not 400 rects
+const cache = new Map<string, HTMLCanvasElement>();
+function heartImage(units: number, tint: string | null): HTMLCanvasElement {
+  const key = `${units}:${tint}`, hit = cache.get(key);
+  if (hit) return hit;
+  const cv = Object.assign(document.createElement("canvas"), { width: HEART_W, height: SHAPE.length }), ctx = cv.getContext("2d")!;
+  SHAPE.forEach((row, j) => {
+    for (let k = 0; k < row.length; k++) {
+      const c = row[k]!;
+      if (c === ".") continue;
+      const lit = units >= HEART || (units > 0 && k <= 5); // (half: its left side)
+      ctx.fillStyle = c === "k" ? C.ink : tint ?? (!lit ? (c === "d" ? C.ink : C.red0) : c === "h" ? C.gold3 : c === "d" ? C.red1 : C.red2);
+      ctx.fillRect(k, j, 1, 1);
+    }
+  });
+  cache.set(key, cv);
+  return cv;
+}
+
 export function drawHearts(ctx: CanvasRenderingContext2D, hp: number, maxHp: number, x0: number, y: number, flash?: (i: number) => string | null): void {
   const n = Math.ceil(maxHp / HEART);
-  for (let i = 0; i < n; i++) {
-    const x = x0 + i * HEART_STEP - 5, top = y - 5, units = Math.max(0, Math.min(HEART, hp - i * HEART)), tint = flash?.(i) ?? null;
-    SHAPE.forEach((row, j) => {
-      for (let k = 0; k < row.length; k++) {
-        const c = row[k]!;
-        if (c === ".") continue;
-        const lit = units >= HEART || (units > 0 && k <= 5); // (half: its left side)
-        ctx.fillStyle = c === "k" ? C.ink : tint ?? (!lit ? (c === "d" ? C.ink : C.red0) : c === "h" ? C.gold3 : c === "d" ? C.red1 : C.red2);
-        ctx.fillRect(x + k, top + j, 1, 1);
-      }
-    });
-  }
+  for (let i = 0; i < n; i++) ctx.drawImage(heartImage(Math.max(0, Math.min(HEART, hp - i * HEART)), flash?.(i) ?? null), x0 + i * HEART_STEP - 5, y - 5);
 }

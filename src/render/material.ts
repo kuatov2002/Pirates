@@ -28,9 +28,12 @@ export class Values {
   get(x: number, y: number): number { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.v[(y | 0) * this.w + (x | 0)]! : -1; }
   /** Onto a canvas through a ramp (painted values only: what is under them stays). */
   paint(ctx: CanvasRenderingContext2D, ramp: Ramp): void {
-    const img = ctx.getImageData(0, 0, this.w, this.h), rgb = ramp.map((c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+    // (written into a fresh image and drawn over: no read-back of the canvas, which the browser warns about)
+    const img = ctx.createImageData(this.w, this.h), rgb = ramp.map((c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
     for (let i = 0; i < this.v.length; i++) { const k = this.v[i]!; if (k < 0) continue; const c = rgb[k]!; img.data[i * 4] = c[0]!; img.data[i * 4 + 1] = c[1]!; img.data[i * 4 + 2] = c[2]!; img.data[i * 4 + 3] = 255; }
-    ctx.putImageData(img, 0, 0);
+    const off = Object.assign(document.createElement("canvas"), { width: this.w, height: this.h });
+    off.getContext("2d")!.putImageData(img, 0, 0);
+    ctx.drawImage(off, 0, 0);
   }
 }
 

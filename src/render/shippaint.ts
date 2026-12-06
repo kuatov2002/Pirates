@@ -166,7 +166,7 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
     for (let k = 0; k < 5; k++) {
       const cx2 = Math.round(drift + ((seed * 71 + k * 137) % 560) - 40), cy = 16 + ((seed + k * 23) % 50), n = 3 + ((seed + k) % 4);
       if (cx2 + n * 12 < x0 || cx2 - n * 12 > x1) continue;
-      for (let i = 0; i < n; i++) { const r = 4 + ((i * 7 + k) % 4), bx = cx2 + i * 8 - n * 4, by = cy - (i % 2) * 2; for (let yy = -r; yy <= Math.round(r / 2); yy++) { const hw = Math.round(Math.sqrt(Math.max(0, r * r - yy * yy)) * 1.6); rect(ctx, yy < -r / 2 ? C.steel3 : yy > 0 ? C.steel2 : C.sea5, bx - hw, by + yy, hw * 2, 1); } }
+      ctx.drawImage(cloud(n, k), cx2 - n * 4 - 14, cy - 14);
     } }
   for (let i = 0; i < 6; i += 2) band(ctx, C.sea5, x0, x1, 104 + i, 1, cx, tan);
   band(ctx, C.sea5, x0, x1, 110, 40, cx, tan);
@@ -177,11 +177,9 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   if (sea === "strait") { paintStrait(ctx, level, x0, x1, tan, cx, pad, tick, bell); return; }
   // the Baltic's far shore: low wooded hills and a church spire, at a tenth of the camera's pace (the farthest thing)
   const seed = level.ship?.seed ?? 1, far = x0 * 0.9;
-  for (let x = x0; x < x1; x++) {
-    const u = x - far + seed * 37, hill = Math.round(5 + Math.sin(u / 47) * 3 + Math.sin(u / 13 + 1.7) * 1.5 + (Math.sin(u / 5.3) > 0.6 ? 1 : 0));
-    const y = 150 + Math.round(-(x - cx) * tan);
-    rect(ctx, C.sea4, x, y - hill, 1, hill); rect(ctx, C.sea5, x, y - hill, 1, 1);
-  }
+  const strip = shore(seed, level.w);
+  if (tan === 0) ctx.drawImage(strip, Math.round(x0 - far), 0, x1 - x0, 12, x0, 138, x1 - x0, 12); // (level: one image)
+  else for (let x = x0; x < x1; x += 2) ctx.drawImage(strip, Math.round(x - far), 0, 2, 12, x, 138 + Math.round(-(x - cx) * tan), 2, 12); // (listing: in 2 px columns)
   { const sx = Math.round(far + ((seed * 53) % 400) + 30); if (sx > x0 && sx < x1) { const y = 150 + Math.round(-(sx - cx) * tan) - 7; rect(ctx, C.sea3, sx - 3, y - 6, 6, 6); for (let k = 0; k < 7; k++) rect(ctx, C.sea3, sx - Math.floor(k / 3), y - 13 + k, 1 + 2 * Math.floor(k / 3), 1); } }
   // waves on the open water: short crests in 2-3 px clusters, drifting downwind, fewer towards the horizon
   for (let k = 0; k < 46; k++) {
@@ -335,3 +333,31 @@ export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: 
   for (let x = x0 - (x0 % 17); x < x1; x += 17) if (x < hl || x > hr) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
 }
 const hash2 = (a: number, b: number) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// the far shore's hills along the whole run of the camera, painted once per ship (per frame it was a rect a column)
+const shores = new Map<string, HTMLCanvasElement>();
+function shore(seed: number, levelW: number): HTMLCanvasElement {
+  const key = `${seed}:${levelW}`, hit = shores.get(key);
+  if (hit) return hit;
+  const w = Math.ceil(levelW * 0.1) + 520, cv = Object.assign(document.createElement("canvas"), { width: w, height: 12 }), c = cv.getContext("2d")!;
+  for (let i = 0; i < w; i++) {
+    const u = i + seed * 37, hill = Math.round(5 + Math.sin(u / 47) * 3 + Math.sin(u / 13 + 1.7) * 1.5 + (Math.sin(u / 5.3) > 0.6 ? 1 : 0));
+    c.fillStyle = C.sea4; c.fillRect(i, 12 - hill, 1, hill); c.fillStyle = C.sea5; c.fillRect(i, 12 - hill, 1, 1);
+  }
+  if (shores.size > 8) shores.clear();
+  shores.set(key, cv);
+  return cv;
+}
+// a cloud of n puffs (shape k), painted once: lit along the top, shadowed under
+const clouds = new Map<string, HTMLCanvasElement>();
+function cloud(n: number, k: number): HTMLCanvasElement {
+  const key = `${n}:${k}`, hit = clouds.get(key);
+  if (hit) return hit;
+  const cv = Object.assign(document.createElement("canvas"), { width: n * 8 + 28, height: 22 }), c = cv.getContext("2d")!;
+  for (let i = 0; i < n; i++) {
+    const r = 4 + ((i * 7 + k) % 4), bx = 14 + i * 8, by = 14 - (i % 2) * 2;
+    for (let yy = -r; yy <= Math.round(r / 2); yy++) { const hw = Math.round(Math.sqrt(Math.max(0, r * r - yy * yy)) * 1.6); c.fillStyle = yy < -r / 2 ? C.steel3 : yy > 0 ? C.steel2 : C.sea5; c.fillRect(bx - hw, by + yy, hw * 2, 1); }
+  }
+  clouds.set(key, cv);
+  return cv;
+}
