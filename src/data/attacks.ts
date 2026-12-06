@@ -44,6 +44,10 @@ export interface AttackDef {
   dirk?: boolean; // instead of a blade, a dirk thrown from the off hand on the first live frame («Бросок кортика»)
   disarm?: boolean; // a clean hit takes his weapon a while: he cannot strike («Зацеп гардой»)
   through?: boolean; // the rush carries the hero through the man, bodies not parted («Толчок плечом»)
+  splitShield?: boolean; // a shield it meets is split from the arm («Абордажный топор»)
+  ghost?: boolean; // on the windup's end he is at the nearest man's back, facing him («Призрачный шаг»)
+  harpoon?: boolean; // the line flies to the man in front and hauls him in («Гарпун»)
+  volley?: boolean; // three balls fanned on the first live frame («Мушкетный залп»)
   splinter?: boolean; // along the planks: splinters fly, a barrel in reach is split and lit («Палубный срез»)
   pierce?: boolean; // goes on through the man struck to the next in line, once each («Штопор»)
   pull?: boolean; // a clean hit drags him in to the hero (chain modifier «Крюк в клинке»)
@@ -94,6 +98,12 @@ export const PLAYER_ATTACKS = {
   // on the planks (it knocks a man flat, and over a hold it stoves the deck in)
   t_bosun: a({ trail: "light", id: "t_bosun", startup: 8, active: 40, recovery: 18, reach: [4, 34], height: [-42, -8], damage: 6, posture: 8, blockPosture: 10, knockback: 1.2, hitstop: 3, trauma: 0.22, parryable: false, step: 0.9, heavy: true, rehit: 8 }),
   t_anchor: a({ trail: "heavy", id: "t_anchor", startup: 22, active: 4, recovery: 26, reach: [6, 44], height: [-30, 0], damage: 28, posture: 40, blockPosture: 44, knockback: 3.6, hitstop: 9, trauma: 0.6, parryable: false, step: 0.4, heavy: true, trip: true, stove: true }),
+  // G6 trophies (D083): blows taken from the crews' elites
+  t_axe: a({ trail: "heavy", id: "t_axe", startup: 18, active: 4, recovery: 22, reach: [4, 46], height: [-48, -6], damage: 26, posture: 36, blockPosture: 50, knockback: 3.0, hitstop: 9, trauma: 0.55, parryable: true, step: 0.5, heavy: true, splitShield: true }), // «Абордажный топор» (the iron marine's): splits a shield
+  t_halberd: a({ trail: "sweep", id: "t_halberd", startup: 14, active: 5, recovery: 20, reach: [2, 48], height: [-20, 0], damage: 10, posture: 26, blockPosture: 18, knockback: 1.4, hitstop: 6, trauma: 0.4, parryable: true, step: 0.4, heavy: true, trip: true, mirror: true }), // «Алебардный мах» (the deckhand's sweep, long-hafted): low and wide both ways, takes feet
+  t_ghost: a({ trail: "thrust", id: "t_ghost", startup: 16, active: 3, recovery: 16, reach: [4, 34], height: [-40, -10], damage: 18, posture: 20, blockPosture: 20, knockback: 2.0, hitstop: 7, trauma: 0.4, parryable: false, step: 0, heavy: true, ghost: true }), // «Призрачный шаг» (the fog-shade's): gone, and at his back
+  t_harpoon: a({ trail: "none", id: "t_harpoon", startup: 12, active: 2, recovery: 18, reach: [0, 0], height: [0, 0], damage: 6, posture: 14, blockPosture: 0, knockback: 0, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true, harpoon: true }), // «Гарпун» (the deckhand's hook, on a line): hauls a man across the deck
+  t_volley: a({ trail: "none", id: "t_volley", startup: 14, active: 1, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.45, parryable: false, step: 0, heavy: true, volley: true }), // «Мушкетный залп» (the musketeer's): three balls fanned
   t_cleave: a({ trail: "heavy", id: "t_cleave", startup: 20, active: 5, recovery: 22, reach: [4, 50], height: [-50, -8], damage: 30, posture: 40, blockPosture: 50, knockback: 4.2, hitstop: 8, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
   finisher: a({ id: "finisher", startup: 8, active: 3, recovery: 26, reach: [0, 30], height: [-48, 0], damage: 999, posture: 0, blockPosture: 0, knockback: 2, hitstop: 14, trauma: 0.75, parryable: false, step: 0.4, heavy: true }),
 } as const;

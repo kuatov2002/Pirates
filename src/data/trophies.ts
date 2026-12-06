@@ -3,7 +3,7 @@
 // Heavy with up uses the first, heavy with down the second.
 import type { PlayerAttackId } from "./attacks.ts";
 
-export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor";
+export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley";
 
 export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string; attack: string }; attack: PlayerAttackId }> = {
   thrust: { name_ru: "Дуэльный выпад", from: { type: "duelist", attack: "thrust" }, attack: "t_thrust" }, // unblockable, long
@@ -14,6 +14,12 @@ export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string;
   // the Baltic flagship's admiral has two
   bosun: { name_ru: "Шквал боцмана", from: { type: "admiral", attack: "bosun" }, attack: "t_bosun" }, // five cuts no guard turns aside
   anchor: { name_ru: "Якорный бросок", from: { type: "admiral", attack: "anchor" }, attack: "t_anchor" }, // knocks flat, stoves in a deck over a hold
+  // G6 (D083): each crew's elite has his; the deckhand two (his sweep, his hook)
+  axe: { name_ru: "Абордажный топор", from: { type: "iron-marine", attack: "axe" }, attack: "t_axe" }, // splits a shield
+  halberd: { name_ru: "Алебардный мах", from: { type: "deckhand", attack: "sweep" }, attack: "t_halberd" }, // low and wide both ways, takes feet
+  ghost: { name_ru: "Призрачный шаг", from: { type: "fog-shade", attack: "vanish" }, attack: "t_ghost" }, // gone, and at his back
+  harpoon: { name_ru: "Гарпун", from: { type: "deckhand", attack: "hookcut" }, attack: "t_harpoon" }, // hauls a man across the deck
+  volley: { name_ru: "Мушкетный залп", from: { type: "musketeer", attack: "shot" }, attack: "t_volley" }, // three balls fanned
 };
 
 export const TROPHY_SLOTS = 2;

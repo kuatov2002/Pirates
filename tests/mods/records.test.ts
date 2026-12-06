@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { MODS, TALISMANS, grantMod } from "../../src/data/modifiers.ts";
 import { TECHNIQUES, CHAIN_MODS, isTech } from "../../src/data/chain.ts";
 import { TROPHIES } from "../../src/data/trophies.ts";
+import { ENEMIES } from "../../src/data/enemies.ts";
 import { EVENT_SOUND } from "../../src/data/sfx.ts";
 import { TALISMAN_ICONS } from "../../src/render/icons.ts";
 import { createWorld } from "../../src/sim/world.ts";
@@ -38,6 +39,10 @@ describe("modifier records", () => {
       else if (m.trophy) expect(w.build.trophies).toContain(m.trophy);
       else expect(w.mods.map((x) => x.id)).toContain(id);
     }
+  });
+
+  it("every captain's blow is taken from a blow his enemy really throws (read on the elite, taken at the finish)", () => {
+    for (const [id, t] of Object.entries(TROPHIES)) expect(ENEMIES[t.from.type]?.attacks[t.from.attack], `${id} from ${t.from.type}.${t.from.attack}`).toBeDefined();
   });
 
   it("only charms are sold as charms", () => {

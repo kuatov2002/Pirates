@@ -463,6 +463,34 @@ export const MODS: Record<string, ModRecord> = {
     id: "recoil", name_ru: "Отдача", kind: "chain-modifier", tags: ["Пистоль"], rarity: "common", archetype: "pistol", slot: "recoil",
     desc_ru: "Следующий приём после выстрела отбрасывает втрое сильнее.", stacking: "none", testScenario: "mod-recoil", hooks: {},
   },
+  "monk-bell": {
+    id: "monk-bell", name_ru: "Колокольный звон", kind: "trophy-technique", tags: [], rarity: "rare", archetype: "trophy", trophy: "toll",
+    desc_ru: "Удар колокола гонит по палубе волны: кто стоит на досках, того сбивает.", stacking: "none", testScenario: "mod-monk-bell", hooks: {},
+  },
+  "witch-gust": {
+    id: "witch-gust", name_ru: "Ведьмин порыв", kind: "trophy-technique", tags: ["За бортом"], rarity: "rare", archetype: "trophy", trophy: "gust",
+    desc_ru: "Порыв ветра отбрасывает всех впереди; у низкого борта — за борт.", stacking: "none", testScenario: "mod-witch-gust", hooks: {},
+  },
+  "boarding-axe": {
+    id: "boarding-axe", name_ru: "Абордажный топор", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "axe",
+    desc_ru: "Тяжёлый удар; щит он раскалывает и проходит дальше.", stacking: "none", testScenario: "mod-boarding-axe", hooks: {},
+  },
+  "halberd-sweep": {
+    id: "halberd-sweep", name_ru: "Алебардный мах", kind: "trophy-technique", tags: [], rarity: "rare", archetype: "trophy", trophy: "halberd",
+    desc_ru: "Широкий низкий мах в обе стороны сбивает с ног.", stacking: "none", testScenario: "mod-halberd-sweep", hooks: {},
+  },
+  "ghost-step": {
+    id: "ghost-step", name_ru: "Призрачный шаг", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "ghost",
+    desc_ru: "Герой исчезает и выходит за спиной ближайшего врага с ударом.", stacking: "none", testScenario: "mod-ghost-step", hooks: {},
+  },
+  "harpoon": {
+    id: "harpoon", name_ru: "Гарпун", kind: "trophy-technique", tags: ["Канат"], rarity: "rare", archetype: "trophy", trophy: "harpoon",
+    desc_ru: "Гарпун на лине тянет врага через палубу к герою.", stacking: "none", testScenario: "mod-harpoon", hooks: {},
+  },
+  "musket-volley": {
+    id: "musket-volley", name_ru: "Мушкетный залп", kind: "trophy-technique", tags: ["Пистоль"], rarity: "rare", archetype: "trophy", trophy: "volley",
+    desc_ru: "Веер из трёх выстрелов.", stacking: "none", testScenario: "mod-musket-volley", hooks: {},
+  },
   "anchor-throw": {
     id: "anchor-throw", name_ru: "Якорный бросок", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "anchor",
     desc_ru: "Бросок якоря сверху: валит с ног и пробивает палубу над трюмом.", stacking: "none", testScenario: "mod-anchor-throw", hooks: {},

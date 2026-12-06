@@ -140,6 +140,13 @@ const RA_HIT = { ...GUARD, crouch: 6, lean: 11, fx: 5, fy: -22, sa: 1.0, bx: 4, 
 const RA_FOL = { ...RA_HIT, lean: 7, ffx: 11 };
 const DS_HIT = { ...SW_HIT, crouch: 15, fy: -4, sa: 0.2, fx: 24 };
 
+// G6 trophies (D083): the axe a heavy two-handed chop; the halberd low and wide; the ghost step a crouch into nothing
+// and a thrust; the harpoon thrown off the shoulder; the volley the pistol raised and fired
+const AX_UP = { ...H_UP, crouch: 3, sa: -2.9 };
+const AX_CUT = { ...H_CUT, crouch: 10, fy: -12, sa: 1.1 };
+const HB_HIT = { ...SW_HIT, crouch: 13, fx: 24, sa: 0.05, turn: 0.4 };
+const HP_WIND = { ...GUARD, lean: -5, bx: -14, by: -36 };
+const HP_HIT = { ...GUARD, lean: 7, bx: 18, by: -32, ffx: 12, fbx: -10, toeB: true };
 export const anims = {
   idle: [[14, GUARD], [14, { ...GUARD, crouch: 4, fy: -20, sa: -0.8 }], [14, { ...GUARD, crouch: 5, fy: -20, sa: -0.78 }], [14, { ...GUARD, crouch: 4, fy: -21, sa: -0.82 }]],
   run,
@@ -168,6 +175,11 @@ export const anims = {
   t_thrust: [[PA.t_thrust.startup, TT_WIND], [PA.t_thrust.active, { ...LU_HIT, fx: 30 }], [PA.t_thrust.recovery - 6, LU_FOL], [6, { ...GUARD, crouch: 5 }]],
   t_whirl: [[PA.t_whirl.startup, L3_WIND], ...Array.from({ length: PA.t_whirl.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.t_whirl.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
   t_toll: [[6, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_toll.startup - 6, TO_UP], [PA.t_toll.active + 8, TO_DOWN], [PA.t_toll.recovery - 8, { ...TO_DOWN, crouch: 10, lean: 4 }]],
+  t_axe: [[6, H_PREP], [PA.t_axe.startup - 6, AX_UP], [PA.t_axe.active, AX_CUT], [PA.t_axe.recovery - 6, { ...AX_CUT, crouch: 11, fy: -9 }], [6, { ...GUARD, crouch: 5 }]],
+  t_halberd: [[PA.t_halberd.startup, SW_WIND], [PA.t_halberd.active, HB_HIT], [PA.t_halberd.recovery, SW_FOL]],
+  t_ghost: [[PA.t_ghost.startup, { ...TT_WIND, crouch: 12 }], [PA.t_ghost.active, { ...LU_HIT, fx: 30 }], [PA.t_ghost.recovery, LU_FOL]],
+  t_harpoon: [[PA.t_harpoon.startup, HP_WIND], [PA.t_harpoon.active + 6, HP_HIT], [PA.t_harpoon.recovery - 6, { ...HP_HIT, bx: 12 }]],
+  t_volley: [[4, DRAW], [PA.t_volley.startup - 4, AIM], [6, KICK], [PA.t_volley.recovery - 5, { ...AIM, by: -26, sb: 0.2 }]],
   t_gust: [[PA.t_gust.startup, TG_DRAW], [PA.t_gust.active + 8, TG_PUSH], [PA.t_gust.recovery - 8, { ...TG_PUSH, lean: 2, bx: 14 }]],
   // the boatswain's squall: five short cuts, high and low by turns, each its own snap of the wrist
   t_bosun: [[PA.t_bosun.startup, { ...L1_WIND, fy: -30 }], ...Array.from({ length: PA.t_bosun.active / PA.t_bosun.rehit }, (_, i) => [PA.t_bosun.rehit, i % 2 ? { ...L2_CUT, crouch: 4 } : { ...L1_CUT, crouch: 5, fx: 22 }]), [PA.t_bosun.recovery, { ...L1_FOL, crouch: 5 }]],

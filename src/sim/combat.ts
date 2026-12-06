@@ -152,6 +152,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
   const recovers = (foe.state === "hurt" || foe.state === "pulled") && !foe.brain.tripped && foe.brain.taken >= enemyType(foe.type).ai.punishHits && !foe.brain.passive;
   if (recovers) { setState(foe, "guard", enemyType(foe.type).ai.guardFrames); foe.facing = p.x >= foe.x ? 1 : -1; }
+  // («Абордажный топор»: the axe splits a shield from his arm, and comes on through)
+  if (d.splitShield && foe.brain.shield) { foe.brain.shield = false; w.events.push({ t: "shieldRip", x: foe.x, y: foe.y - 24 }); if (foe.state === "guard" || foe.state === "guardhit") setState(foe, "parried", 20); }
   // an iron shield faces the hero: light blows ring off it (heavy ones still crush posture through it)
   const shielded = foe.brain.shield && facingTo(foe, p) && foe.state !== "stagger";
   if (shielded && !d.heavy && foe.state !== "guard" && foe.state !== "guardhit") setState(foe, "guardhit", 8);

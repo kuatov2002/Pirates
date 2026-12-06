@@ -4,9 +4,9 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK } from "../data/combat.ts";
-import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
-import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6 } from "../data/combat.ts";
+import { approach, integrate, footsteps, regenPosture, setState, addPosture, groundBelow } from "./body.ts";
+import { attackDef, canFinish, playerStrikesFoe, hurtFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
 import { strikeBell } from "./hub.ts";
 import { wetDepth, deckDrift, breachAt } from "./water.ts";
@@ -226,6 +226,29 @@ function throwTrophy(w: World, p: Player, held: number): void {
 }
 
 /** The hero's blade parts any sling it passes through. */
+/** «Призрачный шаг»: out of sight and at the back of the nearest man (where his feet can stand), facing him. */
+function ghostStep(w: World, p: Player): void {
+  const L = w.level, f = w.foes.filter((o) => o.state !== "dead" && !o.over && Math.abs(o.x - p.x) < TROPHY_G6.ghostRange && Math.abs(o.y - p.y) < 30).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (!f) return;
+  const behind = Math.sign(f.x - p.x) || p.facing, x = f.x + behind * TROPHY_G6.ghostBehind;
+  if (x < L.left + 10 || x > L.right - 10 || Math.abs(groundBelow(L, x, f.y - 1) - f.y) > 0.5) return; // no planks behind him: the step is not taken
+  w.events.push({ t: "appear", x: p.x, y: p.y });
+  p.x = x; p.y = f.y; p.vx = 0; p.facing = -behind as 1 | -1;
+  w.events.push({ t: "appear", x: p.x, y: p.y });
+}
+
+/** «Гарпун»: the line flies to the first man in front within its throw and hauls him across the deck. */
+function harpoonIn(w: World, p: Player): void {
+  const f = w.foes.filter((o) => o.state !== "dead" && !o.over && Math.sign(o.x - p.x) === p.facing && Math.abs(o.x - p.x) < TROPHY_G6.harpoonRange && Math.abs(o.y - p.y) < 24).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  w.events.push({ t: "throw", x: p.x, y: p.y - 28, kind: "dirk" });
+  if (!f) return;
+  const d = PLAYER_ATTACKS.t_harpoon;
+  hurtFoe(w, f, d.damage, d.posture, 0, { x: f.x, y: f.y - 24 }, true, d.hitstop);
+  if (f.state !== "stagger") setState(f, "pulled", 30);
+  f.vx = -p.facing * TROPHY_G6.harpoonPull;
+  w.events.push({ t: "hookAttach", x: f.x, y: f.y - 24, on: "foe" });
+}
+
 /** «Палубный срез»: the cut along the planks throws splinters, and a barrel in reach is split open and lit. */
 function splitPlanks(w: World, p: Player, d: AttackDef): void {
   w.events.push({ t: "splinters", x: p.x + p.facing * (d.reach[1] - 8), y: p.y });
@@ -451,7 +474,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
           addPosture(f, d.posture, POSTURE.enemyMax);
         }
       }
-      if (!d.waves && !d.gust && !d.dirk) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (!d.waves && !d.gust && !d.dirk && !d.harpoon && !d.volley) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d.ropes ? { ...d, height: [d.height[0] - 90, d.height[1]] } : d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (d.burn && p.stateT === d.startup) lightBarrels(w, p, d);
@@ -460,6 +483,13 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       // «Бросок кортика»: off the off hand on the first live frame, flying level
       if (d.dirk && p.stateT === d.startup) { w.bullets.push({ x: p.x + p.facing * 10, y: p.y - 28, x0: p.x, vx: p.facing * DIRK.speed, life: DIRK.life, owner: p.id, kind: "dirk" }); w.events.push({ t: "throw", x: p.x, y: p.y - 28, kind: "dirk" }); }
       if (d.splinter && p.stateT === d.startup && p.onGround) splitPlanks(w, p, d);
+      if (d.ghost && p.stateT === d.startup - 4) ghostStep(w, p);
+      if (d.harpoon && p.stateT === d.startup) harpoonIn(w, p);
+      if (d.volley && p.stateT === d.startup) {
+        const mx = p.x + p.facing * 20, my = p.y + PISTOL.muzzleY;
+        for (const slope of TROPHY_G6.volleySlopes) w.bullets.push({ x: mx, y: my, x0: mx, vx: p.facing * 16, slope: slope || undefined, life: Math.ceil(PISTOL.range / 16), owner: p.id });
+        w.events.push({ t: "shot", x: mx, y: my, dir: p.facing, feet: p.y, by: "player" });
+      }
       // «Эхо»: a ringing wave runs on along the planks from where the blow lands
       if (d.echo && p.stateT === d.startup && p.onGround) { w.bullets.push({ x: p.x + p.facing * 12, y: p.y - 4, vx: p.facing * 3.6, life: 34, owner: p.id, kind: "wave" }); w.events.push({ t: "toll", x: p.x, y: p.y }); }
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { if (d.deflect) turnBalls(w, p, d); if (d.drench) soak(w, p, d); }
