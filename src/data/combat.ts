@@ -246,6 +246,13 @@ export const TROPHY_G6 = {
   vortexRange: 110, vortexPull: 4.5, // «Штормовой вихрь»
 };
 export const LIGHTHOUSE = { reach: 30, reel: 24 }; // «Маяк»: px past the blade's reach the flash blinds; frames they reel
+/** Cursed charms (D086): the curse, and what it gives for it. */
+export const CURSED = {
+  misfire: 0.3, afterMisfire: 120, misfireBlow: 2, // «Мокрый порох»: a shot fizzles this often; the next blow within this many frames, ×2
+  spotCooldown: 0.6, // «Чёрная метка»: an elite's pause between blows ×this
+  slip: 0.25, hookPull: 1.5, // «Ржавый крюк»: the hook slips this often; when it bites it pulls ×this
+  sickDrift: 2, heelBlow: 1.5, heelFrom: 0.02, // «Морская болезнь»: the heel drags him ×2; on a heel past this (rad), blows ×1.5
+};
 export const DIRK = { speed: 9, life: 34, damage: 8, posture: 6, disarm: 150 }; // «Бросок кортика»; disarm: frames «Зацеп гардой» keeps his weapon from him // «По ветру»: knockback with the wind at his back
 
 export const HITSTOP = {

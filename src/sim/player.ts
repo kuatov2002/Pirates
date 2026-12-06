@@ -1,10 +1,11 @@
 import { A } from "./actions.ts";
+import { next } from "./rng.ts";
 import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, TATTOOS, inkOn } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, LIGHTHOUSE } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, LIGHTHOUSE, CURSED } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture, groundBelow } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe, hurtFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
@@ -25,7 +26,7 @@ export function createPlayer(x: number, y: number): Player {
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, airJumped: false, loaded: true, hook: null,
-    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
+    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, misfireUntil: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
 
@@ -169,6 +170,9 @@ function stepHook(w: World, p: Player): void {
   }
   for (const f of w.foes) {
     if (f.state === "dead" || Math.abs(h.x - f.x) > f.w / 2 + 2 || h.y < f.y - f.h || h.y > f.y) continue;
+    // («Ржавый крюк»: the rusted point slips off him now and then; when it bites it hauls harder)
+    const rusty = carries(w, "rusty-hook");
+    if (rusty && next(w.rng) < CURSED.slip) { h.retract = true; w.events.push({ t: "fizzle", x: h.x, y: h.y }); charmFired(w, "rusty-hook"); return; }
     h.attached = "foe";
     h.foeId = f.id;
     h.retract = true;
@@ -181,7 +185,7 @@ function stepHook(w: World, p: Player): void {
       return;
     }
     if (f.state !== "stagger") setState(f, "pulled", HOOK.pullStun);
-    f.vx = Math.sign(p.x - f.x) * HOOK.pullSpeed;
+    f.vx = Math.sign(p.x - f.x) * HOOK.pullSpeed * (rusty ? CURSED.hookPull : 1);
     f.brain.blocksInRow = 0;
     w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "foe" });
     return;
@@ -403,7 +407,7 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
   const dir = (held & A.right ? 1 : 0) - (held & A.left ? 1 : 0);
   if (dir !== 0 && speedScale === 1) p.facing = dir as 1 | -1;
   const accel = p.onGround ? (dir !== 0 ? FEEL.groundAccel : FEEL.groundDecel) : (dir !== 0 ? FEEL.airAccel : FEEL.airDecel);
-  p.vx = approach(p.vx, dir * FEEL.runSpeed * speedScale + (p.onGround ? deckDrift(w) : 0), accel); // a sloping deck carries you downhill
+  p.vx = approach(p.vx, dir * FEEL.runSpeed * speedScale + (p.onGround ? deckDrift(w) * (carries(w, "seasickness") ? CURSED.sickDrift : 1) : 0), accel); // a sloping deck carries you downhill («Морская болезнь»: twice as hard)
   if (!canJump) return;
   if (p.onGround) p.airJumped = false;
   // «Перо альбатроса»: one more jump in the air, a little lower than from the planks
@@ -572,6 +576,12 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (p.stateT === PISTOL.startup) {
         p.loaded = false;
         const mx = p.x + p.facing * 20, my = p.y + PISTOL.muzzleY;
+        // «Мокрый порох»: the charge fizzles (a dry fuse keeps it dry); the blade after it, in his anger, cuts twice as deep
+        if (carries(w, "wet-powder") && !carries(w, "dry-fuse") && next(w.rng) < CURSED.misfire) {
+          w.events.push({ t: "fizzle", x: mx, y: my }); p.misfireUntil = w.tick + CURSED.afterMisfire; charmFired(w, "wet-powder");
+          if (ends) setState(p, "move");
+          break;
+        }
         w.bullets.push({ x: mx, y: my, x0: mx, vx: p.facing * 16, life: Math.ceil((PISTOL.range * (carries(w, "spyglass") ? SPYGLASS.range : 1)) / 16), owner: p.id });
         p.vx = -p.facing * 1.4;
         w.events.push({ t: "shot", x: mx, y: my, dir: p.facing, feet: p.y, by: "player" });

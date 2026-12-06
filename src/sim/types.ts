@@ -59,6 +59,7 @@ export interface PlayerExtra {
   hook: Hook | null;
   recoilUntil: number; // "Отдача": until this tick (the smoke of his last shot) a blow carrying it knocks back three times as hard
   twinLeft: number; // "Двойник": the blow under way is swung once more
+  misfireUntil: number; // «Мокрый порох»: until this tick the next blow is doubled
   upFor: number; // frames up has been held
   downFor: number; // frames down has been held
   chainIx: number; // the slot of the blade chain the next light press starts from

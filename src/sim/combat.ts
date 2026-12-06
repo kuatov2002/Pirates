@@ -1,9 +1,9 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6 } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, CURSED } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
-import { TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyFor, type TrophyId } from "../data/trophies.ts";
+import { TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyFor, trophyOf, type TrophyId } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
@@ -192,9 +192,12 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
   // («По ветру»: thrown the way the wind blows, he carries farther)
   const down = w.wind == null ? 0 : -Math.cos((w.wind * Math.PI) / 4), withWind = d.windward && Math.abs(down) > 0.3 && Math.sign(down) === dir ? WINDWARD : 1;
+  // («Мокрый порох»: the blade after a misfire ×2; «Морская болезнь»: on a heeling deck ×1.5)
+  const misfire = w.tick < p.misfireUntil ? CURSED.misfireBlow : 1, sick = carries(w, "seasickness") && Math.abs(w.heel.angle) > CURSED.heelFrom ? CURSED.heelBlow : 1;
+  if (misfire > 1) p.misfireUntil = -1;
   const recoil = (d.recoil && w.tick < p.recoilUntil ? 3 : 1) * withWind;
   const reeling = foe.state === "stagger" || foe.state === "parried"; // («Клык мурены» bites a man who cannot ward it)
-  hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback * recoil, at, d.heavy, d.hitstop);
+  hurtFoe(w, foe, Math.round(d.damage * misfire * sick), Math.round(d.posture * sick), dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
   if (reeling && foe.bleedT <= 0 && carries(w, "moray-fang")) { openWound(w, foe); charmFired(w, "moray-fang"); }
   if (d.burn) setAlight(w, foe);
@@ -294,8 +297,9 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
 
 /** An elite's signature blow, perfect-parried (or, if it cannot be parried, come through whole): he is read. */
 export function readSignature(w: World, foe: Foe): void {
-  // (a captain with two: the one read last is the one his finisher gives)
-  const t = trophyFor(foe.type, foe.attack);
+  // (a captain with two: the one read last is the one his finisher gives; «Чёрная метка»: any blow of an elite's,
+  // perfectly parried, reads his signature)
+  const t = trophyFor(foe.type, foe.attack) ?? (carries(w, "black-spot") ? trophyOf(foe.type) : undefined);
   if (!foe.elite || !t || foe.brain.readT === t) return;
   foe.brain.read = true; foe.brain.readT = t;
   w.events.push({ t: "read", x: foe.x, y: foe.y - foe.h, trophy: t });

@@ -1,6 +1,6 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL } from "../data/combat.ts";
+import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL, CURSED } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
 import { attackDef, foeStrikesPlayer, readSignature, stepBurn, stepBleed } from "./combat.ts";
@@ -132,7 +132,7 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false, va
     const p = w.player, yd = yardTarget(w, f), sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
     f.brain.slingId = yd ? yd.id : sling ? sling.id : -1;
   }
-  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]));
+  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]) * (f.elite && carries(w, "black-spot") ? CURSED.spotCooldown : 1)); // («Чёрная метка»: the elites hunt him)
   w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
 }
 

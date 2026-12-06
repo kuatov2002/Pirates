@@ -296,6 +296,35 @@ export const MODS: Record<string, ModRecord> = {
     desc_ru: "Туман за спиной героя освещён: из него никто не выходит сзади.", stacking: "none", testScenario: "mod-pilot-lantern",
     hooks: {}, readBySim: "src/sim/foe.ts", // where a shade comes out of the fog
   },
+  // cursed charms (D086): a curse, and what it gives for it
+  "wet-powder": {
+    id: "wet-powder", name_ru: "Мокрый порох", kind: "cursed", tags: ["Пистоль", "Порох"], rarity: "rare", archetype: "pistol",
+    desc_ru: "Пистоль иногда даёт осечку; удар клинком после осечки вдвое сильнее.", stacking: "none", testScenario: "mod-wet-powder",
+    hooks: {}, readBySim: "src/sim/player.ts", // where the pistol fires
+  },
+  "black-spot": {
+    id: "black-spot", name_ru: "Чёрная метка", kind: "cursed", tags: [], rarity: "rare", archetype: "trophy",
+    desc_ru: "Элиты охотятся за героем и бьют чаще; зато любое идеальное парирование элиты читает его удар.", stacking: "none", testScenario: "mod-black-spot",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where a perfect parry reads (and foe.ts, where an elite's pause is set)
+  },
+  "rusty-hook": {
+    id: "rusty-hook", name_ru: "Ржавый крюк", kind: "cursed", tags: ["Канат"], rarity: "common", archetype: "rigging",
+    desc_ru: "Крюк иногда срывается с врага; зато, вцепившись, тянет сильнее.", stacking: "none", testScenario: "mod-rusty-hook",
+    hooks: {}, readBySim: "src/sim/player.ts", // where the hook meets a man
+  },
+  seasickness: {
+    id: "seasickness", name_ru: "Морская болезнь", kind: "cursed", tags: [], rarity: "common", archetype: "storm",
+    desc_ru: "Крен тянет героя вдвое сильнее; зато на крене удары бьют сильнее.", stacking: "none", testScenario: "mod-seasickness",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where a blow lands (and player.ts, where the heel drags him)
+  },
+  "cursed-doll": {
+    id: "cursed-doll", name_ru: "Проклятая кукла", kind: "cursed", tags: ["Парирование"], rarity: "rare", archetype: "parry",
+    desc_ru: "Каждый блок стоит сердца; каждое идеальное парирование возвращает сердце.", stacking: "none", testScenario: "mod-cursed-doll",
+    hooks: {
+      onBlock: (c) => { const p = c.w.player; if (p.hp <= 1) return; p.hp--; fired(c, "cursed-doll"); }, // (never the last: a curse, not a death)
+      onParryPerfect: (c) => { const p = c.w.player; if (p.hp >= HEALTH.player) return; p.hp++; fired(c, "cursed-doll"); },
+    },
+  },
   "sea-salt": {
     id: "sea-salt", name_ru: "Морская соль", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
     desc_ru: "Каждый враг за бортом возвращает герою равновесие.", stacking: "none", testScenario: "talisman-salt",
