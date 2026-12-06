@@ -80,3 +80,31 @@ New:
 
 ## Resolution (lead, D112)
 M1, M2, M3, m1, m2, m4, m5, and from m6 the dawn and the light's answer are fixed. m3 (the sail-in) and the ship's art are left: see D112.
+
+---
+
+## Pass 4 (feel-critic, 2026-12-06): PASS, on condition that `voyage-end` is refilmed
+
+The critic worked from captures, code and tests only (the browser was in use by another review).
+
+| Item | Score |
+|---|---|
+| Responsiveness | 4 |
+| Readability | 4 |
+| Weight of reward beats | 4 |
+| Cause-and-effect clarity | 4 |
+| Want-another-run | 4 |
+
+Pass-3 status: M1, M2, M3, m2, m4 and m5 are fixed. m1 is partly fixed (the bolt is a 1 px dashed thread). m3 (silence during the sail-in) is deferred to the G8 music. m6 is partly fixed (dawn stripes; the ship is for the art pass).
+
+New:
+- **N1 (major):** `captures/voyage-end` was filmed 24 s before the last change to voyageend.ts, so it shows a dawn the build no longer draws. Refilm before marking.
+- m1: the bolt should be a 2 px core in a 1 px edge, jagging, held 5 frames.
+- m2: the dawn still reads as a striped banner.
+- m3: the lantern's glint crosses the carried censer, as if the censer opened it.
+- m4: 8–9 s that cannot be skipped on every win.
+- m5: with more than five unlocks the cells run into the sun and the ship.
+- m6: the test name promises the sound frame but checks two frames later.
+
+## Resolution (lead, D114)
+N1: both captures refilmed after the last change. m1, m3, m4, m5 and m6 are fixed. m2 stays: full-width bands were the critic's own ask in pass 2, and the narrowing version read as land in pass 3; see D114.

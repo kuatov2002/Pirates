@@ -51,7 +51,7 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     expect(stepFlow(fl, A.light)).toBe("home");
   });
 
-  it("the won voyage holds its screen before a press can take him home: the attack mashed after the last kill does not skip it", () => {
+  it("the won voyage's end cannot be pressed through in its first second, and even mashed, she comes in under the light before he goes home", () => {
     const fl = startRun(4), run = fl.run;
     run.sea = run.seas.length - 1;
     run.at = run.seas[run.sea]!.nodes.findIndex((n) => n.kind === "flagship");
@@ -61,8 +61,9 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     expect(fl.world).toBe(w); // (the last fight: the same beat as any ship to take an offered blow, then its fade out)
     w.phaseT = AFTER_WIN + END.out; stepFlow(fl, 0);
     expect(run.state).toBe("won");
-    let home = -1;
-    for (let i = 0; i < VOYAGE_WON + 10 && home < 0; i++) if (stepFlow(fl, i % 2 ? 0 : A.light) === "home") home = i;
-    expect(home).toBeGreaterThanOrEqual(VOYAGE_WON);
+    let home = -1, bell = -1;
+    for (let i = 0; i < VOYAGE_WON + 10 && home < 0; i++) { const s = stepFlow(fl, i % 2 ? 0 : A.light); if (s === "home") home = i; if (s === "bell") bell = i; }
+    expect(home).toBeGreaterThan(END.skip); // (nothing is skipped in its first second: the mash after the kill)
+    expect(bell).toBeGreaterThan(0); expect(bell).toBeLessThan(home); // and even mashed through, she comes in under the light first
   });
 });

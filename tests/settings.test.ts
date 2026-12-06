@@ -12,7 +12,7 @@ describe("the ship's articles", () => {
   it("a key line takes the next key pressed, and takes it from the line that had it", () => {
     const p = defaultPrefs(), m = openArticles(); m.row = row("light");
     expect(stepArticles(m, p, A.light, "KeyJ", null)).toBe("uiPick"); expect(m.waiting).toBe(true);
-    expect(stepArticles(m, p, 0, "KeyK", null)).toBe("uiPick"); // K was heavy's
+    expect(stepArticles(m, p, 0, "KeyK", null)).toBe("uiBind"); // K was heavy's
     expect(p.keys.light[0]).toBe("KeyK"); expect(p.keys.heavy).not.toContain("KeyK"); expect(m.waiting).toBe(false);
   });
   it("a line left with nothing by a rebinding gets the rebound line's old key or button: a swap", () => {
@@ -25,7 +25,7 @@ describe("the ship's articles", () => {
   it("a pad line takes the next button, and the pause key or button leaves the line as it was", () => {
     const p = defaultPrefs(), m = openArticles(); m.row = row("parry"); m.col = 1;
     stepArticles(m, p, A.light, null, null);
-    expect(stepArticles(m, p, 0, null, 2)).toBe("uiPick"); expect(p.pad.parry).toEqual([2]);
+    expect(stepArticles(m, p, 0, null, 2)).toBe("uiBind"); expect(p.pad.parry).toEqual([2, 6]); // (its first place; its alternate stays)
     for (const a of BOUND) if (a !== "parry") expect(p.pad[a]).not.toContain(2);
     const before = structuredClone(p); stepArticles(m, p, A.light, null, null);
     expect(stepArticles(m, p, 0, "Escape", null)).toBe("uiDrop"); expect(stepArticles(m, p, 0, null, null)).toBe(null);
@@ -52,6 +52,51 @@ describe("the ship's articles", () => {
     const m = openArticles(), p = defaultPrefs();
     for (let i = 0; i < BOUND.length + LEVELS.length; i++) stepArticles(m, p, A.down, null, null);
     expect(m.row).toBe(0);
+  });
+  it("the key just given, still held, does nothing until it is let go (held, it would read as a press of what it now does)", () => {
+    const p = defaultPrefs(), m = openArticles(); m.row = row("jump");
+    stepArticles(m, p, A.light, null, null, A.light); stepArticles(m, p, 0, "KeyS", null, 0); // (S was down's)
+    expect(p.keys.jump[0]).toBe("KeyS");
+    for (let i = 0; i < 6; i++) expect(stepArticles(m, p, i ? 0 : A.jump | A.down, null, null, A.jump | A.down)).toBe(null); // S held: jump and down by the new map
+    expect(m.row).toBe(row("jump")); expect(m.waiting).toBe(false);
+    expect(stepArticles(m, p, 0, null, null, 0)).toBe(null); // let go
+    expect(stepArticles(m, p, A.down, null, null, A.down)).toBe("uiMove"); expect(m.row).toBe(row("jump") + 1);
+  });
+  it("a second key on a line replaces its first, never pushes its alternate out", () => {
+    const p = defaultPrefs(), m = openArticles(); m.row = row("left");
+    const alt = p.keys.left[1];
+    stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, "KeyZ", null);
+    stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, "KeyX", null);
+    expect(p.keys.left).toEqual(["KeyX", alt]);
+  });
+  it("the line that lost a key is lit for a moment", () => {
+    const p = defaultPrefs(), m = openArticles(); m.row = row("light");
+    stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, p.keys.heavy[0]!, null);
+    expect(m.changed).toEqual({ row: row("heavy"), col: 0, t: 0 });
+  });
+  it("the browser's own keys are refused while a line waits", () => {
+    const p = defaultPrefs(), m = openArticles(); m.row = row("jump"); stepArticles(m, p, A.light, null, null);
+    for (const k of ["F5", "Tab", "MetaLeft", "AltLeft", "ControlLeft"]) expect(stepArticles(m, p, 0, k, null)).toBe(null);
+    expect(m.waiting).toBe(true); expect(p.keys.jump).toEqual(defaultPrefs().keys.jump);
+  });
+  it("whatever is bound and reset, in any order: every line keeps a key and a button, and no key or button is on two lines", () => {
+    let seed = 7; const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) >>> 0) % n);
+    const keys = ["KeyA", "KeyD", "KeyW", "KeyS", "Space", "KeyJ", "KeyK", "KeyL", "KeyI", "KeyO", "KeyQ", "KeyE", "KeyR", "ArrowUp", "ShiftLeft"];
+    const p = defaultPrefs(), m = openArticles();
+    for (let i = 0; i < 2000; i++) {
+      m.row = rnd(BOUND.length); m.col = rnd(2) as 0 | 1; m.waiting = false; m.mute = false;
+      if (rnd(4) === 0) stepArticles(m, p, A.heavy, null, null);
+      else { stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, m.col === 0 ? keys[rnd(keys.length)]! : null, m.col === 1 ? rnd(16) : null); }
+      for (const a of BOUND) { expect(p.keys[a].length, `${i} ${a} keys`).toBeGreaterThan(0); expect(p.pad[a].length, `${i} ${a} pad`).toBeGreaterThan(0); }
+      const ks = BOUND.flatMap((a) => p.keys[a]), bs = BOUND.flatMap((a) => p.pad[a]);
+      expect(new Set(ks).size, `${i} keys`).toBe(ks.length); expect(new Set(bs).size, `${i} pad`).toBe(bs.length);
+    }
+  });
+  it("a kept line that is not a list of keys (or is empty) is the ship's own; the rest is kept", () => {
+    const s = store(); s.setItem(PREFS_KEY, JSON.stringify({ keys: { jump: [], light: "Space", heavy: ["KeyQ"] }, pad: { left: ["x"], parry: [1] } }));
+    const p = loadPrefs(s), d = defaultPrefs();
+    expect(p.keys.jump).toEqual(d.keys.jump); expect(p.keys.light).toEqual(d.keys.light); expect(p.keys.heavy).toEqual(["KeyQ"]);
+    expect(p.pad.left).toEqual(d.pad.left); expect(p.pad.parry).toEqual([1]);
   });
   it("kept between sessions; a page that cannot be read gives the defaults", () => {
     const s = store(), p = defaultPrefs(); p.keys.light = ["KeyQ"]; p.flash = 0.2; savePrefs(s, p);

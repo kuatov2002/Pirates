@@ -6,7 +6,7 @@ import { fitCanvas } from "./render/screen.ts";
 import { A } from "./sim/actions.ts";
 import { openMenu, stepMenu, type ChainMenu } from "./ui/chainmenu.ts";
 import { drawChainMenu } from "./render/chainui.ts";
-import { startRun, stepFlow, lastFight, AFTER_WIN, END, type RunFlow } from "./ui/runflow.ts";
+import { startRun, stepFlow, lastFight, musicFor, AFTER_WIN, END, DEATH_END, type RunFlow } from "./ui/runflow.ts";
 import { C } from "./render/scene.ts";
 import { W, H } from "./render/screen.ts";
 import { drawChart } from "./render/chart.ts";
@@ -21,6 +21,7 @@ import type { Reward } from "./ui/reward.ts";
 import { loadPrefs, savePrefs, openArticles, stepArticles, type Prefs, type Articles } from "./ui/settings.ts";
 import { drawSettings } from "./render/settings.ts";
 
+
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d", { alpha: false })!;
@@ -34,7 +35,7 @@ const presenter = new Presenter();
 /** The ship's articles put to work: the keys and buttons on the inputs, the levels on the presenter and its sound. */
 function applyPrefs(p: Prefs): void {
   keyboard.rebind(p.keys); pad.rebind(p.pad);
-  presenter.settings.shake = p.shake; presenter.settings.flash = p.flash; presenter.sfx.volume = p.sfx;
+  presenter.settings.shake = p.shake; presenter.settings.flash = p.flash; presenter.sfx.mixer.levels(p.music, p.sfx);
 }
 
 export interface Game {
@@ -51,13 +52,14 @@ export interface Game {
   heirloom: Ware | null; // the one taken, for the next new voyage
   prefs: Prefs; // the ship's articles: the player's settings, kept between sessions
   articles: Articles | null; // the articles open (from the chain at rest, up): they take the keys
+  padLast: boolean; // the last input came from the pad
 }
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
 const query = new URLSearchParams(location.search);
 // otherwise the hero is aboard his own ship (the hub): the voyage, kept or new, starts at its bell
 const journal = loadJournal(localStorage);
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null };
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false };
 applyPrefs(game.prefs);
 let keptAs = "";
 
@@ -70,7 +72,8 @@ export function runStep(g: Game, held: number): void {
   if (recordDeeds(g.journal, fl.deeds, fl.keepsake)) saveJournal(localStorage, g.journal);
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
   // (after a death he comes home stood by the bell: one swing and he sets out again)
-  if (s === "home") { g.flow = null; g.world = createHub(fl.run.state === "dead"); g.prev.clear(); return; }
+  // (the press that took him home is still held: the new deck takes it as held, not as a fresh swing at the bell)
+  if (s === "home") { g.flow = null; g.world = createHub(fl.run.state === "dead"); g.world.prevHeld = held; g.prev.clear(); if (fl.run.state === "dead") g.presenter.fadeIn(); return; }
   const key = voyageKey(fl);
   if (key !== keptAs) { keptAs = key; saveVoyage(localStorage, fl); } // written only when the voyage moves on
   if (fl.world) {
@@ -87,10 +90,11 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
   const pressed = held & ~g.lastHeld;
   g.lastHeld = held;
   if (g.articles) {
-    const s = stepArticles(g.articles, g.prefs, pressed, key, button);
+    const s = stepArticles(g.articles, g.prefs, pressed, key, button, held);
+    if (s) { applyPrefs(g.prefs); savePrefs(localStorage, g.prefs); } // (first: a level's own sound is heard at the new level)
     if (s === "close") { g.articles = null; g.presenter.uiSound("uiDrop"); }
     else if (s) g.presenter.uiSound(s);
-    if (s) { applyPrefs(g.prefs); savePrefs(localStorage, g.prefs); }
+    keyboard.capture = !!g.articles?.waiting; // (a line waiting: every key is the game's, even the browser's own)
     return true;
   }
   if (g.heirlooms) {
@@ -99,9 +103,10 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
     else if (pressed & (A.light | A.jump)) { g.heirloom = rw.wares[rw.cursor]!; g.heirlooms = null; g.presenter.flowSound("loot"); }
     return true;
   }
-  if (pressed & A.pause && g.world.phase !== "board") { g.menu = g.menu ? null : openMenu(); g.presenter.uiSound(g.menu ? "uiPick" : "uiDrop"); return true; }
+  // (on the chart there is no deck and no chain at rest to take up: pause there opens nothing)
+  if (pressed & A.pause && g.world.phase !== "board" && !(g.flow && !g.flow.world)) { g.menu = g.menu ? null : openMenu(); g.presenter.uiSound(g.menu ? "uiPick" : "uiDrop"); return true; }
   if (!g.menu) return false;
-  if (pressed & A.up && !g.menu.carrying) { g.articles = openArticles(); g.presenter.uiSound("uiPick"); return true; }
+  if (pressed & A.up && !g.menu.carrying) { g.articles = openArticles(g.padLast ? 1 : 0); g.presenter.uiSound("uiPick"); return true; }
   const s = stepMenu(g.menu, g.world.build.chain, pressed);
   if (s) g.presenter.uiSound(s);
   return true;
@@ -129,12 +134,16 @@ export function simStep(g: Game, held: number): void {
 }
 
 export function render(g: Game, alpha: number): void {
+  const [song, fighting] = musicFor(g.flow, g.world), sfx = g.presenter.sfx;
+  sfx.music.set(song, fighting);
+  sfx.mixer.duck(fighting && g.world.player.freeze > 0); // (hitstop freezes both actors: the music dips so the hit is heard)
   if (g.flow?.port) { drawPort(ctx, g.flow, g.flow.port, g.presenter.ticks()); return; }
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
   if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
   // the last flagship taken: the fight fades out to the voyage's end, which comes up out of the same dark
-  const fw = g.flow?.world, out = fw?.phase === "won" && lastFight(g.flow!) ? (fw.phaseT - AFTER_WIN) / END.out : 0;
+  // (his death in a voyage: the dark round him closes to black over the beat's last frames, and the chart opens out of it)
+  const fw = g.flow?.world, out = fw?.phase === "won" && lastFight(g.flow!) ? (fw.phaseT - AFTER_WIN) / END.out : fw?.phase === "dead" ? (fw.phaseT - (DEATH_END.beat - DEATH_END.dark)) / DEATH_END.dark : 0;
   if (out > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, out); ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   if (g.heirlooms) drawReward(ctx, g.heirlooms, g.presenter.ticks());
   // stood at the lectern on his own ship, the hero has the log open
@@ -155,7 +164,8 @@ function frame(): void {
   last = now;
   if (!game.paused) {
     while (acc >= STEP_MS) {
-      const held = game.override ?? (keyboard.held() | pad.held());
+      const kb = keyboard.held(), pd = pad.held(), held = game.override ?? (kb | pd);
+      if (pd) game.padLast = true; else if (kb) game.padLast = false; // (the articles open on the pad's column for a pad player)
       if (!menuStep(game, held)) { if (game.flow) runStep(game, held & ~A.pause); else simStep(game, held & ~A.pause); }
       acc -= STEP_MS;
     }

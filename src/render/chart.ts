@@ -50,27 +50,38 @@ function barrel(ctx: CanvasRenderingContext2D, x: number, y: number, full: boole
   ctx.fillStyle = full ? C.wood4 : C.wood1; ctx.fillRect(x, y + 1, 4, 1); ctx.fillRect(x, y + 4, 4, 1);
 }
 
-/** His boat on the chart at (x, y), `d` px down into the water (what is under the waterline is not drawn), her mast
- * leaning as she goes. */
-function boat(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
-  const wl = y + 3, lean = Math.floor(d / 3);
-  const part = (col: string, ax: number, ay: number, w: number, h: number, leans: boolean) => {
-    ctx.fillStyle = col;
-    for (let j = 0; j < h; j++) if (d === 0 || ay + d + j < wl) ctx.fillRect(ax - (leans ? Math.round(lean * (1 - j / h)) : 0), ay + d + j, w, 1);
-  };
-  part(C.ink, x - 5, y, 11, 3, false); part(C.ink, x, y - 7, 1, 7, true);
-  part(C.wood3, x - 4, y, 9, 2, false);
-  part(C.red2, x + 1, y - 7, 4, 3, true);
+/** His boat on the chart at (x, y). */
+function boat(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.fillStyle = C.ink; ctx.fillRect(x - 5, y, 11, 3); ctx.fillRect(x, y - 7, 1, 7);
+  ctx.fillStyle = C.wood3; ctx.fillRect(x - 4, y, 9, 2);
+  ctx.fillStyle = C.red2; ctx.fillRect(x + 1, y - 7, 4, 3);
 }
-/** A lost voyage: lit in the dark of the chart, his boat goes down where she was; then the rings and the last air. */
+/** A lost voyage: lit in the dark of the chart, at 1x and larger than the chart's little boat, his ship goes down where
+ * she was: she rolls bow first, her mast snaps and falls aft, she slides under with a splash; then the rings spread,
+ * the last air comes up, and the water closes (its line fades with the rings). */
 function sinking(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, tick: number) {
-  const wl = y + 3, under = DEATH_END.under, u = Math.min(1, t / under);
-  boat(ctx, x, y, Math.round(u * u * 11));
-  ctx.fillStyle = C.sea4; ctx.fillRect(x - 9, wl, 19, 1); // the water she lies on
-  if (t < under) return;
+  const under = DEATH_END.under, u = Math.min(1, t / under), wl = y + 6;
+  const roll = Math.round(u * 7), down = Math.round(u * u * 22);
+  // a pixel of her, rolled (the bow, to the right, goes down first) and sunk: nothing under the water is drawn
+  const px = (dx: number, dy: number, col: string) => { const yy = y + dy + down + Math.round((roll * dx) / 12); if (yy >= wl) return; ctx.fillStyle = col; ctx.fillRect(x + dx, yy, 1, 1); };
+  // the hull: a gunwale, three strakes tapering to the keel, ink round it
+  for (let dx = -12; dx <= 12; dx++) px(dx, 0, C.ink);
+  for (let r = 1; r <= 3; r++) { const half = 12 - r * 2; for (let dx = -half; dx <= half; dx++) px(dx, r, Math.abs(dx) === half ? C.ink : r === 1 ? C.wood3 : C.wood2); }
+  for (let dx = -5; dx <= 5; dx++) px(dx, 4, C.ink);
+  // the mast and sail; past half-way the mast snaps above the yard and its top falls aft
+  const snapped = u > 0.5, fall = snapped ? Math.min(1, (u - 0.5) * 3) : 0;
+  for (let dy = -9; dy < 0; dy++) px(0, dy, C.ink);
+  for (let dy = -8; dy <= -2; dy++) for (let dx = -6; dx <= 5; dx++) px(dx, dy, dx === -6 || dx === 5 || dy === -8 ? C.ink : C.wood4);
+  for (let k = 0; k < 9; k++) { const a = fall * 1.3, dx = Math.round(-Math.sin(a) * k), dy = -9 - Math.round(Math.cos(a) * k); px(dx, dy, C.ink); if (k >= 7) px(dx + 1, dy, C.red2); }
+  // the water she lies on, closing over her with the rings
   const g = t - under;
-  for (const [r0, col] of [[0, C.sea5], [8, C.sea4]] as const) { const r = Math.floor((g - r0) / 3); if (r > 0 && r < 14) { ctx.fillStyle = col; ctx.fillRect(x - r - 2, wl + 1, 3, 1); ctx.fillRect(x + r, wl + 1, 3, 1); } } // the rings, out along the water
-  if (g < 36) { ctx.fillStyle = C.sea5; for (let k = 0; k < 3; k++) { const a = (g + k * 11) % 18; ctx.fillRect(x - 2 + k * 2 + (((tick >> 3) + k) % 2), wl - 1 - Math.floor(a / 3), 1, 1); } } // the last air coming up
+  if (g < 40) { ctx.fillStyle = C.sea4; for (let dx = -16; dx <= 16; dx++) if (g < 0 || (dx + g) % 3 || Math.abs(dx) < 16 - g / 3) ctx.fillRect(x + dx, wl, 1, 1); }
+  if (g < 0) return;
+  // the splash: spray thrown up and falling back, white then sea
+  if (g < 26) for (let k = 0; k < 10; k++) { const vx = (k - 4.5) * 0.45, vy = -1.8 - (k % 3) * 0.5, sx = Math.round(x + vx * g), sy = Math.round(wl + vy * g + 0.12 * g * g); if (sy <= wl) { ctx.fillStyle = g < 8 ? C.steel3 : C.sea5; ctx.fillRect(sx, sy, k % 2 ? 2 : 1, 1); } }
+  // the rings, out along the water, and the last air coming up
+  for (const [r0, col] of [[0, C.sea5], [10, C.sea4]] as const) { const r = Math.floor((g - r0) / 2); if (r > 2 && r < 26) { ctx.fillStyle = col; ctx.fillRect(x - r - 3, wl + 1, 3, 1); ctx.fillRect(x + r, wl + 1, 3, 1); } }
+  if (g > 6 && g < 44) { ctx.fillStyle = C.sea5; for (let k = 0; k < 3; k++) { const a = (g + k * 11) % 18; ctx.fillRect(x - 2 + k * 2 + (((tick >> 3) + k) % 2), wl - 1 - Math.floor(a / 3), 1, 1); } }
 }
 
 export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: number): void {
@@ -134,7 +145,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   let bp = start;
   if (fl.sailing) { const b = nodeXY(fl, fl.sailing.to), t = fl.sailing.t / SAIL_FRAMES; bp = { x: start.x + (b.x - start.x) * t, y: start.y + (b.y - start.y) * t + Math.sin(tick / 5) }; }
   const bx = Math.round(bp.x), by = Math.round(bp.y) + 10;
-  if (run.state !== "dead") boat(ctx, bx, by, 0);
+  if (run.state !== "dead") boat(ctx, bx, by);
   // the stores and the hero's health
   // the purse: a row of coins under the stores, new ones blinking
   for (let i = 0; i < run.gold && i < 30; i++) {
@@ -159,7 +170,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     ctx.globalAlpha = 0.6; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
     // the end of a voyage: the boat sunk; a won one has its own sequence (render/voyageend.ts)
     if (run.state === "won") { drawVoyageEnd(ctx, fl, tick); return; }
-    // (at 3x, round where she was: the moment the voyage ended, not a mark on a map)
-    else { ctx.setTransform(3, 0, 0, 3, -2 * bx, -2 * by); sinking(ctx, bx, by, fl.endT, tick); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+    else {
+      sinking(ctx, bx, by, fl.endT, tick);
+      if (fl.endT < DEATH_END.open) { ctx.globalAlpha = 1 - fl.endT / DEATH_END.open; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } // (out of the black his fall closed to)
+    }
   }
 }

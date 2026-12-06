@@ -114,7 +114,11 @@ export class Presenter {
   flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
 
   /** Menu sounds, centred. */
-  uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }
+  uiSound(name: "uiMove" | "uiPick" | "uiDrop" | "uiBind"): void { this.sfx.play(name, 0, 1, "ui"); }
+
+  /** Home from a lost voyage: his deck comes up out of the black the chart went down into. */
+  fadeIn(frames = 16): void { this.inkIn = this.inkInOf = frames; }
+  private inkIn = 0; private inkInOf = 1;
 
   private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }
   private shake(amount: number, dir = 0) {
@@ -307,6 +311,7 @@ export class Presenter {
     for (const t of this.tracers) t.life--;
     this.tracers = this.tracers.filter((t) => t.life > 0);
     if (w.phase === "dead") this.deathFade = Math.min(1, this.deathFade + 0.025);
+    if (this.inkIn > 0) this.inkIn--;
   }
 
   private idAt(w: World, x: number, y: number): number {
@@ -591,11 +596,12 @@ export class Presenter {
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
       const [tag, t] = this.playerTag(w, p);
-      this.drawFighter(ctx, this.sprites.player!, tag, t, pa.x, pa.y, p);
+      this.drawFighter(ctx, this.sprites.player!, tag, t, pa.x + ox, pa.y + oy, p); // (lit where his body lies: in screen space, as the rest)
     }
     if (this.inkout > 0 && s.flash > 0) {
-      ctx.fillStyle = C.ink;
-      ctx.fillRect(0, 0, W, H);
+      // (the player's flash level: under half, the black falls short of black, a dimming rather than a cut)
+      ctx.fillStyle = C.ink; ctx.globalAlpha = Math.min(1, s.flash * 2);
+      ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
       for (const f of [...w.foes, p] as Fighter[]) {
         const at = lerp(f), [tag, t] = f.kind === "player" ? this.playerTag(w, f as Player) : this.foeTag(w, f as Foe);
         const spr = this.sprites[f.kind === "player" ? "player" : (f as Foe).type]!;
@@ -608,6 +614,7 @@ export class Presenter {
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
+    if (this.inkIn > 0) { ctx.globalAlpha = this.inkIn / this.inkInOf; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   }
 
   /** In-world cues on the foe: the stagger mark when its guard is broken (the windup glint is an effect). */

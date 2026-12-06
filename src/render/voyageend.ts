@@ -23,8 +23,11 @@ const ICON = 3, LIGHT_X = W - 46, HORIZON = 160, FRAME = 27, SUN_X = W - 120;
 export const captainBox = (i: number) => ({ x: W / 2 - 73 + i * 60, y: 30, size: FRAME });
 export const carriedBox = (i: number) => ({ x: W / 2 - 34 + i * 40, y: 76, size: FRAME });
 export function unlockBox(i: number, n: number) {
-  const s = n <= 4 ? ICON : 2, size = 14 * s + 4, gap = 8; // (more than four would not fit across at 3x: then 2x)
-  return { x: Math.round(W / 2 - (n * (size + gap) - gap) / 2) + i * (size + gap), y: HORIZON - 4 - size, size, s };
+  // up to four: one row at 3x on the horizon; more (a first win after many voyages unopened) would run into the sun
+  // and his ship: then rows of five at 2x out on the water, clear of the sun's road
+  if (n <= 4) { const size = 14 * ICON + 4, gap = 8; return { x: Math.round(W / 2 - (n * (size + gap) - gap) / 2) + i * (size + gap), y: HORIZON - 4 - size, size, s: ICON }; }
+  const size = 14 * 2 + 4, gap = 8, row = Math.floor(i / 5), inRow = Math.min(5, n - row * 5), k = i % 5;
+  return { x: Math.round(W / 2 - 24 - (inRow * (size + gap) - gap) / 2) + k * (size + gap), y: HORIZON + 14 + row * (size + gap), size, s: 2 };
 }
 
 function pixels(ctx: CanvasRenderingContext2D, rows: readonly string[], x: number, y: number, scale = 1) {
@@ -40,9 +43,11 @@ function land(ctx: CanvasRenderingContext2D, x: number, y: number, since: number
 }
 /** A frame arriving before its beat: sliding down 8 px into place (opaque: a translucent frame read olive on the gold). */
 const arriving = (t: number, beat: number) => Math.max(0, Math.round(((beat - t) / END.rise) * 8));
-/** A star of light on its way from (fx, fy) to (tx, ty), u of the way. */
-function star(ctx: CanvasRenderingContext2D, fx: number, fy: number, tx: number, ty: number, u: number) {
-  const gx = Math.round(fx + (tx - fx) * u), gy = Math.round(fy + (ty - fy) * u);
+/** A star of light on its way from (fx, fy) to (tx, ty), u of the way; `bow`: px its path bends out to the side
+ * (round what lies between, so it never seems to come from that). */
+function star(ctx: CanvasRenderingContext2D, fx: number, fy: number, tx: number, ty: number, u: number, bow = 0) {
+  const cx = (fx + tx) / 2 + bow, cy = (fy + ty) / 2, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+  const gx = Math.round(a * fx + b * cx + c * tx), gy = Math.round(a * fy + b * cy + c * ty);
   ctx.fillStyle = C.gold2; ctx.fillRect(gx - 1, gy - 3, 3, 7); ctx.fillRect(gx - 3, gy - 1, 7, 3); ctx.fillStyle = C.gold3; ctx.fillRect(gx - 1, gy - 1, 3, 3);
 }
 /** The bounds of an unlock's picture at 1x, to centre it in its cell. */
@@ -92,7 +97,15 @@ export function drawVoyageEnd(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: 
     pixels(ctx, TROPHY_ICONS[id], b.x, y, ICON);
     land(ctx, b.x, y, t - beat, FRAME, i === 2 ? C.steel3 : C.gold3);
     // the commodore's voice is lightning: it comes down out of the sky onto his frame, as his rod's did on the deck
-    if (i === 2 && t - beat < 3) { ctx.fillStyle = C.steel3; let x = b.x + 14; for (let yy = 0; yy < y - 2; yy += 4) { ctx.fillRect(x, yy, 1, 4); x += ((yy >> 2) % 2 ? -2 : 2); } }
+    if (i === 2 && t - beat < 5) {
+      let x = b.x + 13;
+      // a 2 px core in a 1 px edge, jagging 3 px aside every 5 rows
+      for (let yy = 0; yy < y - 2; yy += 5) {
+        const nx = x + ((yy / 5) % 2 ? -3 : 3);
+        for (let r = 0; r < 5; r++) { const px = Math.round(x + ((nx - x) * r) / 5); ctx.fillStyle = C.steel1; ctx.fillRect(px - 1, yy + r, 4, 1); ctx.fillStyle = C.steel3; ctx.fillRect(px, yy + r, 2, 1); }
+        x = nx;
+      }
+    }
   });
   // what he carries home: two frames, the same size as theirs, his blows in gold (a slot he left empty stays dark)
   if (t >= END.carried - END.rise) for (let i = 0; i < TROPHY_SLOTS; i++) {
@@ -129,7 +142,7 @@ export function drawVoyageEnd(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: 
       land(ctx, b.x, y, t - at, b.size);
     } else if (t >= at - END.glint) {
       const c = DEED_CAPTAIN[e.id], from = c === undefined ? { x: (shipAt(t) ?? LIGHT_X - 34), y: HORIZON - 12 } : { x: captainBox(c).x + 13, y: captainBox(c).y + 28 };
-      star(ctx, from.x, from.y, b.x + b.size / 2, b.y + b.size / 2, (t - (at - END.glint)) / END.glint);
+      star(ctx, from.x, from.y, b.x + b.size / 2, b.y + b.size / 2, (t - (at - END.glint)) / END.glint, c === undefined ? 0 : b.x + b.size / 2 < W / 2 ? -60 : 60); // (out round the blows he carries)
     }
   });
   // out of the dark: the fight's last frame gives way to the sea

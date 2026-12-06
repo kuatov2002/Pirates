@@ -8,6 +8,7 @@ import { drawText, keyName } from "./font.ts";
 import { ICON_COLORS } from "./icons.ts";
 import { C } from "./scene.ts";
 import { W } from "./screen.ts";
+import { SHAKE } from "../data/combat.ts";
 
 // 9x9 pictures of the actions and levels: # steel, o gold, w wood
 const PICTURE: Record<ActionName | (typeof LEVELS)[number], readonly string[]> = {
@@ -49,13 +50,17 @@ function padButton(ctx: CanvasRenderingContext2D, b: number, x: number, y: numbe
 
 export function drawSettings(ctx: CanvasRenderingContext2D, p: Prefs, m: Articles, tick: number): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const x0 = W / 2 - 110, y0 = 18, row = 15, pw = 220, ph = (BOUND.length + LEVELS.length) * row + 14;
   ctx.globalAlpha = 0.55; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, 270); ctx.globalAlpha = 1;
+  // a level just moved is felt where it is moved: the shake shakes the page as hard as it now will the deck
+  const pv = m.preview, jolt = pv?.level === "shake" && pv.t < 16 ? Math.round(SHAKE.maxPx * p.shake * (1 - pv.t / 16) * (pv.t % 4 < 2 ? 1 : -1)) : 0;
+  const x0 = W / 2 - 110 + jolt, y0 = 18, row = 15, pw = 220, ph = (BOUND.length + LEVELS.length) * row + 14;
   ctx.fillStyle = C.wood0; ctx.fillRect(x0 - 3, y0 - 3, pw + 6, ph + 6); ctx.fillStyle = C.gold3; ctx.fillRect(x0, y0, pw, ph);
   const blink = (tick >> 3) % 2 === 0;
   BOUND.forEach((a, i) => {
     const y = y0 + 7 + i * row, on = m.row === i;
     if (on) { ctx.fillStyle = C.wood4; ctx.fillRect(x0 + 4, y - 3, pw - 8, row - 1); }
+    // a line that just lost its key (or button) to another, or got one back in a swap: lit gold a moment, on that column
+    if (m.changed?.row === i && (m.changed.t >> 2) % 2 === 0) { ctx.fillStyle = C.gold2; ctx.fillRect(m.changed.col === 0 ? x0 + 28 : x0 + 138, y - 3, m.changed.col === 0 ? 98 : 42, row - 1); }
     ctx.fillStyle = C.ink; ctx.fillRect(x0 + 8, y - 1, 11, 11); pic(ctx, PICTURE[a], x0 + 9, y);
     // its keys, then its pad button; the column the cursor is in is ringed, and blinks while it waits
     let kx = x0 + 30;
@@ -71,4 +76,6 @@ export function drawSettings(ctx: CanvasRenderingContext2D, p: Prefs, m: Article
     ctx.fillStyle = C.ink; ctx.fillRect(x0 + 8, y - 1, 11, 11); pic(ctx, PICTURE[lv], x0 + 9, y);
     for (let k = 0; k < 10; k++) { const lit = k < Math.round(p[lv] * 10); ctx.fillStyle = C.wood1; ctx.fillRect(x0 + 30 + k * 12, y, 10, 9); ctx.fillStyle = lit ? C.gold2 : C.gold3; ctx.fillRect(x0 + 31 + k * 12, y + 1, 8, 7); }
   });
+  // and the flash flashes the page as bright as it now will the deck (nothing at none)
+  if (pv?.level === "flash" && pv.t < 3 && p.flash > 0) { ctx.globalAlpha = Math.min(1, 0.35 * p.flash * 1.5); ctx.fillStyle = C.steel3; ctx.fillRect(0, 0, W, 270); ctx.globalAlpha = 1; }
 }

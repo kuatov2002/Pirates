@@ -14,6 +14,7 @@ import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN, SEAS } from "../data/seas.ts";
 import { CAPTAIN_OF, type TrophyId } from "../data/trophies.ts";
+import type { SongId } from "../data/music.ts";
 import { ENTRIES, lockKey, type Entry } from "../data/journal.ts";
 import { CHAIN } from "../data/chain.ts";
 import { createRun, choices, sail, leaveNode, generateSea, type Run, type SeaNode } from "../sim/run.ts";
@@ -46,13 +47,14 @@ export const AFTER_WIN = 90; // the beat between the last foe falling and the st
 // the end of a lost voyage: the world's own death beat plays out (the slow fall, then the dark round him) for `beat`
 // frames; then the chart, where his boat goes down, under the water at `under`; a press after `hold` takes him home,
 // stood on the yard by the bell (one swing and he sets out again)
-export const DEATH_END = { beat: 100, under: 34, hold: 60 };
+export const DEATH_END = { beat: 100, under: 34, hold: 60, dark: 20, open: 16 }; // (dark: the beat's last frames close to black; open: the chart opens out of it)
 // the end of a won voyage (render/voyageend.ts): the captains' emblems from `captain`, `gap` apart, his own blows at
 // `carried` (a captain's blow lands `glint` later, when the glint from his emblem reaches it), his ship sailing in from
 // `ship`, the sun up from `dawn`. Each beat's frame arrives over `rise` frames before it; its picture snaps in, whole,
 // on the frame its sound plays. What the voyage opened in the log: its cells rise as she arrives, and each one's glint
 // sets off `stagger` after the last and lands `glint` later, with the log's own sound. `out`: the last fight's fade.
-export const END = { captain: 40, gap: 50, carried: 200, glint: 24, ship: 230, sail: 240, dawn: 230, fade: 16, rise: 12, stagger: 8, out: 30 };
+// `skip`: after this, a press brings her straight in (the fifth win need not wait out the first's ceremony).
+export const END = { captain: 40, gap: 50, carried: 200, glint: 24, ship: 230, sail: 240, dawn: 230, fade: 16, rise: 12, stagger: 8, out: 30, skip: 60 };
 // the won voyage's screen holds this long before a press can take him home: until she has come in under the light,
 // so the attack still being mashed after the last kill does not skip it
 export const VOYAGE_WON = END.ship + END.sail + 20;
@@ -63,6 +65,17 @@ export const endUnlocks = (fl: RunFlow): Entry[] => ENTRIES.filter((e) => fl.dee
 export const unlockLands = (i: number) => END.ship + END.sail + END.rise + END.glint + i * END.stagger;
 /** How long the won voyage's end holds before a press takes him home: until the last thing opened has landed and been seen. */
 export const wonHold = (fl: RunFlow) => { const n = endUnlocks(fl).length; return n ? Math.max(VOYAGE_WON, unlockLands(n - 1) + 30) : VOYAGE_WON; };
+/** Which song is playing, and whether a ship is being fought under it: home on his own ship and as he sails home from
+ * a won voyage; the quay's on the quay; the sea's on its chart and its ships, its battle layer over it while a ship is
+ * fought; silence as his boat goes down. A practice scene off the voyage is a fight in the first sea. */
+export function musicFor(fl: RunFlow | null, w: World): [SongId | null, boolean] {
+  if (!fl) return [w.hub ? "hub" : "baltic", !w.hub];
+  if (fl.port) return ["port", false];
+  if (fl.run.state === "won") return ["hub", false];
+  if (fl.run.state === "dead") return [null, false];
+  return [SEA_SONGS[fl.run.sea] ?? "strait", !!fl.world && fl.world.phase === "fight"];
+}
+const SEA_SONGS: readonly SongId[] = ["baltic", "skerries", "strait"];
 /** The fight on the voyage's last flagship: winning it ends the voyage, and the fight fades out to its end. */
 export const lastFight = (fl: RunFlow) => fl.run.at >= 0 && fl.run.sea === fl.run.seas.length - 1 && fl.run.seas[fl.run.sea]!.nodes[fl.run.at]!.kind === "flagship";
 
@@ -189,6 +202,9 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       const opened = endUnlocks(fl).length; // and each thing the voyage opened lands in its cell with the log's own sound
       for (let i = 0; i < opened; i++) if (t === unlockLands(i)) s = "logEntry";
     }
+    // a press, once the first second is past (the attack mashed after the last kill is not one), brings his ship
+    // straight in: what is past stands drawn, and what the voyage opened still lands, each with its sound
+    if (run.state === "won" && pressed & (A.light | A.jump) && fl.endT > END.skip && fl.endT < END.ship + END.sail) { fl.endT = END.ship + END.sail; fl.pause = wonHold(fl) - fl.endT; return s; }
     if (fl.pause > 0) { fl.pause--; return s; }
     if (pressed & (A.light | A.jump)) return "home"; // back aboard his own ship
     return null;

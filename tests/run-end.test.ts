@@ -6,16 +6,18 @@ import { describe, it, expect } from "vitest";
 import { startRun, stepFlow, END, VOYAGE_WON, endUnlocks, wonHold, unlockLands, lastFight, type RunFlow } from "../src/ui/runflow.ts";
 import { shipAt, drawVoyageEnd, captainBox, carriedBox, unlockBox } from "../src/render/voyageend.ts";
 import { A } from "../src/sim/actions.ts";
+import { W } from "../src/render/screen.ts";
 
 function setUp(trophies: string[], deeds: string[] = [], locked: string[] = []) {
   const fl = startRun(3, new Set(locked)); fl.run.state = "won"; fl.build.trophies = trophies as never; fl.deeds = deeds; fl.pause = wonHold(fl);
   return fl;
 }
-function play(trophies: string[], deeds: string[] = [], locked: string[] = []) {
-  const fl = setUp(trophies, deeds, locked);
+/** The end played out; by default he waits for it and presses once it holds no longer (mash: presses all the while). */
+function play(trophies: string[], deeds: string[] = [], locked: string[] = [], mash = false) {
+  const fl = setUp(trophies, deeds, locked), hold = wonHold(fl);
   const sounds: [number, string][] = []; let home = -1;
-  for (let t = 0; t < wonHold(fl) + 40 && home < 0; t++) {
-    const s = stepFlow(fl, t % 10 === 0 ? A.light : 0); // (pressing all the while)
+  for (let t = 0; t < hold + 40 && home < 0; t++) {
+    const s = stepFlow(fl, (mash ? t % 10 === 0 : t >= hold && t % 2 === 0) ? A.light : 0);
     if (s === "home") home = t; else if (s) sounds.push([t, s]);
   }
   return { sounds, home, fl };
@@ -62,13 +64,23 @@ describe("the end of a won voyage", () => {
     expect(sounds.some(([, s]) => s === "logEntry")).toBe(false);
     expect(wonHold(fl)).toBe(VOYAGE_WON);
   });
-  it("every beat's picture is on screen, whole, on the frame its sound plays (never a sound on an empty or fading frame)", () => {
+  it("mashing cannot skip the end in its first second; after it, a press brings her straight in, and all that opened still lands with its sound", () => {
+    const { sounds, home } = play(["censer"], ["skerries", "voyage"], ["talisman:pilot-lantern", "tech:corkscrew"], true);
+    const names = sounds.map(([, s]) => s);
+    expect(sounds[0]).toEqual([END.captain, "horn"]); // (the first second plays whatever is pressed)
+    expect(names).toContain("bell"); // she still comes in under the light
+    expect(names.filter((s) => s === "logEntry")).toHaveLength(2);
+    expect(home).toBeGreaterThan(END.skip + (unlockLands(1) - END.ship - END.sail) + 20); // every unlock landed and was seen
+    expect(home).toBeLessThan(VOYAGE_WON); // and far sooner than waiting it out
+  });
+  it("every beat's picture is whole from the frame after its flash, and its flash fills its frame on the beat itself", () => {
     const fl = setUp(["censer", "thrust"], ["skerries", "voyage"], ["talisman:pilot-lantern", "tech:corkscrew"]);
     const beats: [number, { x: number; y: number; size: number }][] = [
       [END.captain, captainBox(0)], [END.captain + END.gap, captainBox(1)], [END.captain + 2 * END.gap, captainBox(2)],
       [END.carried, carriedBox(1)], [END.carried + END.glint, carriedBox(0)], [unlockLands(0), unlockBox(0, 2)], [unlockLands(1), unlockBox(1, 2)],
     ];
     for (const [t, box] of beats) {
+      expect(shot(fl, t).some((r) => r.x === box.x && r.y === box.y && r.w === box.size && r.h === box.size && r.a === 1), `flash at ${t}`).toBe(true);
       const before = whole(shot(fl, t - 1), box), on = whole(shot(fl, t + 2), box); // (t + 2: past the landing's flash of light)
       expect(on.faint, `t ${t}`).toBe(0);
       expect(on.solid, `t ${t}`).toBeGreaterThan(before.solid + 10); // the picture came in on its beat, not before it
@@ -80,6 +92,14 @@ describe("the end of a won voyage", () => {
     fl.run.at = flag(0); expect(lastFight(fl)).toBe(false); // (all three seas are charted from the start)
     fl.run.sea = fl.run.seas.length - 1; fl.run.at = flag(fl.run.sea); expect(lastFight(fl)).toBe(true);
     fl.run.at = 0; expect(lastFight(fl)).toBe(false);
+  });
+  it("more than four things opened go to rows of five at 2x on the water, clear of the sun's road and of each other", () => {
+    const boxes = Array.from({ length: 10 }, (_, i) => unlockBox(i, 10));
+    for (const b of boxes) { expect(b.y).toBeGreaterThan(160); expect(b.x + b.size).toBeLessThan(W - 130); expect(b.x).toBeGreaterThan(0); }
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]!, b = boxes[j]!;
+      expect(a.x + a.size <= b.x || b.x + b.size <= a.x || a.y + a.size <= b.y || b.y + b.size <= a.y, `${i} ${j}`).toBe(true);
+    }
   });
   it("his ship is in sight well before a press can take him home, and in under the light by then", () => {
     expect(shipAt(END.ship + 20)! + 18).toBeGreaterThan(40); // her bow 40 px over the edge within a third of a second

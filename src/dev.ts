@@ -50,7 +50,7 @@ export function installDevHook(game: Game): void {
     step: (n = 1) => {
       game.paused = true;
       for (let i = 0; i < n; i++) {
-        if (game.menu) continue; // the chain at rest holds the world still
+        if (game.menu) { menuStep(game, 0, null, null); continue; } // the chain at rest holds the world still (its page's own clock runs on, as in play)
         const input = queue.shift() ?? (voyager && game.flow && bot ? voyageInput(voyager) : bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);
         if (game.heirlooms) { menuStep(game, input); continue; } // the open chest takes the keys, as in play
         if (game.flow) runStep(game, input); else simStep(game, input);

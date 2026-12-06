@@ -19,11 +19,12 @@ export class Keyboard {
   private down = new Set<string>();
   private map = new Map<string, number>();
   private last: string | null = null; // the last key pressed, raw (for rebinding in the settings)
+  capture = false; // a settings line waiting for its key: every key is kept from the browser (F5, Tab, ...)
 
   constructor(target: Window, bindings: Record<ActionName, string[]> = DEFAULT_KEYS) {
     this.rebind(bindings);
     target.addEventListener("keydown", (e) => {
-      if (this.map.has(e.code)) e.preventDefault();
+      if (this.capture || this.map.has(e.code)) e.preventDefault();
       if (!e.repeat) this.last = e.code;
       this.down.add(e.code);
     });

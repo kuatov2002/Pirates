@@ -15,7 +15,8 @@
     "run-bot": "node --experimental-strip-types scripts/run-bot.ts",
     "mod-graph": "node --experimental-strip-types scripts/mod-graph.ts",
     "capture": "node scripts/capture.mjs",
-    "console-check": "node scripts/console-check.mjs"
+    "console-check": "node scripts/console-check.mjs",
+    "music-report": "node scripts/music-report.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

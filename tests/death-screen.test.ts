@@ -38,6 +38,12 @@ describe("the end of a lost voyage", () => {
     for (let i = 0; i < 40 && !rang; i++) { step(w, i === 0 ? A.light : 0); rang = w.events.some((e) => e.t === "shipBell"); }
     expect(rang).toBe(true);
   });
+  it("the press that took him home, still held, does not ring the bell: only a fresh one does", () => {
+    const w = createHub(true);
+    w.prevHeld = A.light; // (as runStep hands it over)
+    for (let i = 0; i < 8; i++) step(w, A.light);
+    expect(w.hub!.bell.ring).toBe(0); expect(w.hub!.sailIn).toBe(0);
+  });
   it("home from a won voyage (or at the start) he comes up the side as before, not at the bell", () => {
     const at = createHub(true).player, plain = createHub().player;
     expect(plain.y).not.toBe(at.y);
