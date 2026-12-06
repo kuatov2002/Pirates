@@ -144,7 +144,9 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     w.events.push({ t: "block", x: foe.x, y: foe.y - 24, dir: Math.sign(foe.x - p.x) || 1, heavy: false, target: "foe" });
     return;
   }
-  if (behind) p.backHit = true; else p.swingHit = true;
+  // («Штопор»: the point goes on through him to the next in line: each man once)
+  if (d.pierce) { if ((p.struck ??= []).includes(foe.id)) return; p.struck.push(foe.id); }
+  else if (behind) p.backHit = true; else p.swingHit = true;
   const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
   if (p.state === "finisher") return finish(w, p, foe, at, dir);
   // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
@@ -193,6 +195,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (reeling && foe.bleedT <= 0 && carries(w, "moray-fang")) { openWound(w, foe); charmFired(w, "moray-fang"); }
   if (d.burn) setAlight(w, foe);
   if (d.bleed) openWound(w, foe);
+  if (d.stun && foe.state === "hurt") { setState(foe, "parried", 30); foe.brain.cooldown = Math.max(foe.brain.cooldown, 30); } // reeling a moment, guard down
   if (d.lift && foe.state !== "stagger") { foe.vy = -4.6; foe.onGround = false; } // up off the planks: he comes down where he was thrown
   if (d.pull) foe.vx = -dir * 2.6; // the barb drags him in to the hero's blade
   if (d.refund && !p.loaded) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); }

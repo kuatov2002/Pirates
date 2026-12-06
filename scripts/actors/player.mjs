@@ -67,6 +67,23 @@ const PO_FOL = { ...PO_HIT, crouch: 4, lean: 3, fx: 13, fy: -27 };
 const CH_WIND = { ...GUARD, crouch: 2, lean: -5, fx: -4, fy: -45, sa: -2.4, bx: 8, by: -26, ffx: 9, fbx: -8, toeF: true };
 const CH_HIT = { ...GUARD, crouch: 6, lean: 5, fx: 20, fy: -20, sa: 0.55, bx: -9, by: -25, ffx: 13, fbx: -11, toeB: true };
 const CH_FOL = { ...CH_HIT, crouch: 7, fx: 18, fy: -14, sa: 0.9 };
+// G6 techniques (D081): the rising cut from low to high; the double thrust quick and level; the spin cut turned all the
+// way round; the boot kick with the front foot up; the hilt to the face; the corkscrew a lunge with a twist
+const RC_WIND = { ...GUARD, crouch: 7, lean: 2, fx: 14, fy: -10, sa: 1.2, bx: -6, by: -20, ffx: 11, fbx: -9 };
+const RC_HIT = { ...GUARD, crouch: 1, lean: -2, fx: 10, fy: -42, sa: -1.9, bx: -8, by: -27, ffx: 11, fbx: -9, toeF: true };
+const RC_FOL = { ...RC_HIT, fy: -44, sa: -2.5 };
+const DT_WIND = { ...GUARD, crouch: 5, lean: -2, fx: 3, fy: -24, sa: 0, bx: -8, by: -27, ffx: 9, fbx: -8 };
+const DT_HIT = { ...GUARD, crouch: 7, lean: 6, fx: 24, fy: -25, sa: 0, bx: -10, by: -27, ffx: 15, fbx: -12 };
+const DT_FOL = { ...DT_HIT, fx: 20 };
+const SC_WIND = { ...L3_WIND, turn: 1.4 };
+const SC_HIT = { ...L3_CUT, turn: 0.5, crouch: 7 };
+const SC_FOL = { ...SC_HIT, turn: 0, sa: 0.7 };
+const BK_WIND = { ...GUARD, crouch: 4, lean: -4, ffx: 2, ffy: -8, fbx: -8 };
+const BK_HIT = { ...GUARD, crouch: 2, lean: -6, fx: 6, fy: -24, sa: -0.8, ffx: 20, ffy: -16, fbx: -9, toeF: true };
+const BK_FOL = { ...BK_HIT, ffx: 14, ffy: -10 };
+const HS_HIT = { ...PO_HIT, fy: -31, lean: 8, fx: 16 };
+const CS_WIND = { ...LU_WIND, crouch: 7, turn: 0.6 };
+const CS_HIT = { ...LU_HIT, fx: 30, turn: 0.2 };
 
 // trophy techniques, each the hero's own take on the blow it was read from: a duellist's coiled thrust, a flail's
 // mill of steel, the bell's toll struck into the deck, a witch's breath from the open hand, a guard's two-hand cleave
@@ -120,6 +137,12 @@ export const anims = {
   sweep: light(PA.sweep, SW_WIND, SW_HIT, SW_FOL),
   pommel: light(PA.pommel, PO_WIND, PO_HIT, PO_FOL),
   chop: light(PA.chop, CH_WIND, CH_HIT, CH_FOL),
+  risecut: light(PA.risecut, RC_WIND, RC_HIT, RC_FOL),
+  dthrust: light(PA.dthrust, DT_WIND, DT_HIT, DT_FOL),
+  spincut: light(PA.spincut, SC_WIND, SC_HIT, SC_FOL),
+  bootkick: light(PA.bootkick, BK_WIND, BK_HIT, BK_FOL),
+  hiltstrike: light(PA.hiltstrike, PO_WIND, HS_HIT, PO_FOL),
+  corkscrew: light(PA.corkscrew, CS_WIND, CS_HIT, LU_FOL),
   t_thrust: [[PA.t_thrust.startup, TT_WIND], [PA.t_thrust.active, { ...LU_HIT, fx: 30 }], [PA.t_thrust.recovery - 6, LU_FOL], [6, { ...GUARD, crouch: 5 }]],
   t_whirl: [[PA.t_whirl.startup, L3_WIND], ...Array.from({ length: PA.t_whirl.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.t_whirl.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
   t_toll: [[6, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_toll.startup - 6, TO_UP], [PA.t_toll.active + 8, TO_DOWN], [PA.t_toll.recovery - 8, { ...TO_DOWN, crouch: 10, lean: 4 }]],

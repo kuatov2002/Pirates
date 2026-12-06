@@ -4,7 +4,7 @@
 import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
 import { OVERBOARD } from "./combat.ts";
 
-export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop";
+export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop" | "risecut" | "dthrust" | "spincut" | "bootkick" | "hiltstrike" | "corkscrew";
 export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust" | "long-reach" | "quickdraw" | "breach" | "overboard-push" | "uplift" | "hooked-blade" | "bosun-pause" | "refund" | "chain-hit" | "mirror" | "echo" | "rope-cutter" | "powder-charge" | "deflector" | "drench" | "windward";
 export type Slot = TechId | ChainModId | null;
 
@@ -16,6 +16,12 @@ export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> 
   sweep: { name_ru: "Подсечка", attack: PLAYER_ATTACKS.sweep },
   pommel: { name_ru: "Удар гардой", attack: PLAYER_ATTACKS.pommel },
   chop: { name_ru: "Рубящий", attack: PLAYER_ATTACKS.chop },
+  risecut: { name_ru: "Восходящий рез", attack: PLAYER_ATTACKS.risecut },
+  dthrust: { name_ru: "Двойной укол", attack: PLAYER_ATTACKS.dthrust },
+  spincut: { name_ru: "Разворотный рез", attack: PLAYER_ATTACKS.spincut },
+  bootkick: { name_ru: "Пинок сапогом", attack: PLAYER_ATTACKS.bootkick },
+  hiltstrike: { name_ru: "Удар рукоятью", attack: PLAYER_ATTACKS.hiltstrike },
+  corkscrew: { name_ru: "Штопор", attack: PLAYER_ATTACKS.corkscrew },
 };
 
 /** Chain modifiers: each one reshapes the technique that comes after it in the row. */

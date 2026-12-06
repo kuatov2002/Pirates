@@ -14,6 +14,7 @@ export function setState(f: Fighter, state: Fighter["state"], len = 0): void {
   f.stateLen = len;
   f.swingHit = false;
   f.backHit = false;
+  f.struck = undefined;
   f.blocked = false;
 }
 

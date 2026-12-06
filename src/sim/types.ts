@@ -30,6 +30,7 @@ export interface Fighter {
   attack: string; // current attack id when state is attack/finisher
   swingHit: boolean; // the current swing already connected
   backHit?: boolean; // «Зеркало»: the swing's mirror behind him already connected
+  struck?: number[]; // «Штопор»: the men this swing has gone through
   swings: number; // swings started: names the current one (hitstop stops stateT, not the tick)
   blocked: boolean; // the current rebound comes from a swing stopped on a guard (drawn as locked blades in the freeze)
   freeze: number; // hitstop frames left: this actor does not advance

@@ -125,7 +125,7 @@ export class Presenter {
           const kind = d?.trail ?? (e.kind === "foe" ? "foe" : "light");
           // a swing that is parried or blocked on its first frame never draws its trail: the clash replaces it
           const stopped = w.events.some((o) => o.t === "parry" || o.t === "block" || o.t === "guardbreak");
-          if (e.attack !== "finisher" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport && !d?.gust && !d?.bolt && !d?.cannon) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
+          if (e.attack !== "finisher" && kind !== "none" && !stopped && !d?.ranged && !d?.thrown && !d?.cutsRope && !d?.waves && !d?.teleport && !d?.gust && !d?.bolt && !d?.cannon) this.vfx.slash(e.x + e.facing * 4, e.y, e.facing, kind, d ? !d.parryable : false); // danger orange only on unparryable trails
           this.snd(heavy ? "swingHeavy" : "swing", e.x);
           break;
         }
