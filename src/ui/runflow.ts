@@ -218,7 +218,9 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;
   w.player.hp = fl.run.hp; w.player.maxHp = fl.run.maxHp;
-  if (opening) for (const f of w.foes) f.brain.teacher = true;
+  // the first two ships teach one thing each: the parry alone, then the parry against two; blows that cannot be
+  // parried (and their red reach on the planks) come from the third ship on (D132)
+  if (first && node.col <= 1 && !node.rival) for (const f of w.foes) f.brain.teacher = true;
   if (fl.sway) { w.charms.rum = 1; fl.sway = false; } // he will sway as he comes aboard
   // («Долг ганзе»: a merchant's crew knows the debtor: they strike as he comes over the rail)
   if (carried(fl, "hansa-debt") && type === "merchant") w.charms.debt = 1;

@@ -29,7 +29,7 @@ const ROWS = 4; // a chart is at most four lanes tall
 /** `locked`: ship types not yet in the pool (the ship's log opens them). */
 /** `extra`: more columns than the sea's own («Сломанный компас»: lost, he sails more legs). */
 export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> = new Set(), extra = 0): Sea {
-  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]) + extra, stormCol = int(r, seaIx === 0 ? 2 : 1, boardings - 1); // (never the first sea's first two stops: D127)
+  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]) + extra, stormCol = int(r, seaIx === 0 ? 3 : 1, boardings - 1); // (never the first sea's first three stops: D127, D132)
   const nodes: SeaNode[] = [], cols: number[][] = [];
   const add = (col: number, row: number, kind: NodeKind) => {
     const n: SeaNode = { id: nodes.length, col, row, kind, seed: Math.floor(next(r) * 1e9), next: [] };

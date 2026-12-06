@@ -13,10 +13,10 @@ import { W, H } from "./render/screen.ts";
 import { drawChart } from "./render/chart.ts";
 import { drawPort, setPreview } from "./render/port.ts";
 import { drawPreview, tickPreview } from "./render/preview.ts";
-import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
+import { loadVoyage, saveVoyage, voyageKey, SAVE_KEY } from "./ui/save.ts";
 import { drawReward } from "./render/reward.ts";
 import { createHub } from "./sim/hub.ts";
-import { loadJournal, saveJournal, lockedBy, recordDeeds, type Journal } from "./ui/journal.ts";
+import { loadJournal, saveJournal, lockedBy, recordDeeds, JOURNAL_KEY, type Journal } from "./ui/journal.ts";
 import { drawJournal, drawEntry } from "./render/journal.ts";
 import { ENTRIES } from "./data/journal.ts";
 import { heirloomWares, apply, type Ware } from "./ui/port.ts";
@@ -64,6 +64,9 @@ export interface Game {
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
 const query = new URLSearchParams(location.search);
 // otherwise the hero is aboard his own ship (the hub): the voyage, kept or new, starts at its bell
+// (?first on the dev server: a newcomer's start, the log and a kept voyage cleared first, so a playtest in a browser
+// that has played before still sees what a first-time player sees)
+if (import.meta.env.DEV && query.has("first")) { localStorage.removeItem(JOURNAL_KEY); localStorage.removeItem(SAVE_KEY); localStorage.removeItem(PREFS_KEY); }
 const journal = loadJournal(localStorage);
 /** A voyage kept from an earlier session, still to be sailed on (the chest stays shut: an heirloom is for a new one). */
 const keptVoyage = (g: { journal: Journal }) => loadVoyage(localStorage, lockedBy(g.journal)) !== null;
