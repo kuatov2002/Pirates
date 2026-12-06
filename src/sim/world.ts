@@ -144,7 +144,7 @@ function stepBoarding(w: World, pressed: number): void {
   const b = w.board!;
   const dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
   if (dir) { b.index = (b.index + dir + b.options.length) % b.options.length; w.events.push({ t: "uiMove", index: b.index }); }
-  if (!(pressed & (A.light | A.jump)) || w.phaseT < BOARD.settle) return;
+  if ((!(pressed & (A.light | A.jump)) || w.phaseT < BOARD.settle) && w.phaseT < BOARD.auto) return;
   const e = b.options[b.index]!, p = w.player;
   p.x = e.x; p.y = e.y; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = 1;
   if (e.kind === "bow") { p.vx = 1.6; p.vy = -3.4; p.onGround = false; } // over the bow rail in one vault

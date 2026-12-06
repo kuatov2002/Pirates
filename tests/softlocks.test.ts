@@ -33,3 +33,20 @@ describe("no softlock on his own ship", () => {
     expect(walks(w), `state after the stab: ${s}`).toBe(true);
   });
 });
+
+describe("out of the hold by a tapped jump", () => {
+  it("a one-frame jump from the top of the stair under the hatch reaches the deck", () => {
+    const w = createHub(), hatch = w.level.ship!.hatches[0]!, p = w.player;
+    w.foes[0]!.brain.cooldown = 1e9;
+    const top = Math.min(...w.level.solids.filter((s) => s.x0 >= hatch.x0 - 1 && s.x0 < hatch.x1 && s.y0 > 200).map((s) => s.y0));
+    const step = w.level.solids.find((s) => s.y0 === top)!;
+    p.x = (step.x0 + step.x1) / 2; p.y = top; p.onGround = true; p.facing = step.x0 <= hatch.x0 + 1 ? -1 : 1;
+    for (let i = 0; i < 5; i++) step_(w, 0);
+    step_(w, A.jump); // tapped: one frame
+    let best = p.y;
+    for (let i = 0; i < 40; i++) { step_(w, p.facing < 0 ? A.left : A.right); best = Math.min(best, p.y); }
+    for (let i = 0; i < 30; i++) step_(w, p.facing < 0 ? A.left : A.right);
+    expect(p.y).toBeLessThanOrEqual(200); // on the main deck
+  });
+});
+function step_(w: World, held: number) { step(w, held); }

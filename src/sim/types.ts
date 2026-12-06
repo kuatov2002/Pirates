@@ -55,6 +55,7 @@ export interface PlayerExtra {
   coyote: number;
   jumpBuffer: number;
   jumpHeld: boolean;
+  hatchJump?: boolean; // a jump taken from under a hatch: it rises its full height, held or not (D134)
   airJumped: boolean; // «Перо альбатроса»: the one jump in the air is spent until he lands
   loaded: boolean;
   hook: Hook | null;

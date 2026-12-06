@@ -175,6 +175,7 @@ export const STORM = {
 
 export const BOARD = {
   settle: 12, // frames the choice is shown before a press can confirm it
+  auto: 240, // frames after which he goes aboard by the way picked, pressed or not (a newcomer waited on a silent deck: D134)
   swingDrop: 24, // px above the yard the hero lets go of the boarding line
   ropeFrames: 18, // the line he swung in on stays in view this long
   grace: 60, // frames after boarding before any foe starts a blow

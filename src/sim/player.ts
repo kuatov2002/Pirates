@@ -10,6 +10,7 @@ import { approach, integrate, footsteps, regenPosture, setState, addPosture, gro
 import { attackDef, canFinish, playerStrikesFoe, hurtFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
 import { strikeBell } from "./hub.ts";
+import { DECK_Y } from "./shipgen.ts";
 import { wetDepth, deckDrift, breachAt } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
 import { carries, charmFired } from "./mods.ts";
@@ -433,7 +434,8 @@ function keepOnLedge(w: World, p: Player): void {
 }
 
 function gravity(p: Player, held: number): number {
-  if (p.vy < 0) return p.jumpHeld && held & A.jump ? FEEL.gravityUp : FEEL.jumpCutGravity;
+  if (p.vy < 0) return p.hatchJump || (p.jumpHeld && held & A.jump) ? FEEL.gravityUp : FEEL.jumpCutGravity;
+  p.hatchJump = false;
   return FEEL.gravityDown;
 }
 
@@ -459,6 +461,9 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
     } else {
       p.vy = -FEEL.jumpVelocity;
       p.jumpHeld = true;
+      // on his own ship, from the hold's stair under a hatch the deck's lip is 40 px up, a full jump's height: a tap makes it
+      // (a newcomer tapping jump was shut in the hold for ten minutes: research/audit/newcomer-playtest-2.md)
+      p.hatchJump = !!w.hub && p.y > DECK_Y + 4 && !!w.level.ship?.hatches.some((h) => p.x > h.x0 - 6 && p.x < h.x1 + 6);
       w.events.push({ t: "jump", x: p.x, y: p.y });
     }
     p.onGround = false;
