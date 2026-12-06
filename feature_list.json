@@ -2710,7 +2710,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g7.boss-phases-teach",
@@ -2943,7 +2943,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.readme",
@@ -2953,7 +2953,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.ui-bans",
