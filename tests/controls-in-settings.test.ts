@@ -15,9 +15,14 @@ describe("the controls are named only in the settings", () => {
       expect(text, p).not.toMatch(/\.(textContent|innerText|innerHTML)\s*=/);
     }
   });
-  it("only the settings page uses the pixel font", () => {
+  it("only the settings page uses the pixel font, and the purse its digits", () => {
     const users = src.filter(({ p, text }) => p !== "src/render/font.ts" && /from "(\.\/|\.\.\/render\/)font\.ts"/.test(text)).map(({ p }) => p);
-    expect(users).toEqual(["src/render/settings.ts"]);
+    expect(users).toEqual(["src/render/port.ts", "src/render/settings.ts"]);
+    // (second stage, D136: the coins and the stores counted in figures on their plate; numbers only, never a word)
+    const port = src.find(({ p }) => p === "src/render/port.ts")!.text;
+    const drawn = [...port.matchAll(/drawText\(ctx, (.*?), x \+/g)].map((m) => m[1]!.trim()); // (every call, whatever it writes)
+    expect(drawn).toEqual(["String(Math.max(0, gold))", "String(Math.max(0, stores))"]);
+    expect(port.split("drawText(").length - 1).toBe(2); // (and no call the pattern missed)
   });
   it("the settings page writes only key and button names, never words of its own", () => {
     const page = src.find(({ p }) => p === "src/render/settings.ts")!.text;
