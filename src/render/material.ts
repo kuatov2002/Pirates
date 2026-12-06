@@ -53,7 +53,7 @@ export function planking(V: Values, x0: number, x1: number, y0: number, y1: numb
   const H = o.height ?? 5, [r0, r1] = o.run ?? [26, 52];
   for (let x = Math.floor(x0); x < x1; x++) for (let y = Math.floor(y0); y < y1; y++) {
     if (!inside(x, y)) continue;
-    const u = y - (o.sheer?.(x) ?? 0), row = Math.floor(u / H), r = u - row * H;
+    const u = y - Math.round(o.sheer?.(x) ?? 0), row = Math.floor(u / H), r = u - row * H; // (whole pixels: a fractional sheer left no row exactly on a seam away from midships)
     // this strake's planks: cut at lengths from the run, offset per strake (the joints never line up)
     const len = r0 + Math.floor(hash(row, 0, o.seed) * (r1 - r0)), off = Math.floor(hash(row, 1, o.seed) * len), plank = Math.floor((x + off) / len), along = (x + off) - plank * len;
     let v = o.base + (hash(row, plank, o.seed) < 0.07 ? -1 : 0) + (o.shade?.(x, y) ?? 0);

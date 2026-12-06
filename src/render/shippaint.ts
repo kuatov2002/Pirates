@@ -101,8 +101,19 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
     rect(ctx, st.trim, x0, deckTop + 18, x1 - x0, 2); rect(ctx, C.gold2, x0, deckTop + 18, x1 - x0, 1);
     for (let x = x0 + 40; x < x1 - 30; x += 46) { rect(ctx, C.ink, x, deckTop + 22, 8, 7); rect(ctx, st.trim, x - 1, deckTop + 21, 10, 1); rect(ctx, C.red1, x + 1, deckTop + 23, 6, 1); }
   }
-  // a ghost ship's hull is eaten through in places, sea-green light in the gaps
-  if (L.type === "ghost") for (let x = x0 + 30; x < x1 - 20; x += 57) { rect(ctx, C.ink, x, deckTop + 30 + (x % 17), 9, 5); rect(ctx, C.sea4, x + 3, deckTop + 32 + (x % 17), 3, 1); }
+  // a ghost ship's hull is eaten through: ragged holes along her strakes, sea-green light in them, a few planks sprung
+  if (L.type === "ghost") for (let x = x0 + 18; x < x1 - 14; x += 23 + (x * 7) % 19) {
+    const hy = deckTop + 14 + ((x * 13) % 52), hw = 5 + (x % 5), hh = 3 + (x % 3);
+    if (L.sections.some((s) => s.below && x + hw > s.x0 && x < s.x1) && hy > deckTop + DECK_THICK) continue; // (not over a cutaway hold)
+    for (let r = 0; r < hh; r++) { const inset = r === 0 || r === hh - 1 ? 1 + ((x + r) % 2) : 0; rect(ctx, C.ink, x + inset, hy + r, hw - inset * 2, 1); }
+    rect(ctx, C.sea4, x + 2, hy + 1, Math.max(1, hw - 4), 1); rect(ctx, C.green1, x + hw, hy - 1, 3, 1); // the glow inside; a sprung plank end
+  }
+  // below her waterline: weed and barnacles in clusters along the wet planks (every hull; the ghost's thick with it)
+  for (let x = x0 - 2; x < x1 + 2; x += 2) for (let r = 0; r < 18; r += 2) {
+    const y = WATER - 2 + r, k = hash2(x, r + seed), thick = L.type === "ghost" ? 0.32 : 0.12;
+    if (y > hullBottom(level, x) - 2 || k > thick * (1 - r / 22) || L.sections.some((s) => s.below && x >= s.x0 && x < s.x1)) continue;
+    rect(ctx, k < thick / 3 ? C.steel2 : r < 6 ? C.green1 : C.green0, x, y, 2, k < thick / 3 ? 1 : 2);
+  }
 
   // masts behind everything that stands on deck: a pole from the deck to above the top yard, sails under yards
   for (const s of L.sections) if (s.kind === "mast") {
@@ -150,6 +161,13 @@ function band(ctx: CanvasRenderingContext2D, c: string, x0: number, x1: number, 
 export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, angle: number, sea?: SeaId, tick = 0, bell = 0): void {
   const tan = Math.tan(angle), cx = (level.left + level.right) / 2, pad = Math.ceil(Math.abs(tan) * level.w) + 4;
   ctx.fillStyle = C.sky; ctx.fillRect(x0, -pad, x1 - x0, 110 + pad * 2);
+  // clouds high up, drifting at a twentieth of the camera's pace: lit along the top, shadowed under (the farthest layer)
+  { const seed = level.ship?.seed ?? 1, drift = x0 * 0.95 + tick * 0.02;
+    for (let k = 0; k < 5; k++) {
+      const cx2 = Math.round(drift + ((seed * 71 + k * 137) % 560) - 40), cy = 16 + ((seed + k * 23) % 50), n = 3 + ((seed + k) % 4);
+      if (cx2 + n * 12 < x0 || cx2 - n * 12 > x1) continue;
+      for (let i = 0; i < n; i++) { const r = 4 + ((i * 7 + k) % 4), bx = cx2 + i * 8 - n * 4, by = cy - (i % 2) * 2; for (let yy = -r; yy <= Math.round(r / 2); yy++) { const hw = Math.round(Math.sqrt(Math.max(0, r * r - yy * yy)) * 1.6); rect(ctx, yy < -r / 2 ? C.steel3 : yy > 0 ? C.steel2 : C.sea5, bx - hw, by + yy, hw * 2, 1); } }
+    } }
   for (let i = 0; i < 6; i += 2) band(ctx, C.sea5, x0, x1, 104 + i, 1, cx, tan);
   band(ctx, C.sea5, x0, x1, 110, 40, cx, tan);
   band(ctx, C.sea3, x0, x1, 150, 20, cx, tan);
@@ -299,6 +317,11 @@ export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: 
     band(ctx, C.sea3, a, b, WATER, 2, cx, tan);
     band(ctx, C.sea2, a, b, WATER + 2, deep, cx, tan);
   }
+  // foam where the water slaps her side: short bright clusters along the line, breaking and re-forming
+  for (let x = Math.max(x0, hl) - (Math.max(x0, hl) % 3); x < Math.min(x1, hr); x += 3) {
+    const life = (tick + x * 7) % 48; if (life > 30) continue;
+    rect(ctx, life < 10 ? C.steel3 : C.sea5, x, WATER - 1 - (x - cx) * tan - (life < 6 ? 1 : 0), 2 + (x % 2), 1);
+  }
   // the line along the hull, and a skin of sea over the outer planks below it (the cutaway holds stay clear)
   ctx.globalAlpha = 0.7; band(ctx, C.sea4, Math.max(x0, hl), Math.min(x1, hr), WATER, 1, cx, tan);
   ctx.globalAlpha = 0.45; // a dark wet skin, not a haze (G3 pass 3)
@@ -311,3 +334,4 @@ export function paintWaterline(ctx: CanvasRenderingContext2D, level: Level, x0: 
   ctx.globalAlpha = 1;
   for (let x = x0 - (x0 % 17); x < x1; x += 17) if (x < hl || x > hr) rect(ctx, C.sea4, x + ((tick >> 4) % 3), WATER + 6 + ((x * 3) % 9) - (x - cx) * tan, 6, 1);
 }
+const hash2 = (a: number, b: number) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
