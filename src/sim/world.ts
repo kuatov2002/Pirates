@@ -12,7 +12,7 @@ import { stepBoss } from "./boss.ts";
 import { stepHub } from "./hub.ts";
 import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
-import { dispatchHooks } from "./mods.ts";
+import { dispatchHooks, carries, charmFired } from "./mods.ts";
 import { stepStorm } from "./storm.ts";
 import { MODS } from "../data/modifiers.ts";
 import { CHAIN } from "../data/chain.ts";
@@ -111,7 +111,9 @@ function overboard(w: World): void {
     let back = { x: side < 0 ? L.left + 40 : L.right - 40, y: L.floorY };
     for (let d = 30; d < L.right - L.left; d += 4) { const x = side < 0 ? L.left + d : L.right - d, y = deckAt(L, x); if (y !== null && y < seaY) { back = { x, y }; break; } }
     p.x = back.x; p.y = back.y - 30; p.vx = 0; p.vy = 0;
-    p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
+    // («Стеклянный поплавок»: a float keeps him up: hauled back aboard unhurt)
+    if (carries(w, "glass-float")) charmFired(w, "glass-float");
+    else p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
     if (p.hp === 0) { setState(p, "dead"); w.phase = "dead"; w.phaseT = 0; w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" }); }
     else { setState(p, "move"); p.invuln = 60; }
   }
@@ -264,7 +266,8 @@ export function step(w: World, held: number): void {
     w.phaseT = 0;
   }
 
-  if (w.slowmoDelay > 0 && --w.slowmoDelay === 0) w.slowmo = FINISH.slowmoFrames;
+  // («Песочные часы»: the slow beat after a finisher lasts twice as long)
+  if (w.slowmoDelay > 0 && --w.slowmoDelay === 0) { const glass = carries(w, "hourglass"); w.slowmo = FINISH.slowmoFrames * (glass ? 2 : 1); if (glass) charmFired(w, "hourglass"); }
   if (w.calm > 0) w.calm--;
   if (w.impacts.length && w.impacts[0]!.tick < w.tick - 30) w.impacts = w.impacts.filter((i) => i.tick >= w.tick - 30);
   if (w.rangedCalm > 0) w.rangedCalm--;

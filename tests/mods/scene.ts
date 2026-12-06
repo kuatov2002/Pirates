@@ -8,15 +8,22 @@ import { startFoeAttack } from "../../src/sim/foe.ts";
 import { grantMod } from "../../src/data/modifiers.ts";
 import { CAPTURES } from "../../scripts/capture-scripts.mjs";
 import type { SimEvent } from "../../src/sim/types.ts";
+import { generateShip, shipCrew } from "../../src/sim/shipgen.ts";
 
 export function playScene(id: string, frames?: number): { w: World; events: (SimEvent & { f: number })[] } {
   const cap = CAPTURES[id];
   if (!cap) throw new Error(`no capture ${id}`);
-  const sc = cap.scenario.startsWith("duel:") ? { seed: 3, playerX: 150, foeX: 330, foeType: cap.scenario.slice(5), foeIdle: false } : SCENARIOS[cap.scenario]!;
-  const w = createWorld(sc.seed, sc.foeType);
-  w.player.x = sc.playerX;
-  if (sc.foeX !== undefined) w.foes[0]!.x = sc.foeX;
-  if (sc.foeIdle) w.foes[0]!.brain.passive = true;
+  let w: World;
+  if (cap.scenario.startsWith("ship:")) { // "ship:<type>:<seed>": a generated ship with her crew on their posts, as the dev hook loads it
+    const [, type, seedStr] = cap.scenario.split(":"), seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as never);
+    w = createWorld(seed, shipCrew(seed, type as never, level.spawns?.length ?? 2).join(","), level);
+  } else {
+    const sc = cap.scenario.startsWith("duel:") ? { seed: 3, playerX: 150, foeX: 330, foeType: cap.scenario.slice(5), foeIdle: false } : SCENARIOS[cap.scenario]!;
+    w = createWorld(sc.seed, sc.foeType);
+    w.player.x = sc.playerX;
+    if (sc.foeX !== undefined) w.foes[0]!.x = sc.foeX;
+    if (sc.foeIdle) w.foes[0]!.brain.passive = true;
+  }
   const queue: number[] = [], events: (SimEvent & { f: number })[] = [];
   for (let f = 1; f <= (frames ?? cap.frames); f++) {
     for (const [at, op, a, b] of cap.steps as [number, string, unknown, unknown][]) {

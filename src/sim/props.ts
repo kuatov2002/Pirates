@@ -5,6 +5,7 @@ import { BARREL, CARGO, YARD, HEEL, CHEST } from "../data/combat.ts";
 import { groundBelow, approach } from "./body.ts";
 import { breachAt, inMagazine, floodAt } from "./water.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
+import { carries, charmFired } from "./mods.ts";
 import type { World, Barrel, Cargo, Yard, Chest, Player } from "./types.ts";
 import { next, int } from "./rng.ts";
 
@@ -60,8 +61,11 @@ export function explodeAt(w: World, cx: number, cy: number, playerDamage: number
   w.events.push({ t: "explosion", x: cx, y: cy });
   breachAt(w, cx, cy + 9, inMagazine(w, cx, cy + 9));
   const p = w.player;
-  if (p.state !== "dead" && Math.hypot(p.x - cx, p.y - 20 - cy) < BARREL.radius && p.invuln === 0)
-    hurtPlayer(w, p, playerDamage, Math.sign(p.x - cx || 1) * BARREL.push, { x: p.x, y: p.y - 24 }, true);
+  if (p.state !== "dead" && Math.hypot(p.x - cx, p.y - 20 - cy) < BARREL.radius && p.invuln === 0) {
+    // «Трубка капитана»: a man who keeps his pipe lit in a powder fight is not hurt by powder
+    if (carries(w, "captain-pipe")) charmFired(w, "captain-pipe");
+    else hurtPlayer(w, p, playerDamage, Math.sign(p.x - cx || 1) * BARREL.push, { x: p.x, y: p.y - 24 }, true);
+  }
   for (const f of w.foes) {
     if (f.state === "dead" || Math.hypot(f.x - cx, f.y - 20 - cy) >= BARREL.radius) continue;
     hurtFoe(w, f, BARREL.damageFoe, BARREL.postureFoe, Math.sign(f.x - cx || 1) * BARREL.push, { x: f.x, y: f.y - 24 }, true, 6);

@@ -205,6 +205,81 @@ export const MODS: Record<string, ModRecord> = {
       },
     },
   },
+  "captain-pipe": {
+    id: "captain-pipe", name_ru: "Трубка капитана", kind: "talisman", tags: ["Порох"], rarity: "epic", archetype: "powder",
+    desc_ru: "Взрывы не ранят героя.", stacking: "none", testScenario: "mod-captain-pipe",
+    hooks: {}, readBySim: "src/sim/props.ts", // where a blast reaches the hero
+  },
+  "monk-beads": {
+    id: "monk-beads", name_ru: "Монастырские чётки", kind: "talisman", tags: ["Парирование"], rarity: "rare", archetype: "parry",
+    desc_ru: "Окно идеального парирования не сжимается от частых нажатий.", stacking: "none", testScenario: "mod-monk-beads",
+    hooks: {}, readBySim: "src/sim/player.ts", // where a parry press sets the window
+  },
+  "whalebone": {
+    id: "whalebone", name_ru: "Китовый ус", kind: "talisman", tags: [], rarity: "common", archetype: "parry",
+    desc_ru: "Блок стоит вдвое меньше равновесия.", stacking: "none", testScenario: "mod-whalebone",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where a blow meets the hero's guard
+  },
+  "anchor-chain": {
+    id: "anchor-chain", name_ru: "Якорная цепь", kind: "talisman", tags: ["За бортом"], rarity: "rare", archetype: "rail",
+    desc_ru: "Раз за бой герой не падает за борт: цепь держит у фальшборта.", stacking: "none", testScenario: "mod-anchor-chain",
+    hooks: {}, readBySim: "src/sim/body.ts", // where a thrown body would go over the rail
+  },
+  "glass-float": {
+    id: "glass-float", name_ru: "Стеклянный поплавок", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
+    desc_ru: "Падение за борт не стоит сердца.", stacking: "none", testScenario: "mod-glass-float",
+    hooks: {}, readBySim: "src/sim/world.ts", // where the hero is hauled back aboard
+  },
+  "albatross-feather": {
+    id: "albatross-feather", name_ru: "Перо альбатроса", kind: "talisman", tags: [], rarity: "rare", archetype: "mobility",
+    desc_ru: "Ещё один прыжок в воздухе.", stacking: "none", testScenario: "mod-albatross-feather",
+    hooks: {}, readBySim: "src/sim/player.ts", // where a jump is pressed
+  },
+  "hourglass": {
+    id: "hourglass", name_ru: "Песочные часы", kind: "talisman", tags: ["Добивание"], rarity: "common", archetype: "finisher",
+    desc_ru: "Замедление после добивания вдвое дольше.", stacking: "none", testScenario: "mod-hourglass",
+    hooks: {}, readBySim: "src/sim/world.ts", // where the slow beat starts
+  },
+  "fish-scale": {
+    id: "fish-scale", name_ru: "Рыбья чешуя", kind: "talisman", tags: [], rarity: "common", archetype: "mobility",
+    desc_ru: "Вода в затопленном трюме не замедляет.", stacking: "none", testScenario: "mod-fish-scale",
+    hooks: {}, readBySim: "src/sim/player.ts", // where the water slows his run
+  },
+  "tar-glove": {
+    id: "tar-glove", name_ru: "Смоляная перчатка", kind: "talisman", tags: ["Канат"], rarity: "common", archetype: "rigging",
+    desc_ru: "Ванты быстрее, крюк летит дальше.", stacking: "none", testScenario: "mod-tar-glove",
+    hooks: {}, readBySim: "src/sim/player.ts", // where he climbs and where the hook flies
+  },
+  "storm-eye": {
+    id: "storm-eye", name_ru: "Глаз шторма", kind: "talisman", tags: [], rarity: "rare", archetype: "storm",
+    desc_ru: "В шторм приёмы начинаются быстрее.", stacking: "none", testScenario: "mod-storm-eye",
+    hooks: {}, readBySim: "src/sim/player.ts", // where a blow starts
+  },
+  "dry-fuse": {
+    id: "dry-fuse", name_ru: "Сухой фитиль", kind: "talisman", tags: ["Порох"], rarity: "common", archetype: "powder",
+    desc_ru: "Отбитая граната с мокрым порохом всё равно взрывается.", stacking: "none", testScenario: "mod-dry-fuse",
+    hooks: {}, readBySim: "src/sim/player.ts", // where a blade bats a grenade away
+  },
+  "powder-horn": {
+    id: "powder-horn", name_ru: "Пороховой рог", kind: "talisman", tags: ["Порох", "Пистоль"], rarity: "rare", archetype: "powder",
+    desc_ru: "Выстрел в бочку даёт двойной взрыв.", stacking: "none", testScenario: "mod-powder-horn",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where the hero's ball meets a barrel
+  },
+  "sailmaker-needle": {
+    id: "sailmaker-needle", name_ru: "Иголка парусника", kind: "talisman", tags: ["Канат"], rarity: "common", archetype: "rigging",
+    desc_ru: "Перерубленный канат падает на врагов под ним и сбивает их с ног.", stacking: "none", testScenario: "mod-sailmaker-needle",
+    hooks: {
+      onRopeCut: (c) => {
+        const w = c.w, e = c.e as { x: number };
+        let any = false;
+        for (const f of w.foes) if (f.state !== "dead" && f.state !== "stagger" && !f.over && f.onGround && Math.abs(f.x - e.x) < 50) {
+          setState(f, "hurt", 46); f.brain.tripped = true; f.vy = -1.2; f.onGround = false; any = true; // the line's coils about his legs: down for a count
+          w.events.push({ t: "trip", x: f.x, y: f.y });
+        }
+        if (any) fired(c, "sailmaker-needle");
+      },
+    },
+  },
   "sea-salt": {
     id: "sea-salt", name_ru: "Морская соль", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
     desc_ru: "Каждый враг за бортом возвращает герою равновесие.", stacking: "none", testScenario: "talisman-salt",

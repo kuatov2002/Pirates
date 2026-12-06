@@ -1,6 +1,7 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
 import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
+import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
 import { TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyFor, type TrophyId } from "../data/trophies.ts";
 import { groundBelow } from "./body.ts";
@@ -66,7 +67,10 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       return;
     }
     // block: posture takes it, pushed back
-    const broken = addPosture(p, d.blockPosture, POSTURE.playerMax);
+    // «Китовый ус»: a whalebone stay in the guard: a block costs half
+    const whale = carries(w, "whalebone");
+    const broken = addPosture(p, whale ? d.blockPosture / 2 : d.blockPosture, POSTURE.playerMax);
+    if (whale) charmFired(w, "whalebone");
     p.vx = dir * d.knockback * 0.8;
     freeze(p, d.heavy ? 6 : PARRY.blockHitstop);
     freeze(foe, d.heavy ? 6 : PARRY.blockHitstop);
@@ -332,6 +336,8 @@ export function stepBullets(w: World): void {
       if (b.kind === "chainshot") for (const c of w.cargo) if (c.state === "hanging" && Math.abs(c.x - b.x) < 6) cutRope(w, c);
       const barrel = w.barrels.find((r) => r.alive && Math.abs(b.x - r.x) <= BARREL.w / 2 && b.y >= r.y - BARREL.h && b.y <= r.y);
       if (barrel) {
+        // «Пороховой рог»: the hero's ball into a barrel: it bursts twice, now and a frame after (twice the reach of a blast)
+        if (mine && (b.kind ?? "ball") === "ball" && carries(w, "powder-horn")) { explodeAt(w, barrel.x, barrel.y - 9); charmFired(w, "powder-horn"); }
         ignite(barrel, 1);
         w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "none" });
         b.life = 0;
@@ -339,7 +345,8 @@ export function stepBullets(w: World): void {
       }
       if (mine && b.kind === "grenade") {
         const hitFoe = w.foes.find((foe) => foe.state !== "dead" && Math.abs(b.x - foe.x) <= foe.w / 2 + 2 && b.y >= foe.y - foe.h && b.y <= foe.y);
-        if (hitFoe) { explodeAt(w, b.x, b.y); b.life = 0; break; }
+        // (wet powder does not go off for being thrown at a man: it fizzles where it strikes him)
+        if (hitFoe) { if (b.dud) w.events.push({ t: "fizzle", x: b.x, y: b.y }); else explodeAt(w, b.x, b.y); b.life = 0; break; }
       } else if (mine) {
         for (const foe of w.foes) {
           if (foe.state === "dead" || foe.state === "dodge") continue;

@@ -11,6 +11,7 @@ import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts"
 import { strikeBell } from "./hub.ts";
 import { wetDepth, deckDrift, breachAt } from "./water.ts";
 import { TOKENS } from "../data/enemies.ts";
+import { carries, charmFired } from "./mods.ts";
 import { CARGO, YARD } from "../data/combat.ts";
 import type { Player, World, Hook } from "./types.ts";
 
@@ -23,7 +24,7 @@ export function createPlayer(x: number, y: number): Player {
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
-    bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, loaded: true, hook: null,
+    bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, airJumped: false, loaded: true, hook: null,
     shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
@@ -53,7 +54,9 @@ function startAttack(w: World, p: Player, id: PlayerAttackId, held: number, chai
   p.attack = id; p.swings++;
   p.chainDef = chained?.def ?? null;
   p.chainMods = chained?.mods ?? [];
-  const d = chained?.def ?? PLAYER_ATTACKS[id];
+  let d = chained?.def ?? PLAYER_ATTACKS[id];
+  // «Глаз шторма»: in a gale his blows come out sooner (the startup, never the blade's live frames)
+  if (w.storm && id !== "finisher" && carries(w, "storm-eye")) { d = { ...d, startup: Math.max(3, d.startup - 3) }; p.chainDef = d; }
   p.twinLeft = d.twin ? 1 : 0;
   setState(p, id === "finisher" ? "finisher" : "attack", attackLength(d));
   w.events.push({ t: "swing", id: p.id, attack: id, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, mods: p.chainMods.length ? p.chainMods : undefined });
@@ -64,7 +67,8 @@ function fire(w: World, p: Player, action: number, held: number): void {
   p.bufferLeft = 0;
   if (action === A.parry) {
     const since = w.tick - p.lastParryPress;
-    p.parryWindow = since <= PARRY.spamWindow ? Math.max(PARRY.minWindow, p.parryWindow - PARRY.spamShrink) : PARRY.perfectWindow;
+    // («Монастырские чётки»: a steady hand counts the beads: the window does not shrink however often he presses)
+    p.parryWindow = since <= PARRY.spamWindow && !carries(w, "monk-beads") ? Math.max(PARRY.minWindow, p.parryWindow - PARRY.spamShrink) : PARRY.perfectWindow;
     p.lastParryPress = w.tick;
     setState(p, "parry", PARRY.stanceFrames);
     p.vx *= 0.3;
@@ -103,17 +107,18 @@ function fire(w: World, p: Player, action: number, held: number): void {
 }
 
 function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
+  const reach = hookRange(w);
   const hx = p.x + p.facing * 6, hy = p.y - 34;
   let tx = hx + p.facing * 100, ty = hy - 10, best = Infinity;
   const anchors = () => w.level.anchors.forEach((a) => {
     const dx = a.x - hx, dy = a.y - hy, d = Math.hypot(dx, dy);
-    if (d > HOOK.range || Math.sign(dx) !== p.facing && Math.abs(dx) > 24) return;
+    if (d > reach || Math.sign(dx) !== p.facing && Math.abs(dx) > 24) return;
     if (d < best) { best = d; tx = a.x; ty = a.y; }
   });
   const foes = () => {
     for (const f of w.foes) {
       const dx = f.x - hx, d = Math.abs(dx);
-      if (f.state === "dead" || Math.sign(dx) !== p.facing || d > HOOK.range || Math.abs(f.y - p.y) > 24) continue;
+      if (f.state === "dead" || Math.sign(dx) !== p.facing || d > reach || Math.abs(f.y - p.y) > 24) continue;
       if (d < best) { best = d; tx = f.x; ty = f.y - 24; }
     }
   };
@@ -123,7 +128,7 @@ function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
     if (!catPaw) return;
     for (const b of w.barrels) {
       const dx = b.x - hx, d = Math.abs(dx);
-      if (!b.alive || Math.sign(dx) !== p.facing || d > HOOK.range || Math.abs(b.y - p.y) > 24) continue;
+      if (!b.alive || Math.sign(dx) !== p.facing || d > reach || Math.abs(b.y - p.y) > 24) continue;
       if (d < best) { best = d; tx = b.x; ty = b.y - 9; }
     }
   };
@@ -134,7 +139,11 @@ function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
   return { x: hx, y: hy, vx: (dx / d) * HOOK.speed, vy: (dy / d) * HOOK.speed, travelled: 0, attached: "none", anchorIx: -1, foeId: -1, retract: false };
 }
 
+/** The hook's throw: farther with «Смоляная перчатка». */
+const hookRange = (w: World) => HOOK.range * (carries(w, "tar-glove") ? 1.3 : 1);
+
 function stepHook(w: World, p: Player): void {
+  const reach = hookRange(w);
   const h = p.hook;
   if (!h) return;
   if (h.retract) {
@@ -186,7 +195,7 @@ function stepHook(w: World, p: Player): void {
     w.events.push({ t: "hookAttach", x: h.x, y: h.y, on: "barrel" }, { t: "talisman", id: "cat-paw", x: p.x, y: p.y - 44 });
     return;
   }
-  if (h.travelled >= HOOK.range) h.retract = true;
+  if (h.travelled >= reach) h.retract = true;
 }
 
 /** A live blade that meets a grenade lying on the deck bats it away: it flies off in an arc and blows where it lands
@@ -197,6 +206,7 @@ function batGrenades(w: World, p: Player, d: { reach: readonly [number, number] 
     const rel = (b.x - p.x) * p.facing;
     if (rel < -10 || rel > d.reach[1] + 4 || Math.abs(b.y - p.y) > 20) continue; // a grenade at your own feet can be swept away too
     b.owner = p.id; b.vx = p.facing * 4.2; b.vy = -4.5; b.g = 0.32; b.fuse = Math.max(b.fuse ?? 0, 30); b.life = 999;
+    if (b.dud && carries(w, "dry-fuse")) { b.dud = false; charmFired(w, "dry-fuse"); } // («Сухой фитиль»: his fuse is dry: what he sends back goes off)
     w.events.push({ t: "throw", x: b.x, y: b.y, kind: "grenade" });
   }
 }
@@ -283,9 +293,10 @@ function climb(w: World, p: Player, held: number, pressed: number): void {
     return;
   }
   const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), dir = (held & A.up ? 1 : 0) - (held & A.down ? 1 : 0);
-  p.climbT += (dir * FEEL.climbSpeed) / len;
+  const climb = FEEL.climbSpeed * (carries(w, "tar-glove") ? 1.5 : 1); // («Смоляная перчатка»: tarred palms on the ratlines)
+  p.climbT += (dir * climb) / len;
   const before = Math.floor(p.climbDist / FEEL.climbStepPx);
-  p.climbDist += Math.abs(dir) * FEEL.climbSpeed;
+  p.climbDist += Math.abs(dir) * climb;
   if (Math.floor(p.climbDist / FEEL.climbStepPx) > before) w.events.push({ t: "climbStep", x: p.x, y: p.y });
   if (p.climbT >= 1) {
     // over onto the yard, a step in from the end of the ratlines; a yard that has come down leaves nothing to step onto
@@ -316,6 +327,14 @@ function moveControl(w: World, p: Player, held: number, pressed: number, speedSc
   const accel = p.onGround ? (dir !== 0 ? FEEL.groundAccel : FEEL.groundDecel) : (dir !== 0 ? FEEL.airAccel : FEEL.airDecel);
   p.vx = approach(p.vx, dir * FEEL.runSpeed * speedScale + (p.onGround ? deckDrift(w) : 0), accel); // a sloping deck carries you downhill
   if (!canJump) return;
+  if (p.onGround) p.airJumped = false;
+  // «Перо альбатроса»: one more jump in the air, a little lower than from the planks
+  if (pressed & A.jump && !p.onGround && p.coyote <= 0 && !p.airJumped && carries(w, "albatross-feather")) {
+    p.vy = -FEEL.jumpVelocity * 0.85; p.jumpHeld = true; p.airJumped = true; p.jumpBuffer = 0;
+    w.events.push({ t: "jump", x: p.x, y: p.y });
+    charmFired(w, "albatross-feather");
+    return;
+  }
   if (pressed & A.jump) p.jumpBuffer = FEEL.jumpBufferFrames;
   if (p.jumpBuffer > 0 && p.coyote > 0) {
     if (held & A.down && p.onGround && p.y < w.level.floorY) {
@@ -490,7 +509,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   stepHook(w, p);
   // in the flooded hold: wading slows the run; over the head you sink slowly and a jump is a stroke up
   const wet = wetDepth(w, p), swim = wet > p.h * 0.55 && p.state !== "climb";
-  if (wet > 6) p.vx = Math.max(-FEEL.runSpeed * FLOOD.wade, Math.min(FEEL.runSpeed * FLOOD.wade, p.vx));
+  if (wet > 6 && !carries(w, "fish-scale")) p.vx = Math.max(-FEEL.runSpeed * FLOOD.wade, Math.min(FEEL.runSpeed * FLOOD.wade, p.vx)); // («Рыбья чешуя»: he slips through water as on dry planks)
   if (swim && (pressed & A.jump) && p.state === "move") { p.vy = -FLOOD.stroke; p.jumpBuffer = 0; w.events.push({ t: "swim", x: p.x, y: p.y - p.h }); }
   if (swim) p.vy = Math.max(-FLOOD.stroke, Math.min(FLOOD.sink, p.vy));
   integrate(w, p, swim ? FLOOD.swimGravity : gravity(p, held), suspended);

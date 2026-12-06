@@ -51,6 +51,7 @@ export interface PlayerExtra {
   coyote: number;
   jumpBuffer: number;
   jumpHeld: boolean;
+  airJumped: boolean; // «Перо альбатроса»: the one jump in the air is spent until he lands
   loaded: boolean;
   hook: Hook | null;
   recoilUntil: number; // "Отдача": until this tick (the smoke of his last shot) a blow carrying it knocks back three times as hard

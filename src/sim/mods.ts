@@ -40,6 +40,11 @@ export function hookOf(e: SimEvent): HookName | null {
   }
 }
 
+/** Does the hero carry this charm? (for the few that act inside a sim step, where no hook can reach: D075, D077) */
+export const carries = (w: World, id: string): boolean => w.mods.some((m) => m.id === id);
+/** A charm acting inside a step says so in the world, as a hook's does: a chime and a glint at the hero. */
+export const charmFired = (w: World, id: string): void => { w.events.push({ t: "talisman", id, x: w.player.x, y: w.player.y - 44 }); };
+
 export const MAX_HOOK_EVENTS = 64; // per step: a chain of hooks deeper than this is cut off
 
 /** Hand this step's events to the carried modifiers, in order; events the hooks raise are handed on too. */
