@@ -178,6 +178,10 @@ export const anims = {
   t_axe: [[6, H_PREP], [PA.t_axe.startup - 6, AX_UP], [PA.t_axe.active, AX_CUT], [PA.t_axe.recovery - 6, { ...AX_CUT, crouch: 11, fy: -9 }], [6, { ...GUARD, crouch: 5 }]],
   t_halberd: [[PA.t_halberd.startup, SW_WIND], [PA.t_halberd.active, HB_HIT], [PA.t_halberd.recovery, SW_FOL]],
   t_ghost: [[PA.t_ghost.startup, { ...TT_WIND, crouch: 12 }], [PA.t_ghost.active, { ...LU_HIT, fx: 30 }], [PA.t_ghost.recovery, LU_FOL]],
+  // «Кадило»: the censer swung round on its chain, before him and behind by turns
+  t_censer: [[PA.t_censer.startup, { ...L3_WIND, weapon: "censer" }], ...Array.from({ length: PA.t_censer.active / 5 }, (_, i) => [5, { ...(i % 2 ? TW_B : TW_A), weapon: "censer" }]), [PA.t_censer.recovery, { ...GUARD, crouch: 6, lean: 2, weapon: "censer" }]],
+  // «Прыжок с посохом»: the staff planted low ahead, up over it tucked, the blade down at the man's back on landing
+  t_vault: [[PA.t_vault.leap.at, { ...SW_WIND, weapon: "staff", two: true, crouch: 12, lean: 7, fx: 16, fy: -8, sa: 1.25 }], [PA.t_vault.startup - PA.t_vault.leap.at - 5, { ...TO_UP, weapon: "staff", y: -3, crouch: 0, lean: 3, fx: 6, fy: -10, sa: 1.5, ffy: -9, fby: -10 }], [5, { ...TT_WIND, crouch: 9 }], [PA.t_vault.active, HB_HIT], [PA.t_vault.recovery, SW_FOL]],
   t_harpoon: [[PA.t_harpoon.startup, HP_WIND], [PA.t_harpoon.active + 6, HP_HIT], [PA.t_harpoon.recovery - 6, { ...HP_HIT, bx: 12 }]],
   t_volley: [[4, DRAW], [PA.t_volley.startup - 4, AIM], [6, KICK], [PA.t_volley.recovery - 5, { ...AIM, by: -26, sb: 0.2 }]],
   t_chain: [[PA.t_chain.startup, { ...HP_WIND, by: -40 }], [PA.t_chain.active + 8, HP_HIT], [PA.t_chain.recovery - 8, { ...HP_HIT, bx: 12 }]],

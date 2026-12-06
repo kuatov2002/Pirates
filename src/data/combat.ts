@@ -1,5 +1,6 @@
 // Combat rules in 60 Hz frames. Starting values from CLAUDE.md; changes are justified in docs/DECISIONS.md.
 export const PARRY = {
+  passShare: 0.35, // of a perfect parry's blow to the attacker's balance, for a pass of a string that is not its last
   perfectWindow: 12, // a parry pressed this many frames or fewer before impact is perfect
   minWindow: 4,
   spamWindow: 30, // re-press within this many frames of the last press shrinks the window
@@ -239,6 +240,30 @@ export const SPYGLASS = { range: 1.5, critFrom: 120, crit: 2 };
 export const CHAIN_HIT = { leap: 70, share: 0.6 }; // «Цепной»: to the next man within this, with this share of the blow
 export const CHARGE = { radius: 40, damage: 12, posture: 20 }; // «Пороховой заряд»: a small burst on the man struck
 export const WINDWARD = 1.8;
+// the Skerries flagship (D097): the great bell, the drowned, the abbot
+export const BELFRY = {
+  first: 140, // frames from the fight's start to the first toll
+  every: 220, // frames from toll to toll while a ringer works its rope
+  tell: 50, // frames the bell swings back on its headstock before it strikes (the tell: a heavy's worth and more)
+  waveSpeed: 2.4, waveLife: 170, // the ringing wave each toll sends along the decks (jump it)
+  hang: 30, // px under the yard the bell's mouth hangs
+  fall: 24, // frames from the rope running free to the crash on the planks
+  drowned: 3, // the dead the bell's last toll calls up over her rails
+  riseFirst: 60, riseEvery: 140, atOnce: 2, // frames to the first of them, between them; never more than two up at once
+  riseBehind: 34, // px behind the hero a drowned man comes over the side (or the nearest planks there)
+  ropeReach: 8, // px a ringer can be from his place at the rope
+  climb: 24, // frames he takes climbing up her side onto the planks (a cut finds him there; he cannot strike)
+};
+
+// a captain's deathblow mark taken (D099): down, his health back, up untouchable, then blows nothing interrupts
+export const MARK = { down: 40, getUp: 16, armour: 110, press: 0.55, steady: 0.65 }; // press: his pauses between blows, times this, once a mark is gone; steady: his balance takes this share of what rocks it
+
+// G7: the Skerries abbot's two, taken (D097)
+export const TROPHY_G7 = {
+  vaultRange: 70, // px: the man «Прыжок с посохом» springs over must stand this near before him, on his footing
+  censerSmoke: 90, // frames a man reached by «Кадило» cannot start a blow
+};
+
 export const TROPHY_G6 = {
   ghostRange: 160, ghostBehind: 22, harpoonRange: 170, harpoonPull: 7.5, volleySlopes: [-0.12, 0, 0.12] as const,
   chainSpeed: 8, chainLife: 40, chainDamage: 14, chainPosture: 24, // «Книппель»

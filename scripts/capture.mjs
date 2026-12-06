@@ -44,7 +44,7 @@ for (const id of ids) {
   for (let f = 1; f <= cap.frames; f++) {
     const shot = await page.evaluate(({ f, steps, stride }) => {
       const s = window.__salt;
-      let st;
+      let st; const evs = []; // every event of the stride, not only its last frame's
       for (let k = 0; k < stride; k++) {
       const fr = (f - 1) * stride + k + 1;
       for (const [at0, op, a, b, c] of steps) {
@@ -58,12 +58,13 @@ for (const id of ids) {
         if (op === "resume" && at === f) s.resume();
         if (op === "log" && at === f) s.log(a, b);
         if (op === "voyage" && at === f) s.voyage(a, b, c);
+        if (op === "sturdy" && at === f) s.sturdy(a ?? true);
       }
-      st = s.step(1);
+      st = s.step(1); if (st) evs.push(...st.events.map((e) => e.t));
       }
       const cv = document.getElementById("screen");
       const p = st.player, foe = st.foes[0];
-      return { png: cv.toDataURL("image/png"), phase: s.phase(), info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${st.events.map((e) => e.t).join(",")}` };
+      return { png: cv.toDataURL("image/png"), phase: s.phase(), info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${evs.join(",")}` };
     }, { f, steps: cap.steps, stride: cap.stride ?? 1 });
     writeFileSync(`${dir}/${String(f).padStart(4, "0")}.png`, Buffer.from(shot.png.split(",")[1], "base64"));
     states.push(`${String(f).padStart(4, "0")} ${shot.info} | flow:${shot.phase}`);

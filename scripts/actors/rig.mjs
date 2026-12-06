@@ -360,6 +360,13 @@ export const WEAPONS = {
     for (let i = 9; i <= 17; i += 0.4) { const r = 1.5 + (i - 9) * 0.55; for (let k = -r; k <= r; k += 0.4) T(i, k, i > 16 ? STEEL.goldD : k < -r * 0.3 ? STEEL.gold : STEEL.goldD); }
     T(18, 0, STEEL.dark);
   } },
+  // a brass censer swung on a long chain: the ring in the fist, the chain, the pierced pot with its lid and knob
+  censer: { draw(T) {
+    for (let k = -1.2; k <= 1.2; k += 0.4) T(0, k, STEEL.goldD);
+    for (let i = 2; i <= 14; i += 1.4) T(i, 0, STEEL.d);
+    for (let i = 14; i <= 21; i += 0.4) { const r = 2.8 - Math.abs(i - 17.8) * 0.4; for (let k = -r; k <= r; k += 0.4) T(i, k, (Math.round(i * 2.5) + Math.round(k * 2.5)) % 4 === 0 ? STEEL.dark : k < -r * 0.3 ? STEEL.gold : STEEL.goldD); }
+    T(13.6, 0, STEEL.gold); T(21.6, 0, STEEL.goldD);
+  } },
   // a flail: a short haft, a chain, an iron ball with studs
   flail: { draw(T) {
     haft(T, -2.4, 7, STEEL.wood, STEEL.woodD, 0.7);

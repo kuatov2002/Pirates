@@ -9,6 +9,7 @@ import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { stepBoss } from "./boss.ts";
+import { stepBelfry, holdRope } from "./belfry.ts";
 import { stepHub } from "./hub.ts";
 import { ignite, createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
@@ -230,6 +231,8 @@ function bowl(w: World): void {
 }
 
 /** Keep grounded bodies from walking through each other: hero against foes, and foes against each other. */
+const vaulting = (f: Fighter) => f.state === "attack" && !f.onGround && !!attackDef(f).leap;
+
 function separate(w: World): void {
   const p = w.player;
   for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
@@ -254,6 +257,7 @@ function separate(w: World): void {
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
+    if (vaulting(f) || vaulting(p)) continue; // a body sprung over another off a staff passes over him
     if (p.state === "attack" && attackDef(p).through && p.stateT < attackDef(p).startup + attackDef(p).active + 6) continue; // («Толчок плечом»: the rush carries him through)
     // (on different footings they may stand close, but never inside each other: a man on a crate step is no ghost)
     if (Math.abs(p.y - f.y) > (p.onGround && f.onGround && Math.abs(f.x - p.x) >= 12 ? 4 : 16)) continue;
@@ -341,6 +345,7 @@ export function step(w: World, held: number): void {
   stepFloods(w);
   stepStorm(w);
   stepBoss(w);
+  stepBelfry(w);
   stepHub(w);
   stepHeel(w);
   drown(w);
@@ -351,6 +356,7 @@ export function step(w: World, held: number): void {
   overboard(w);
   bowl(w); // (before the bodies are parted: the crowd's spacing would push the pin clear of the ball)
   separate(w);
+  holdRope(w);
   dispatchHooks(w, MODS); // the carried modifiers answer what happened this step
   dollStep(w);
   if (w.phase === "fight" && !w.hub && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) { // (the hub's dummy falling is no victory)

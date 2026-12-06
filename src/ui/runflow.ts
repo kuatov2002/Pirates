@@ -7,6 +7,7 @@ import { generateShip, shipCrew } from "../sim/shipgen.ts";
 import { startStorm } from "../sim/storm.ts";
 import { boardIn } from "../sim/props.ts";
 import { rigFlagship } from "../sim/boss.ts";
+import { rigBelfry } from "../sim/belfry.ts";
 import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
@@ -72,6 +73,17 @@ export function balticFlagship(seed: number): World {
   return w;
 }
 
+/** The Skerries flagship: a monastery cog, her great bell's two ringers, one novice with a flail, and her abbot (no
+ * witch: one hexing from her yard drowned out what each phase teaches, D097; a second flail on the deck by the
+ * held ringers made the bell's phase a whirl of flails, D099). */
+export function skerriesFlagship(seed: number): World {
+  const { level } = generateShip(seed % 100000, "cog");
+  const w = createWorld(seed, ["monk-bell", "monk-bell", "novice-flail", "abbot*"].join(","), level);
+  w.endless = false;
+  rigBelfry(w);
+  return w;
+}
+
 /** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */
 export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // the Baltic flagship is her own fight: mortar, heel, admiral
@@ -79,6 +91,14 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
     const w = balticFlagship(node.seed);
     w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp;
     w.sea = "baltic";
+    beginBoarding(w);
+    return w;
+  }
+  // the Skerries flagship: the great bell, the drowned, the abbot
+  if (node.kind === "flagship" && fl.run.sea === 1) {
+    const w = skerriesFlagship(node.seed);
+    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.wind = fl.run.wind;
+    boardIn(w, "skerries");
     beginBoarding(w);
     return w;
   }

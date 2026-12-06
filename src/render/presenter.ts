@@ -1,7 +1,8 @@
 // Everything the player sees and hears, driven by sim state and sim events. Nothing here feeds back into the sim.
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT } from "../data/combat.ts";
+import { FEEL } from "../data/feel.ts";
+import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT, BELFRY } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -31,6 +32,7 @@ export interface Settings { shake: number; flash: number }
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 // each talisman rings with its family's voice
+const T_REFILL = 2; // health a frame the captain's bar refills by after a mark
 const FAR_STORM = 600, THUNDER_LAG = 24; // the Strait: frames between far strikes, and how long after the flash the thunder comes
 const FOG_BELL = 720; // frames between the far bell's tolls in the Skerries
 const TALISMAN_VOICE: Record<string, SfxName> = { "salt-compass": "talismanRail", "sea-salt": "talismanRail", "fuse-teeth": "talismanPowder", "scorched-palms": "talismanPowder", "witch-knot": "talismanRope", recoil: "talismanPistol" };
@@ -57,6 +59,8 @@ export class Presenter {
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
   private trophyFlash = 0;
+  private captainHp = 0; // the health the captain's bar shows
+  private rings: { x: number; y: number; t: number }[] = []; // a great toll's rings spreading out from the bell
   private fogBell = 0; // frames left of the far thing behind the ship: the Skerries' bell ringing (its belfry glints), the Strait's far strike
   private flickerX = 0; private flickerT = 0; private boltX = 0; private boltY = 0; private boltT = 0;
   private hudTrophies: readonly TrophyId[] = [];
@@ -115,6 +119,7 @@ export class Presenter {
     const feet = (y: number) => y;
     // in the Skerries a monastery bell tolls far off in the fog, now and then: low, soft-edged, never a monk's toll
     if (this.fogBell > 0) this.fogBell--;
+    for (const g of this.rings) g.t++; this.rings = this.rings.filter((g) => g.t < 22);
     if (w.sea === "skerries" && (w.tick + w.seed * 37) % FOG_BELL === FOG_BELL - 1) { this.snd("fogBell", W * 0.2, 0.8); this.fogBell = 90; }
     // in the Strait lightning strikes far off now and then: the light first, the thunder a long beat after it
     if (w.sea === "strait") { const t = (w.tick + w.seed * 53) % FAR_STORM; if (t === FAR_STORM - 1) this.fogBell = 12; if (t === THUNDER_LAG) this.snd("thunderFar", W * 0.72, 0.9); }
@@ -143,7 +148,9 @@ export class Presenter {
           {
             // a rope-cutter's tell sits on the knot of the sling he is after, not on his body
             const cutter = w.foes.find((f) => f.id === e.id), sling = cutter && foeAttackOf(cutter, e.attack)?.cutsRope ? w.cargo.find((c) => c.id === cutter.brain.slingId) : undefined;
+            const leap = cutter ? foeAttackOf(cutter, e.attack)?.leap : undefined;
             if (sling) this.vfx.tell(sling.x, sling.yardY + 6, true);
+            else if (leap) this.vfx.tell(e.x + e.facing * 14, e.y - 3, false); // a vault: the glint on the planks where the staff goes in
             else this.vfx.tell(e.x - e.facing * 3, e.y - 46, e.unparryable && !(cutter && foeAttackOf(cutter, e.attack)?.wind));
           }
           const windy = !!(w.foes.find((f) => f.id === e.id) && foeAttackOf(w.foes.find((f) => f.id === e.id)!, e.attack)?.wind);
@@ -181,6 +188,12 @@ export class Presenter {
         case "recharge": this.snd("recharge", e.x, 0.8); this.vfx.tell(e.x, e.y, false); this.trophyFlash = Math.max(this.trophyFlash, 30); break;
         case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
         case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
+        case "bellSwing": this.snd("bellCreak", e.x); break;
+        case "mark": this.snd("markTaken", e.x); this.vfx.parry(e.x, e.y + 12, e.y + 40); this.shake(0.6); this.whiteout = Math.max(this.whiteout, 3); this.whiteColor = C.gold3; break;
+        case "greatToll": this.snd("greatToll", e.x); this.rings.push({ x: e.x, y: e.y, t: 0 }); this.shake(0.55); break;
+        case "bellCrash": this.snd("bellCrash", e.x); this.vfx.dust(e.x, e.y, -1, 8); this.vfx.dust(e.x, e.y, 1, 8); this.shake(0.8); break;
+        case "vault": this.snd("vault", e.x); this.vfx.dust(e.x, e.y, -e.dir, 5); this.shake(0.12); break;
+        case "incense": this.snd("incense", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "flicker": this.snd("flicker", e.x, 0.8); this.flickerX = e.x; this.flickerT = 45; break;
         case "lightning": this.snd("lightning", e.x); this.boltX = e.x; this.boltY = e.y; this.boltT = 8; this.whiteout = Math.max(this.whiteout, 3); this.whiteColor = C.steel3; this.shake(0.6); this.flickerT = 0; break;
         case "scrape": this.snd("scrape", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 2); break;
@@ -308,6 +321,8 @@ export class Presenter {
     switch (f.state) {
       // a swing caught on the hero's guard holds the locked-blades pose through the block freeze
       case "climb": return f.brain.climbT >= 1 ? ["hop", 0] : ["climb", f.stateT]; // holding at the head: a still grip, waiting
+      case "rise": return ["climb", f.stateT];
+
       case "attack": {
         // a vault strike runs its windup fast: the windup pose is played through in the vault's own frames
         const base = f.brain.vault ? foeAttackOf(f, f.attack)?.startup : undefined;
@@ -325,7 +340,12 @@ export class Presenter {
       }
       case "hurt": return f.brain.tripped ? ["fallen", f.stateT] : [f.stateLen >= HURT.heavyHitstun ? "hurtheavy" : "hurt", f.stateT];
       case "dead": return ["death", f.stateT];
-      case "move": return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
+      case "move": {
+        // a ringer at the rope while the great bell is drawn back: hauling on it, arms up and down with the swing
+        const b = w.belfry;
+        if (b && b.swingAt >= 0 && f.brain.rope && Math.abs(f.x - f.brain.holdX) < 10) return ["toll", ((w.tick - b.swingAt) % 24) < 12 ? 10 : 34];
+        return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
+      }
       default: return [f.state, f.stateT];
     }
   }
@@ -374,6 +394,7 @@ export class Presenter {
       ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
     }
     this.drawYards(ctx, w);
+    if (w.belfry) this.drawBelfry(ctx, w); // (after the yards: a crate slung there never hides the bell's swing)
     this.drawAims(ctx, w);
     this.drawCargo(ctx, w);
     const gun = w.gun;
@@ -414,6 +435,17 @@ export class Presenter {
           for (let k = 0; k < 4; k++) { const tt = ((w.tick + k * 13) % 40) / 40; ctx.fillStyle = k % 2 ? C.gold3 : C.gold2; ctx.fillRect(Math.round(at.x - 8 + ((k * 7 + f.id * 3) % 16)), Math.round(at.y - f.h - tt * 18), 1, 2); }
         } else for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "gold");
       }
+      // a drowned man coming up her side: drawn climbing up the hull below the planks until he is over
+      if (f.state === "rise") at.y += Math.round(28 * (1 - f.stateT / Math.max(1, f.stateLen)));
+      // the abbot's vault: the staff stays planted where he struck it until he is over the top
+      const vd = f.state === "attack" ? foeAttackOf(f, f.attack) : undefined;
+      if (vd?.leap && !f.onGround && f.vy < FEEL.gravityDown * 6) {
+        // planted in the deck and leant on to the top of the arc, and a moment past it; then caught up with him
+        const x0 = f.brain.hopX, y0 = f.brain.hopY, x1 = f.vy < 0 ? at.x : x0 + (at.x > x0 ? 6 : -6), y1 = f.vy < 0 ? at.y - 30 : y0 - 46;
+        for (let k = 0; k <= 30; k++) { const x = Math.round(x0 + ((x1 - x0) * k) / 30), y = Math.round(y0 + ((y1 - y0) * k) / 30); ctx.fillStyle = C.wood2; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = C.wood4; ctx.fillRect(x, y, 1, 1); }
+      }
+      // incense: the abbot's censer smokes at his side while he waits, and trails smoke as it swings
+      if (f.type === "abbot" && f.state !== "dead" && (f.brain.passive || f.attack === "censer" && f.state === "attack")) for (let k = 0; k < 3; k++) { const tt = (w.tick + k * 17) % 50; ctx.globalAlpha = 0.6 - tt / 90; ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(Math.round(at.x - f.facing * 9 + Math.sin((w.tick + k * 20) / 8) * 3), Math.round(at.y - 16 - tt / 2), 3, 2); ctx.globalAlpha = 1; }
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       this.drawTelegraph(ctx, w, f, at);
     }
@@ -452,6 +484,12 @@ export class Presenter {
         ctx.fillStyle = C.green1; ctx.fillRect(x + back * 6, y, 5 * -back, 1);
         ctx.fillStyle = C.green2; ctx.fillRect(x - 2, y - 1, 4, 3);
         ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y, 2, 1);
+      } else if (b.kind === "wave" && b.great) {
+        // the great bell's wave: the planks themselves heave as it runs, a gold crest riding it, dust shaken up behind
+        const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, gy = Math.round(b.y) + 4;
+        for (let dx = -8; dx <= 8; dx++) { const h = Math.round(4 * Math.cos((dx / 8) * Math.PI / 2)); if (h < 1) continue; ctx.fillStyle = C.wood2; ctx.fillRect(x + dx, gy - h, 1, h); ctx.fillStyle = C.wood4; ctx.fillRect(x + dx, gy - h, 1, 1); }
+        ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, gy - 6, 3, 1); ctx.fillStyle = C.gold2; ctx.fillRect(x - 2, gy - 5, 5, 1);
+        ctx.fillStyle = C.wood3; for (let k = 0; k < 3; k++) ctx.fillRect(x - dir * (11 + k * 4), gy - 2 - ((w.tick + k * 2) % 4), 1, 1);
       } else if (b.kind === "wave") {
         // a ringing wave: a bright crescent running along the planks it was struck on, with a dark wake
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, k = b.life, gy = Math.round(b.y) + 4;
@@ -470,6 +508,12 @@ export class Presenter {
       else for (let k = 0; k < Math.abs(t.x1 - t.x0); k++) ctx.fillRect(t.x0 + Math.sign(t.x1 - t.x0) * k, Math.round(t.y + k * t.slope), 1, 1);
     }
     this.drawShellMarks(ctx, w);
+    // «Кадило»: a smoked man has the incense round his head, pale puffs curling up off him while it lasts
+    for (const f of w.foes) if (f.brain.smokeT > 0 && f.state !== "dead") {
+      ctx.globalAlpha = Math.min(0.7, f.brain.smokeT / 40);
+      for (let k = 0; k < 4; k++) { const t = (w.tick + k * 11) % 44, x = Math.round(f.x + Math.sin((w.tick + k * 23) / 9) * 5 + (k - 1.5) * 3), y = Math.round(f.y - f.h + 6 - t / 4); ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(x - 2, y - 1, 4, 3); ctx.fillRect(x - 1, y - 2, 2, 1); }
+      ctx.globalAlpha = 1;
+    }
     // «Рыбацкая сеть»: the net over a held man, a mesh of tarred cord over his body
     for (const f of w.foes) if (f.brain.netT > 0 && f.state !== "dead") {
       const x0 = Math.round(f.x - f.w / 2 - 2), y0 = Math.round(f.y - f.h - 2), x1 = x0 + f.w + 4, y1 = Math.round(f.y);
@@ -478,12 +522,13 @@ export class Presenter {
       for (let y = y0; y <= y1; y += 4) ctx.fillRect(x0, y, x1 - x0 + 1, 1);
     }
     this.vfx.draw(ctx, "front", 0, 0);
-    for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
+    for (const f of w.foes) if (!((enemyType(f.type).marks ?? 1) > 1 && !f.brain.passive)) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist); // (a captain drawn has his bar across the top)
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged; this.hudOffer = w.build.offer ?? null;
     if (this.trophyFlash > 0) this.trophyFlash--;
     this.drawHud(ctx, p);
+    this.drawCaptainBar(ctx, w);
     if (this.deathFade > 0) {
       ctx.globalAlpha = this.deathFade * 0.55;
       ctx.fillStyle = C.sea0;
@@ -551,6 +596,49 @@ export class Presenter {
       if (on) { ctx.fillStyle = C.gold2; for (const [dx, dy] of [[-8, -2], [6, -2], [-8, 10], [6, 10]] as const) { ctx.fillRect(x0 + 4 + dx, y0 + dy, 3, 1); ctx.fillRect(x0 + 4 + dx + (dx < 0 ? 0 : 2), y0 + dy + (dy < 0 ? 0 : -2), 1, 3); } }
       ctx.globalAlpha = 1;
     });
+  }
+
+  /** The Skerries flagship's great bell: a bronze bell on its headstock under the main yard, the rope down to the
+   * ringers; drawn back before a stroke and ringing out after it; after the rope runs free, falling, then lying on
+   * its side on the planks. A toll's rings spread from it. */
+  private drawBelfry(ctx: CanvasRenderingContext2D, w: World): void {
+    const b = w.belfry!, t = w.tick;
+    const fallen = b.fallAt >= 0 ? Math.min(1, (t - b.fallAt) / BELFRY.fall) : 0;
+    let ang = 0;
+    if (b.swingAt >= 0) { const k = (t - b.swingAt) / BELFRY.tell; ang = k < 0.85 ? -0.55 * Math.sin((k / 0.85) * Math.PI / 2) : -0.55 + ((k - 0.85) / 0.15) * 0.75; }
+    else if (t - b.lastToll < 90 && b.fallAt < 0) ang = 0.35 * Math.exp(-(t - b.lastToll) / 24) * Math.cos((t - b.lastToll) / 5);
+    const top = b.y - 24, cy = fallen > 0 ? top + (b.deck - 12 - top) * fallen * fallen : top;
+    if (fallen < 1) {
+      // the headstock under the yard and the wheel the rope runs on
+      ctx.fillStyle = C.wood0; ctx.fillRect(b.x - 14, top - 6, 29, 4); ctx.fillStyle = C.wood2; ctx.fillRect(b.x - 14, top - 6, 29, 1);
+      ctx.fillStyle = C.wood1; ctx.fillRect(b.x + 9, top - 10, 7, 7); ctx.fillStyle = C.wood3; ctx.fillRect(b.x + 11, top - 8, 3, 3);
+    }
+    if (b.fallAt < 0) {
+      // the rope off the wheel's rim, down between the two ringers' hands to its cleat on the planks
+      // (in a ringer's fists while he hauls on it: up with the swing and down)
+      const hauler = b.swingAt >= 0 ? w.foes.find((f) => f.brain.rope && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10) : undefined, up = ((t - b.swingAt) % 24) < 12;
+      const rx = b.x + 12 + Math.round(Math.sin(ang) * 10), ry = top - 4;
+      const cx = hauler ? Math.round(hauler.x + hauler.facing * 4) : b.posts[0] !== b.posts[1] ? Math.round((b.posts[0]! + b.posts[1]!) / 2) : b.posts[0]! + 12, cyd = hauler ? Math.round(hauler.y - (up ? 42 : 24)) : b.deck - 1;
+      ctx.fillStyle = C.wood4;
+      for (let y = ry; y <= cyd; y++) ctx.fillRect(Math.round(rx + ((y - ry) / (cyd - ry)) * (cx - rx)), y, 1, 1);
+      if (!hauler) { ctx.fillStyle = C.wood0; ctx.fillRect(cx - 2, cyd - 1, 5, 2); } // the cleat
+    }
+    // the bell, pivoting at its crown (on its side once down): each screen pixel looks up the bell's own, so a turned
+    // bell has no holes in it; struck, it flashes white for two frames
+    const a = fallen >= 1 ? 1.35 : ang + fallen * 1.35, sin = Math.sin(a), cos = Math.cos(a), flash = t - b.lastToll < 2;
+    const half = (r: number) => (r < 3 ? 4 : r < 16 ? 6 + Math.floor((r - 3) / 4) : 9 + (r - 16));
+    for (let sy = -26; sy <= 26; sy++) for (let sx = -26; sx <= 26; sx++) {
+      const u = sx * cos + sy * sin, v = -sx * sin + sy * cos, r = Math.round(v);
+      if (r < 0 || r > 22 || Math.abs(u) > half(r) + 0.5) continue;
+      ctx.fillStyle = flash ? C.steel3 : r >= 21 ? C.gold0 : u < -half(r) * 0.4 ? C.gold2 : u > half(r) * 0.5 ? C.gold0 : C.gold1;
+      ctx.fillRect(Math.round(b.x + sx), Math.round(cy + sy), 1, 1);
+    }
+    // a toll's rings, from the bell's mouth: thick and bright gold, then pale, then gone
+    for (const g of this.rings) {
+      const rad = 10 + g.t * 2.4; ctx.globalAlpha = Math.max(0, 1 - g.t / 22); ctx.fillStyle = g.t < 4 ? C.gold3 : g.t < 10 ? C.gold2 : C.sea5;
+      for (let k = 0; k < 48; k++) { const th = (k / 48) * Math.PI * 2; ctx.fillRect(Math.round(g.x + Math.cos(th) * rad) - 1, Math.round(g.y + Math.sin(th) * rad * 0.6) - 1, 2, 2); }
+      ctx.globalAlpha = 1;
+    }
   }
 
   /** A storm: the light gone grey, rain driven across, a pale flicker crawling on a masthead before the strike, and
@@ -818,6 +906,25 @@ export class Presenter {
   }
 
   /** Posture grows from the centre over the head; for foes a thin health line sits under it. */
+  /** A captain in the fight (one with deathblow marks, drawn): a long bar across the top, his health and his balance,
+   * and a gold pip for each deathblow he still has to take. No name, no text. */
+  private drawCaptainBar(ctx: CanvasRenderingContext2D, w: World): void {
+    const f = w.foes.find((o) => (enemyType(o.type).marks ?? 1) > 1 && !o.brain.passive && o.state !== "dead");
+    if (!f) return;
+    // the health shown climbs back up over a second after a mark (the bar refilling is the news), falls at once
+    this.captainHp = f.hp < this.captainHp ? f.hp : Math.min(f.hp, this.captainHp + T_REFILL);
+    const T = enemyType(f.type), x0 = W / 2 - 70, y = 12, k = Math.max(0, this.captainHp) / T.hp, q = Math.min(1, f.posture / POSTURE.enemyMax);
+    ctx.fillStyle = C.ink; ctx.fillRect(x0 - 1, y - 1, 142, 7);
+    ctx.fillStyle = C.red0; ctx.fillRect(x0, y, 140, 3); ctx.fillStyle = C.red2; ctx.fillRect(x0, y, Math.round(140 * k), 3);
+    ctx.fillStyle = C.steel0; ctx.fillRect(x0, y + 4, 140, 1); ctx.fillStyle = q > 0.75 ? C.gold3 : C.gold2; ctx.fillRect(x0 + 70 - Math.round(70 * q), y + 4, Math.round(140 * q), 1);
+    for (let i = 0; i < (T.marks ?? 1); i++) {
+      const px = x0 + 146 + i * 8, on = i < f.brain.marks;
+      ctx.fillStyle = C.ink; ctx.fillRect(px - 1, y - 1, 7, 7);
+      ctx.fillStyle = on ? C.gold2 : C.steel0; ctx.fillRect(px + 2, y, 1, 5); ctx.fillRect(px, y + 2, 5, 1); ctx.fillRect(px + 1, y + 1, 3, 3);
+      if (on) { ctx.fillStyle = C.gold3; ctx.fillRect(px + 2, y + 1, 1, 1); }
+    }
+  }
+
   private drawPostureBar(ctx: CanvasRenderingContext2D, f: Fighter, at: { x: number; y: number }, max: number, hp: number) {
     if (f.state === "dead" || (f.posture < 1 && hp < 0)) return;
     if (hp >= 0 && f.posture < 1 && hp >= 1) return;

@@ -58,6 +58,8 @@ export interface AttackDef {
   splinter?: boolean; // along the planks: splinters fly, a barrel in reach is split and lit («Палубный срез»)
   pierce?: boolean; // goes on through the man struck to the next in line, once each («Штопор»)
   pull?: boolean; // a clean hit drags him in to the hero (chain modifier «Крюк в клинке»)
+  leap?: { at: number; past: number }; // at this windup frame he springs off his staff over the man before him and comes down `past` px beyond, turned to strike his back (the abbot's vault, «Прыжок с посохом»)
+  incense?: boolean; // a man it reaches is smoked: for a while he cannot start a blow («Кадило»)
   refund?: boolean; // a clean hit loads an empty pistol (chain modifier «Возврат»)
   chainHit?: boolean; // a clean hit leaps to the next man within reach of it (chain modifier «Цепной»)
   mirror?: boolean; // the blow strikes behind as well as before (chain modifier «Зеркало»)
@@ -109,6 +111,8 @@ export const PLAYER_ATTACKS = {
   t_axe: a({ trail: "heavy", id: "t_axe", startup: 18, active: 4, recovery: 22, reach: [4, 46], height: [-48, -6], damage: 26, posture: 36, blockPosture: 50, knockback: 3.0, hitstop: 9, trauma: 0.55, parryable: true, step: 0.5, heavy: true, splitShield: true }), // «Абордажный топор» (the iron marine's): splits a shield
   t_halberd: a({ trail: "sweep", id: "t_halberd", startup: 14, active: 5, recovery: 20, reach: [2, 48], height: [-20, 0], damage: 10, posture: 26, blockPosture: 18, knockback: 1.4, hitstop: 6, trauma: 0.4, parryable: true, step: 0.4, heavy: true, trip: true, mirror: true }), // «Алебардный мах» (the deckhand's sweep, long-hafted): low and wide both ways, takes feet
   t_ghost: a({ trail: "thrust", id: "t_ghost", startup: 16, active: 3, recovery: 16, reach: [4, 34], height: [-40, -10], damage: 18, posture: 20, blockPosture: 20, knockback: 2.0, hitstop: 7, trauma: 0.4, parryable: false, step: 0, heavy: true, ghost: true }), // «Призрачный шаг» (the fog-shade's): gone, and at his back
+  t_censer: a({ trail: "sweep", id: "t_censer", startup: 14, active: 20, recovery: 20, reach: [2, 44], height: [-40, -6], damage: 7, posture: 14, blockPosture: 12, knockback: 1.4, hitstop: 5, trauma: 0.32, parryable: true, step: 0.2, heavy: true, rehit: 10, mirror: true, incense: true }), // «Кадило» (the abbot's censer): swung round both ways twice, the smoke stops the men it reaches from striking
+  t_vault: a({ trail: "heavy", id: "t_vault", startup: 36, active: 4, recovery: 18, reach: [4, 40], height: [-44, -8], damage: 22, posture: 34, blockPosture: 30, knockback: 3.0, hitstop: 8, trauma: 0.5, parryable: false, step: 0, heavy: true, leap: { at: 4, past: 24 } }), // «Прыжок с посохом» (the abbot's vault): over the man before him, and his back struck on landing
   t_harpoon: a({ trail: "none", id: "t_harpoon", startup: 12, active: 2, recovery: 18, reach: [0, 0], height: [0, 0], damage: 6, posture: 14, blockPosture: 0, knockback: 0, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true, harpoon: true }), // «Гарпун» (the deckhand's hook, on a line): hauls a man across the deck
   t_chain: a({ trail: "none", id: "t_chain", startup: 16, active: 1, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.5, parryable: false, step: 0, heavy: true, chainshot: true }), // «Книппель» (the gunner's): two balls on a chain, whirling down the deck: every rope on its line parts
   t_torch: a({ trail: "none", id: "t_torch", startup: 14, active: 2, recovery: 20, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true, torch: true }), // «Брандерный факел» (the grenadier's fire): a line of fire laid along the planks
@@ -217,6 +221,16 @@ export const ADMIRAL_ATTACKS = {
   cut: a({ trail: "light", id: "cut", startup: 18, active: 3, recovery: 18, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 20, knockback: 2.4, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
   bosun: a({ trail: "light", tell: [16, -34], id: "bosun", startup: 22, active: 41, recovery: 22, reach: [4, 34], height: [-42, -8], damage: 1, posture: 0, blockPosture: 12, knockback: 1.6, hitstop: 4, trauma: 0.3, parryable: true, step: 0.5, heavy: false, rehit: 10 }),
   anchor: a({ answer: "back", trail: "heavy", tell: [6, -48], id: "anchor", startup: 34, active: 4, recovery: 30, reach: [6, 52], height: [-50, 0], damage: 2, posture: 0, blockPosture: 0, knockback: 4.0, hitstop: 8, trauma: 0.6, parryable: false, step: 1.2, heavy: true }),
+} as const;
+
+// The abbot of the fog monastery (the Skerries flagship's captain): a long staff and a censer on a chain. The jab is
+// his plain blow. The censer is swung round three times (each pass can be parried; the third, perfectly parried,
+// reads it), smoking as it goes. The vault: he plants the staff, springs right over the hero and comes down
+// at his back, turned, and strikes: turn round and parry it (perfectly, it is read).
+export const ABBOT_ATTACKS = {
+  jab: a({ trail: "thrust", id: "jab", startup: 18, active: 3, recovery: 18, reach: [4, 44], height: [-36, -14], damage: 1, posture: 0, blockPosture: 18, knockback: 2.4, hitstop: 5, trauma: 0.35, parryable: true, step: 0.9, heavy: false }),
+  censer: a({ trail: "sweep", tell: [14, -30], id: "censer", startup: 26, active: 33, recovery: 24, reach: [4, 46], height: [-40, -6], damage: 1, posture: 0, blockPosture: 14, knockback: 2.0, hitstop: 5, trauma: 0.32, parryable: true, step: 0.3, heavy: false, rehit: 11 }),
+  vault: a({ trail: "heavy", tell: [16, -6], id: "vault", startup: 44, active: 4, recovery: 26, reach: [4, 40], height: [-44, -8], damage: 2, posture: 0, blockPosture: 30, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: true, step: 0.4, heavy: true, leap: { at: 8, past: 26 } }),
 } as const;
 
 // The sparring dummy on the hero's own deck: a straw man on a post whose stick arm swings round on a cord, slow and

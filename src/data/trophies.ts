@@ -3,7 +3,7 @@
 // Heavy with up uses the first, heavy with down the second.
 import type { PlayerAttackId } from "./attacks.ts";
 
-export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley" | "chain" | "torch" | "net" | "cannon" | "vortex";
+export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley" | "chain" | "torch" | "net" | "cannon" | "vortex" | "censer" | "vault";
 
 export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string; attack: string }; attack: PlayerAttackId }> = {
   thrust: { name_ru: "Дуэльный выпад", from: { type: "duelist", attack: "thrust" }, attack: "t_thrust" }, // unblockable, long
@@ -25,6 +25,9 @@ export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string;
   net: { name_ru: "Рыбацкая сеть", from: { type: "cook", attack: "kettle" }, attack: "t_net" }, // a net that holds a man
   cannon: { name_ru: "Пушечный выпад", from: { type: "marine-officer", attack: "lunge" }, attack: "t_cannon" }, // a lunge and a shot at point blank
   vortex: { name_ru: "Штормовой вихрь", from: { type: "storm-witch", attack: "squall" }, attack: "t_vortex" }, // drags men in to the blade
+  // the Skerries flagship's abbot has two
+  censer: { name_ru: "Кадило", from: { type: "abbot", attack: "censer" }, attack: "t_censer" }, // round both ways; the smoke stops a blow
+  vault: { name_ru: "Прыжок с посохом", from: { type: "abbot", attack: "vault" }, attack: "t_vault" }, // over the man and into his back
 };
 
 export const TROPHY_SLOTS = 2;

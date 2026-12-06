@@ -22,6 +22,8 @@ export const TROPHY_ICONS: Record<TrophyId, readonly string[]> = {
   cannon: [".........", "o.o......", ".o.......", "o.o######", "...#####.", "...ww....", "..www....", ".www.....", "........."], // a blade with a pistol's flash at its point
   vortex: ["..#####..", ".#.....#.", "#..###..#", "#.#...#.#", "#.#.#.#.#", "#.#..#..#", "#..##...#", ".#.....#.", "..#####.."], // a spiral of wind
   anchor: ["....o....", "...o.o...", "..#####..", "....#....", "....#....", "....#....", "#...#...#", ".#..#..#.", "..#####.."],
+  censer: ["....#....", "....#....", "....#....", "...ooo...", "..oo.oo..", "..ooooo..", "...ooo...", ".w.....w.", "w...w...w"], // a censer on its chain, its smoke curling
+  vault: ["..w......", "...w.....", "....w..o.", ".....w...", "......w..", "..#.#..w.", "...#....w", "..#.#....", "........."], // a staff planted, a body sprung over a man
 };
 
 // 9x9 icons of the talismans: # steel, o gold or brass, w wood

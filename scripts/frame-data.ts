@@ -32,7 +32,7 @@ for (const id of ["light1", "light2", "light3", "heavy", "lunge", "sweep", "pomm
 }
 for (const T of Object.values(ENEMIES)) for (const id of Object.keys(T.attacks)) {
   const w = createWorld(1, T.id), f = w.foes[0]!;
-  w.player.x = 30;
+  w.player.x = T.attacks[id]!.leap ? f.x - 40 : 30; // (a vault needs planks at the hero's back: at the rail it is refused for a jab)
   w.player.invuln = 1e9; // a hit would freeze the foe and stretch the measured active window
   w.barrels = []; w.cargo = []; // nothing on deck to blow up or fall on the foe being measured
   f.attack = id;

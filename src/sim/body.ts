@@ -1,7 +1,8 @@
 import { FEEL } from "../data/feel.ts";
 import type { Level } from "../data/arena.ts";
-import { OVERBOARD } from "../data/combat.ts";
-import type { Fighter, World } from "./types.ts";
+import { OVERBOARD, MARK } from "../data/combat.ts";
+import { enemyType } from "../data/enemies.ts";
+import type { Fighter, Foe, World } from "./types.ts";
 import { carries, charmFired } from "./mods.ts";
 
 export const approach = (v: number, target: number, step: number) =>
@@ -93,7 +94,17 @@ export function regenPosture(f: Fighter, delay: number, rate: number, max: numbe
 }
 
 export function addPosture(f: Fighter, amount: number, max: number): boolean {
-  f.posture = Math.min(max, f.posture + amount);
+  // a captain who has lost a mark stands steadier: what comes at him rocks him less (his second life is a fight)
+  const steady = f.kind === "foe" && (f as Foe).brain.marks < (enemyType((f as Foe).type).marks ?? 1) ? MARK.steady : 1;
+  f.posture = Math.min(max, f.posture + amount * steady);
   f.postureIdle = 0;
   return f.posture >= max;
+}
+
+/** Can a body w wide and h tall stand at x on the footing at `feet`: inside her rails, planks at that height under
+ * him (not a hatch, not another deck), and no wall or cabin through him. */
+export function standsAt(level: Level, x: number, feet: number, w: number, h: number): boolean {
+  const half = w / 2;
+  return x > level.left + 10 && x < level.right - 10 && Math.abs(groundBelow(level, x, feet - 1) - feet) < 0.5 &&
+    !level.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < feet - 0.5 && s.y1 > feet - h);
 }

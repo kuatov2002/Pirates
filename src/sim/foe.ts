@@ -1,8 +1,8 @@
 import { FEEL } from "../data/feel.ts";
 import { attackLength } from "../data/attacks.ts";
-import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL, CURSED } from "../data/combat.ts";
+import { MARK, POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL, CURSED } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
-import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
+import { approach, integrate, footsteps, regenPosture, setState, groundBelow, standsAt } from "./body.ts";
 import { attackDef, foeStrikesPlayer, readSignature, stepBurn, stepBleed } from "./combat.ts";
 import { carries, charmFired } from "./mods.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
@@ -19,7 +19,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -28,6 +28,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
 const BROKEN_FALLS = 300; // frames a man broken at no health stands open before he goes down on his own
+const T_JAB = "jab"; // the blow a refused vault turns into (the abbot's staff)
 const HOLD_LEAVE = 90; // px: a man at his post leaves it only for a hero this close on his own deck
 const HEAVY_READ = 5; // frames into the hero's heavy windup before a foe in its reach raises his guard against it
 const RANGED_STALE = 150; // frames without a shot or a throw after which a shooter in sight takes the route anyway
@@ -107,6 +108,7 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
 }
 
 export function startFoeAttack(w: World, f: Foe, id: string, chained = false, vault = false): void {
+  if (f.brain.script[0] === id) f.brain.script.shift();
   f.brain.vault = vault; // set before the impact is booked: a vault strike lands at its own beat
   const AI = enemyType(f.type).ai, d = enemyType(f.type).attacks[id]!;
   f.attack = id;
@@ -132,7 +134,8 @@ export function startFoeAttack(w: World, f: Foe, id: string, chained = false, va
     const p = w.player, yd = yardTarget(w, f), sling = w.cargo.filter((c) => c.state === "hanging").sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
     f.brain.slingId = yd ? yd.id : sling ? sling.id : -1;
   }
-  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]) * (f.elite && carries(w, "black-spot") ? CURSED.spotCooldown : 1)); // («Чёрная метка»: the elites hunt him)
+  // («Чёрная метка»: the elites hunt him; a captain who has lost a mark comes on harder)
+  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]) * (f.elite && carries(w, "black-spot") ? CURSED.spotCooldown : 1) * (f.brain.marks < (enemyType(f.type).marks ?? 1) ? MARK.press : 1));
   w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
 }
 
@@ -148,8 +151,18 @@ function aim(w: World, f: Foe): void {
   if (d?.ranged) { const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], tx = barrel && f.brain.aimY === barrel.y - 9 ? barrel.x : p.x; f.brain.aimSlope = Math.max(-MUSKET.maxSlope, Math.min(MUSKET.maxSlope, (f.brain.aimY - my) / Math.max(24, Math.abs(tx - mx)))); }
 }
 
+/** Can he vault the hero now: the hero on his feet on the same planks, and planks at the hero's back to land on. */
+export function canLeap(w: World, f: Foe, d: { leap?: { past: number } }): boolean {
+  const p = w.player, side = Math.sign(p.x - f.x) || f.facing;
+  return !!d.leap && p.onGround && f.onGround && Math.abs(p.y - f.y) < 4 && standsAt(w.level, p.x + side * d.leap.past, p.y, f.w, f.h);
+}
+
 function choose(w: World, f: Foe, dist: number): string {
-  const ws = Object.entries(enemyType(f.type).ai.weights).map(([id, k]) => [id, dist > enemyType(f.type).ai.farDist ? k.far : k.near] as const);
+  // (a vault only with planks at the hero's back to land on; a ringer has both fists on the rope: no hand-bell tolled)
+  const T = enemyType(f.type), ok = (id: string) => (!T.attacks[id]?.leap || canLeap(w, f, T.attacks[id]!)) && !(f.brain.rope && T.attacks[id]?.waves);
+  // a captain's script first (taken off it when it is actually thrown; a vault waits on the top until it can leap)
+  if (f.brain.script.length && ok(f.brain.script[0]!)) return f.brain.script[0]!;
+  const ws = Object.entries(T.ai.weights).filter(([id]) => ok(id)).map(([id, k]) => [id, dist > T.ai.farDist ? k.far : k.near] as const);
   let r = next(w.rng) * ws.reduce((s, [, k]) => s + k, 0);
   for (const [id, k] of ws) { if (r < k) return id; r -= k; }
   return ws[ws.length - 1]![0];
@@ -160,6 +173,9 @@ export function stepFoe(w: World, f: Foe): void {
   if (f.flash > 0) f.flash--; // the white flash counts real frames, so it never outlasts a short freeze by much
   stepBurn(w, f); // a fire on him burns on through a freeze
   // «Рыбацкая сеть»: held in the net: no step, no blow, until it is shaken off (a blow on him cuts him out sooner)
+  if (f.brain.guardT > 0) f.brain.guardT--;
+  if (f.brain.armourT > 0) f.brain.armourT--;
+  if (f.brain.smokeT > 0) { f.brain.smokeT--; f.brain.cooldown = Math.max(f.brain.cooldown, 2); } // («Кадило»: coughing in the incense, he starts no blow)
   if (f.brain.netT > 0) { f.brain.netT--; f.vx = 0; if (f.state === "move" || f.state === "attack") setState(f, "parried", 2); f.brain.cooldown = Math.max(f.brain.cooldown, 2); }
   stepBleed(w, f);
   if (f.freeze > 0) return; // world.step counts hitstop down after every actor has stepped
@@ -220,7 +236,8 @@ export function stepFoe(w: World, f: Foe): void {
       const myRanged = !b.pressIn && Object.values(T.attacks).some(isRangedAttack) && dist > AI.farDist;
       const waiting = myRanged ? rangedBusy : meleeBusy;
       // a man with a post (the flagship's mortar crew) keeps to it while the hero is not on him: he serves it
-      if (b.holdX >= 0 && f.onGround && (Math.abs(p.x - f.x) > HOLD_LEAVE || Math.abs(p.y - f.y) > 30)) {
+      // (a bell's ringer keeps to the rope whatever the hero does, and fights only a hero within his reach there)
+      if (b.holdX >= 0 && f.onGround && (b.rope ? !(dist <= AI.attackDist && Math.abs(p.y - f.y) < 20) : Math.abs(p.x - f.x) > HOLD_LEAVE || Math.abs(p.y - f.y) > 30)) {
         f.vx = approach(f.vx, Math.abs(b.holdX - f.x) > 3 ? Math.sign(b.holdX - f.x) * AI.walkSpeed : 0, FEEL.groundAccel * 0.6);
         if (Math.abs(b.holdX - f.x) <= 3) f.facing = (Math.sign(p.x - f.x) || f.facing) as 1 | -1;
         footsteps(w, f);
@@ -390,9 +407,8 @@ export function stepFoe(w: World, f: Foe): void {
         // out of the fog behind the hero, already facing him
         // on the hero's own footing: behind him if a body fits there (no wall, planks underfoot), else the nearest
         // spot behind that fits, else the same in front
-        const L = w.level, feet = p.onGround ? p.y : groundBelow(L, p.x, p.y - 1), half = f.w / 2;
-        const fits = (x: number) => x > L.left + 10 && x < L.right - 10 && Math.abs(groundBelow(L, x, feet - 1) - feet) < 0.5 &&
-          !L.solids.some((s) => s.x0 + 2 < x + half && s.x1 - 2 > x - half && s.y0 < feet - 0.5 && s.y1 > feet - f.h);
+        const L = w.level, feet = p.onGround ? p.y : groundBelow(L, p.x, p.y - 1);
+        const fits = (x: number) => standsAt(L, x, feet, f.w, f.h);
         const tp = d.teleport, reach = enemyType(f.type).attacks[tp.into]!.reach[1];
         // (the nearest to his usual stride first, up to 40 px out, all of them behind before any in front)
         const offs = [...Array(14).keys()].map((k) => 14 + k * 2).filter((o) => o <= Math.min(40, reach + 8)).sort((a, b) => Math.abs(a - tp.behind) - Math.abs(b - tp.behind));
@@ -409,8 +425,20 @@ export function stepFoe(w: World, f: Foe): void {
         startFoeAttack(w, f, d.teleport.into, true);
         break;
       }
+      if (d.leap && f.stateT === d.leap.at) {
+        // the vault: off the staff, up over the hero and down at his back; with no planks for him there (a hatch, a
+        // wall, the rail) or the hero on another footing, he stays and strikes from where he stands
+        const side = Math.sign(p.x - f.x) || f.facing, tx = p.x + side * d.leap.past, T = d.startup - d.leap.at - 6;
+        if (canLeap(w, f, d)) {
+          f.vx = (tx - f.x) / T; f.vy = -FEEL.gravityDown * T / 2; f.onGround = false; b.hopX = f.x + side * 14; b.hopY = f.y; // (where the staff is planted)
+          w.events.push({ t: "vault", x: f.x, y: f.y, dir: side });
+        } else if (T_JAB in enemyType(f.type).attacks) { startFoeAttack(w, f, T_JAB); break; } // (the hero moved since: its own blow, its own booking) // no leap to be had: the staff jabbed instead, from the ground
+      }
+      // down at his back: turned to him before the blow
+      if (d.leap && f.onGround && f.stateT > d.leap.at + 2 && f.stateT < d.startup) f.facing = p.x >= f.x ? 1 : -1;
       if (d.rehit && f.swingHit && (f.stateT - d.startup) % d.rehit === 0) f.swingHit = false; // a whirl can catch you again
-      if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
+      if (d.leap && !f.onGround && f.stateT < d.startup) { /* in the air over him: his own arc */ }
+      else if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
       else f.vx = approach(f.vx, 0, 0.35);
       if (f.stateT === d.startup) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "foe" });
       if (d.ranged && f.stateT === d.startup) {
@@ -537,6 +565,11 @@ export function stepFoe(w: World, f: Foe): void {
       // a hop up beside a deck: no drift until the feet are over the lip, then across onto the planks
       steerHop(f, { x: b.hopX, lip: b.hopY, up: b.hopUp });
       if ((f.onGround && f.stateT > 4) || ends) { setState(f, "move"); f.vx = 0; b.hopUp = false; }
+      break;
+    case "rise":
+      // up her side hand over hand and over onto the planks: nothing else until he stands on them
+      f.vx = 0;
+      if (ends) { setState(f, "move"); if (b.cooldown < 24) b.cooldown = 24; }
       break;
     case "parried":
     case "pulled":

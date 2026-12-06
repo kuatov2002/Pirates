@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, DUMMY_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, ABBOT_ATTACKS, DUMMY_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -37,6 +37,7 @@ export interface EnemyType {
   attacks: Record<string, AttackDef>;
   ai: EnemyAI;
   shield?: boolean;
+  marks?: number; // deathblows it takes to fell him (a captain: 2; the first takes a mark and he fights on)
 }
 
 // Group combat: at most this many foes commit to an attack at once; the rest circle at a distance.
@@ -68,6 +69,13 @@ export const ADMIRAL_AI: EnemyAI = {
   openingDelay: 50, cooldown: [24, 52], afterHurtCooldown: 20, idealDist: [28, 44], attackDist: 58, farDist: 36, walkSpeed: 1.1,
   weights: { cut: { near: 0.5, far: 0.15 }, bosun: { near: 0.3, far: 0.35 }, anchor: { near: 0.2, far: 0.5 } },
   guardReactDist: 46, guardChance: 0.55, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "cut",
+};
+
+// the abbot: keeps a staff's length, vaults from further off, reads a mash and answers with the jab
+export const ABBOT_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [26, 56], afterHurtCooldown: 22, idealDist: [32, 48], attackDist: 64, farDist: 40, walkSpeed: 1.0,
+  weights: { jab: { near: 0.5, far: 0.15 }, censer: { near: 0.35, far: 0.25 }, vault: { near: 0.15, far: 0.6 } },
+  guardReactDist: 46, guardChance: 0.5, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "jab",
 };
 
 // the sparring dummy: stands on his post, swings at a hero in front of him now and then, never moves
@@ -167,6 +175,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
   dummy: { id: "dummy", name_ru: "Соломенный болван", sea: "home", hp: 60, w: 14, h: 40, attacks: DUMMY_ATTACKS, ai: DUMMY_AI },
   admiral: { id: "admiral", name_ru: "Адмирал Ганзы", sea: "baltic", hp: 140, w: 15, h: 43, attacks: ADMIRAL_ATTACKS, ai: ADMIRAL_AI },
+  abbot: { id: "abbot", name_ru: "Настоятель туманной обители", sea: "skerries", hp: 150, w: 17, h: 44, attacks: ABBOT_ATTACKS, ai: ABBOT_AI, marks: 2 },
 };
 
 export function enemyType(id: string): EnemyType {

@@ -5,8 +5,8 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, TATTOOS, inkOn } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, LIGHTHOUSE, CURSED } from "../data/combat.ts";
-import { approach, integrate, footsteps, regenPosture, setState, addPosture, groundBelow } from "./body.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, TROPHY_G7, LIGHTHOUSE, CURSED } from "../data/combat.ts";
+import { approach, integrate, footsteps, regenPosture, setState, addPosture, groundBelow, standsAt } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe, hurtFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
 import { strikeBell } from "./hub.ts";
@@ -26,7 +26,7 @@ export function createPlayer(x: number, y: number): Player {
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, airJumped: false, loaded: true, hook: null,
-    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, misfireUntil: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
+    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, misfireUntil: -1, vaultAt: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
 
@@ -239,6 +239,19 @@ function ghostStep(w: World, p: Player): void {
   w.events.push({ t: "appear", x: p.x, y: p.y });
   p.x = x; p.y = f.y; p.vx = 0; p.facing = -behind as 1 | -1;
   w.events.push({ t: "appear", x: p.x, y: p.y });
+}
+
+/** «Прыжок с посохом»: the staff planted, he springs over the nearest man before him on his footing and comes down
+ * at his back, turned to strike it. Nobody there, or no planks to come down on: the plant only, no leap. */
+function vaultOver(w: World, p: Player, d: AttackDef): void {
+  const f = w.foes.filter((o) => o.state !== "dead" && !o.over && o.onGround && Math.sign(o.x - p.x) === p.facing && Math.abs(o.x - p.x) < TROPHY_G7.vaultRange && Math.abs(o.y - p.y) < 4).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  w.events.push({ t: "vault", x: p.x, y: p.y, dir: p.facing });
+  if (!f || !p.onGround) return;
+  const tx = f.x + p.facing * d.leap!.past;
+  if (!standsAt(w.level, tx, f.y, p.w, p.h)) return;
+  // up under the cut gravity (jump not held), down under the fall's: the arc that lands at the windup's end
+  const T = d.startup - d.leap!.at - 5, up = FEEL.jumpCutGravity, down = FEEL.gravityDown, v = T / (1 / up + 1 / Math.sqrt(up * down));
+  p.vx = (tx - p.x) / T; p.vy = -v; p.onGround = false; p.jumpHeld = false; p.vaultAt = f.id;
 }
 
 /** «Гарпун»: the line flies to the first man in front within its throw and hauls him across the deck. */
@@ -487,7 +500,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       // a shut chest stops the step: he hacks at the lock, he does not walk through it
       if (p.onGround && w.chests.some((c) => !c.open && Math.abs(c.y - p.y) < 4 && (c.x - p.x) * p.facing > 0 && (c.x - p.x) * p.facing < 20)) p.vx = 0;
       if (p.onGround) keepOnLedge(w, p);
-      else p.vx = approach(p.vx, 0, 0.35);
+      else if (!(d.leap && p.stateT < d.startup)) p.vx = approach(p.vx, 0, 0.35); // (sprung off the staff: his own arc)
       if (p.stateT === d.startup) w.events.push({ t: "strike", id: p.id, attack: p.attack, x: p.x, y: p.y, facing: p.facing, heavy: d.heavy, kind: "player" });
       if (d.rehit && p.stateT > d.startup && (p.stateT - d.startup) % d.rehit === 0) p.swingHit = false; // a whirl bites again
       // the anchor into the planks: over a hold the deck gives under it, and the sea comes in below
@@ -518,6 +531,9 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (d.dirk && p.stateT === d.startup) { w.bullets.push({ x: p.x + p.facing * 10, y: p.y - 28, x0: p.x, vx: p.facing * DIRK.speed, life: DIRK.life, owner: p.id, kind: "dirk" }); w.events.push({ t: "throw", x: p.x, y: p.y - 28, kind: "dirk" }); }
       if (d.splinter && p.stateT === d.startup && p.onGround) splitPlanks(w, p, d);
       if (d.ghost && p.stateT === d.startup - 4) ghostStep(w, p);
+      if (d.leap && p.stateT === d.leap.at) vaultOver(w, p, d);
+      // down at his back: turned to the man he went over before the blow
+      if (d.leap && p.onGround && p.stateT > d.leap.at + 2 && p.stateT < d.startup) { const f = w.foes.find((o) => o.id === p.vaultAt); if (f) p.facing = f.x >= p.x ? 1 : -1; }
       // «Маяк»: the blade flashes as it strikes: the men just past its reach, facing it, are dazzled and reel
       if (d.flash && p.stateT === d.startup) {
         w.events.push({ t: "flash", x: p.x + p.facing * 14, y: p.y - 30 });

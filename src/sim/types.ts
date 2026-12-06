@@ -7,7 +7,7 @@ export type PlayerState =
   | "hurt" | "dead" | "shoot" | "reload" | "hook" | "zip" | "finisher" | "climb";
 
 export type FoeState =
-  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled" | "hop" | "climb";
+  | "move" | "attack" | "guard" | "guardhit" | "parried" | "hurt" | "stagger" | "dead" | "dodge" | "pulled" | "hop" | "climb" | "rise"; // rise: a drowned man climbing up her side onto the planks
 
 export interface Fighter {
   id: number;
@@ -60,6 +60,7 @@ export interface PlayerExtra {
   recoilUntil: number; // "Отдача": until this tick (the smoke of his last shot) a blow carrying it knocks back three times as hard
   twinLeft: number; // "Двойник": the blow under way is swung once more
   misfireUntil: number; // «Мокрый порох»: until this tick the next blow is doubled
+  vaultAt: number; // «Прыжок с посохом»: the id of the man he has sprung over (he lands turned to him)
   upFor: number; // frames up has been held
   downFor: number; // frames down has been held
   chainIx: number; // the slot of the blade chain the next light press starts from
@@ -114,6 +115,12 @@ export interface FoeBrain {
   lastMelee: number; // tick of his last blade attack: turns go round
   queueT: number; // frames he has waited his turn at a takeoff
   netT: number; // frames he is still held in «Рыбацкая сеть»
+  marks: number; // deathblows still to take before he falls (a captain has two)
+  script: string[]; // blows he will throw next, in this order, before he chooses again (a captain showing his hand)
+  smokeT: number;
+  guardT: number; // frames he is untouchable (a captain getting up after a mark taken): blows ring off
+  armourT: number; // frames no blow stops his windup (a captain coming again after a mark)
+  rope: boolean; // a great bell's ringer: held to his post at the rope, he fights only a hero within his reach // frames the incense of «Кадило» still keeps him from starting a blow
   stuckAt: number; // tick his wait last ran out of patience (the queue counts as stuck for a second after)
   gunOffUntil: number; // a gunner who gave his place up to a stuck queue fights with the rammer till this tick
   goingTo: number; // x of the takeoff his route walks him to this frame (NaN when none)
@@ -139,6 +146,7 @@ export interface Bullet {
   kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt" | "roundshot" | "chainshot" | "dirk";
   fuse?: number; // grenades lie on the deck this long, then blow
   dud?: boolean; // wet powder: the fuse fizzles out
+  great?: boolean; // a great bell's wave: the planks themselves heave (drawn as such, never as a monk's)
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
   hitIds?: number[]; // a wave that rolls on through: whom it has already struck
 }
@@ -152,6 +160,19 @@ export interface Coin { x: number; y: number; vx: number; vy: number; taken: boo
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
 /** The Baltic flagship: her mortar and its powder, the shells in the air, her phase, the men at the mortar, her admiral. */
+/** The Skerries flagship's three phases (sim/belfry.ts). */
+export interface Belfry {
+  phase: 1 | 2 | 3;
+  x: number; y: number; // the bell's mouth, hanging under the main yard
+  deck: number; // the planks under it
+  ringers: number[]; posts: number[];
+  nextToll: number; swingAt: number; // tick of the next stroke; tick the swing before it began (-1: still)
+  lastToll: number; // tick of the last stroke (the ring dies away from it)
+  fallAt: number; // tick the rope ran free (-1: hanging); it lies on the planks from fallAt + BELFRY.fall
+  drowned: number; riseAt: number; risen: number[]; // still to come up; tick the next comes; ids of those come up
+  abbot: number;
+}
+
 export interface Boss {
   phase: 1 | 2 | 3;
   mortar: { x: number; y: number; facing: number };
@@ -180,6 +201,12 @@ export type SimEvent =
   | { t: "guardbreak"; x: number; y: number; target: Kind }
   | { t: "stagger"; x: number; y: number }
   | { t: "finisher"; x: number; y: number; dir: number }
+  | { t: "vault"; x: number; y: number; dir: number } // a staff planted and a body sprung off it (the abbot's vault, «Прыжок с посохом»)
+  | { t: "incense"; x: number; y: number } // a man caught in the censer's smoke
+  | { t: "mark"; x: number; y: number; left: number } // a captain's deathblow mark taken: he fights on
+  | { t: "bellSwing"; x: number; y: number } // the great bell drawn back on its headstock: a toll is coming
+  | { t: "greatToll"; x: number; y: number } // the great bell struck: a wave runs out along the planks
+  | { t: "bellCrash"; x: number; y: number } // the great bell down on the deck
   | { t: "death"; x: number; y: number; kind: Kind }
   | { t: "shot"; x: number; y: number; dir: number; feet: number; by: Kind; bolt?: boolean; slope?: number }
   | { t: "bulletHit"; x: number; y: number; dir: number; target: Kind | "none" }
@@ -248,6 +275,7 @@ export interface World {
   level: Level;
   seed: number;
   sea?: import("../data/seas.ts").SeaId; // the sea she was boarded in (its sky, its far shore); none in a duel or at home
+  belfry?: Belfry; // the Skerries flagship: her great bell, her drowned, her abbot
   tick: number;
   rng: Rng;
   prevHeld: number;

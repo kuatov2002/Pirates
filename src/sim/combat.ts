@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, CURSED, SYNERGY } from "../data/combat.ts";
+import { MARK, PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, TROPHY_G7, CURSED, SYNERGY } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -56,9 +56,10 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       p.parryWindow = PARRY.perfectWindow;
       addPosture(p, PARRY.perfectPostureCost, POSTURE.playerMax);
       setState(p, "deflect", 12);
-      const broken = addPosture(foe, PARRY.perfectPostureToAttacker * (d.heavy ? 1.4 : 1), POSTURE.enemyMax);
-      // a string of cuts (the boatswain's squall) is turned aside cut by cut and he presses on; the last one throws him
+      // a string of cuts (the boatswain's squall, the censer) is turned aside cut by cut and he presses on; the last one
+      // throws him: only that one rocks his balance in full (each pass in full broke him on the spot)
       const more = !!d.rehit && foe.stateT + d.rehit < d.startup + d.active;
+      const broken = addPosture(foe, PARRY.perfectPostureToAttacker * (d.heavy ? 1.4 : 1) * (more ? PARRY.passShare : 1), POSTURE.enemyMax);
       if (broken) stagger(w, foe);
       else if (more) { foe.vx = dir * 0.8; foe.swingHit = true; }
       else { setState(foe, "parried", 24); foe.vx = dir * 2.4; }
@@ -130,6 +131,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   const behind = !!d.mirror && !p.backHit && isActive(p, d) && overlaps({ ...p, facing: -p.facing as 1 | -1 }, d, foe);
   if (!behind && (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe))) return;
   if (foe.state === "dead" || foe.state === "dodge") return;
+  // «Кадило»: the smoke reaches him whether the blow lands or rings off his guard
+  if (d.incense) { if (foe.brain.smokeT === 0) w.events.push({ t: "incense", x: foe.x, y: foe.y - foe.h + 6 }); foe.brain.smokeT = TROPHY_G7.censerSmoke; }
   // a man on the ratlines has a fist round them: a light blow rings off his hold, a heavy tears him loose (his balance,
   // not his blood) and he will not try the ratlines again for a while
   if (foe.state === "climb" && (d.heavy || p.attack === "heavy")) {
@@ -275,9 +278,12 @@ export function stepBleed(w: World, f: Foe): void {
 const BREAKOUT_WINDOW = 60; // frames: two blows inside this press a foe with a breakout into it
 
 export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, push: number, at: { x: number; y: number }, heavy: boolean, stop: number): void {
+  // a captain getting up after a mark taken, or one still waiting aloof for his phase: the blow rings off his guard,
+  // no harm done (his ship's lessons come first; he is not to be taken before them)
+  if (foe.brain.guardT > 0 || (foe.brain.passive && (enemyType(foe.type).marks ?? 1) > 1)) { freeze(foe, 3); w.events.push({ t: "block", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe" }); return; }
   foe.hp = Math.max(0, foe.hp - damage);
   foe.flash = HURT.flashFrames;
-  foe.vx = push;
+  foe.vx = foe.brain.rope ? 0 : push; // (a bell's ringer keeps his fists on the rope)
   freeze(foe, stop);
   foe.brain.blocksInRow = 0; foe.brain.heavyBlocked = false;
   foe.brain.taken++;
@@ -295,7 +301,7 @@ export function hurtFoe(w: World, foe: Foe, damage: number, posture: number, pus
   if (foe.state === "attack") {
     const d = enemyType(foe.type).attacks[foe.attack];
     // a breakout: nothing stops its windup, and the blow rings off it like steel (seen and heard, not just felt)
-    if (d?.armour && foe.stateT < d.startup) { w.events.push({ t: "block", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe" }); return; }
+    if ((d?.armour || foe.brain.armourT > 0) && foe.stateT < d!.startup) { w.events.push({ t: "block", x: at.x, y: at.y, dir: Math.sign(push) || 1, heavy, target: "foe" }); return; }
     if (d && d.heavy && foe.stateT > d.startup / 2 && foe.stateT < d.startup) return; // armour covers the late windup only
   }
   setState(foe, "hurt", heavy ? HURT.heavyHitstun : HURT.enemyHitstun);
@@ -320,6 +326,21 @@ export function rechargeTrophies(w: World): void {
 
 function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir: number): void {
   rechargeTrophies(w);
+  // a captain with a mark left: the deathblow takes the mark, not his life; he is thrown back, gets his guard and his
+  // breath back, and comes again with the blows worth taking
+  if (foe.brain.marks > 1) {
+    foe.brain.marks--;
+    // down on the planks, his health all back (the bar fills again as it is watched), up again untouchable; his next
+    // blows come through anything thrown at them
+    foe.hp = enemyType(foe.type).hp; foe.posture = 0;
+    setState(foe, "hurt", MARK.down); foe.brain.tripped = true; foe.vx = dir * 3.2; foe.flash = HURT.flashFrames * 2;
+    foe.brain.guardT = MARK.down + MARK.getUp; foe.brain.armourT = MARK.down + MARK.armour; foe.brain.cooldown = 0;
+    foe.brain.script = enemyType(foe.type).id === "abbot" ? ["censer", "vault", "censer"] : [];
+    freeze(p, PLAYER_ATTACKS.finisher.hitstop); freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
+    w.events.push({ t: "finisher", x: at.x, y: at.y, dir });
+    w.events.push({ t: "mark", x: foe.x, y: foe.y - foe.h, left: foe.brain.marks });
+    return;
+  }
   // finishing a read elite takes his signature: into the free slot (up, then down); with both full it is held as an
   // offer, and the hero chooses the slot it replaces by throwing it (heavy+up or heavy+down)
   const t = foe.brain.readT as TrophyId | null;
@@ -380,7 +401,8 @@ export function stepBullets(w: World): void {
       }
       const dir = Math.sign(b.vx);
       // a wave rolls only along the planks it was struck on: where they end, it ends
-      if (b.kind === "wave" && (b.x < w.level.left || b.x > w.level.right || Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4)) > 1)) { b.life = 0; break; }
+      // a wave runs along its planks and dies where they end (a hatch) or where a wall or a step stands in its way
+      if (b.kind === "wave" && (b.x < w.level.left || b.x > w.level.right || Math.abs(groundBelow(w.level, b.x, b.y + 3) - (b.y + 4)) > 1 || w.level.solids.some((s) => b.x > s.x0 && b.x < s.x1 && s.y0 < b.y + 3 && s.y1 > b.y - 6))) { b.life = 0; break; }
       if (b.kind === "wave" && mine) {
         // the hero's own toll: it rings under the feet of every foe on the deck it passes
         const foe = w.foes.find((o) => o.state !== "dead" && o.onGround && Math.abs(b.x - o.x) <= o.w / 2 + 2 && Math.abs(o.y - b.y - 4) < 6 && !b.hitIds?.includes(o.id) && w.tick >= o.brain.tollImmune);

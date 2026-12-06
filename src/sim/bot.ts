@@ -8,6 +8,7 @@ import type { World } from "./types.ts";
 import { nextInChain, techniqueDef } from "../data/chain.ts";
 import { navGraph, surfaceOf, firstMove, takeoff, hopAim, type NavEdge } from "./nav.ts";
 import { wetDepth, swimming } from "./water.ts";
+import { groundBelow } from "./body.ts";
 import { FLOOD, THROWN } from "../data/combat.ts";
 
 export type Policy = "newbie" | "skilled" | "expert";
@@ -26,6 +27,7 @@ export interface Bot {
   tried?: { from: number; key: string; tick: number }; // the last move of a route he made, to see whether it got him off
   barred?: Map<string, number>; // moves that brought him back where he started, set aside until the tick given
   ship?: World["level"]; // the ship those were learnt on: the next ship's surfaces and ticks are her own
+  aimX?: number; // a hop's landing spot: once over it, the steering is let go (held on, a hop onto a crate ran on into the wall)
 }
 
 /** `tune` overrides parts of the policy's profile (for the metrics' alternative models). */
@@ -59,6 +61,10 @@ function decide(b: Bot, w: World): number {
   const { alive, f } = target(w);
   if (w.phase === "dead") return w.phaseT > 40 && w.phaseT % 2 ? A.jump : 0;
   let out = b.plan.shift() ?? 0;
+  if (b.aimX !== undefined) {
+    if (!b.plan.length || p.onGround && p.vy === 0 && p.y < 9999 && b.plan.length < 2) b.aimX = undefined;
+    else if (!p.onGround && ((out & A.right && p.x + p.vx * 6 >= b.aimX) || (out & A.left && p.x + p.vx * 6 <= b.aimX))) out &= ~(A.left | A.right); // (let go before it: the drift carries him on)
+  }
   if (!f || f.state === "dead" || p.state === "dead") return out;
   const dx = f.x - p.x, dist = Math.abs(dx), toward = dx > 0 ? A.right : A.left, away = dx > 0 ? A.left : A.right;
 
@@ -71,9 +77,11 @@ function decide(b: Bot, w: World): number {
     if (b.seen.length > 16) b.seen.shift();
     const d = enemyType(o.type).attacks[o.attack];
     if (!d) continue;
+    if (d.waves && Math.abs(o.y - p.y) > 4) continue; // a wave runs along its own planks only: one struck on another deck never comes
     const arrive = Math.max(1, impactTick(w, o, o.attack) - w.tick);
     const react = int(b.rng, pr.reaction[0], pr.reaction[1]);
-    const to = o.x > p.x ? A.right : A.left, from = o.x > p.x ? A.left : A.right;
+    // (a vault comes down at his back: the parry is turned the other way, to where he will land)
+    const ahead = (o.x > p.x) !== !!d?.leap, to = ahead ? A.right : A.left, from = ahead ? A.left : A.right;
     if (!d.parryable) {
       const right = next(b.rng) < pr.jumpThrust; // how often this player reads the answer correctly
       // backing off a long reach only works with room behind: another man, the hull or the rail there, and he jumps it
@@ -101,12 +109,26 @@ function decide(b: Bot, w: World): number {
       hold(b, at, A.parry, b.policy === "newbie" ? 2 : 3);
     }
   }
+  // a string of passes (a censer, a squall): every pass after the first parried as it comes, off his own frames
+  // (a perfect parry's freeze puts the later ones back, so they are not planned ahead with the first)
+  if (b.policy !== "newbie") for (const o of alive) {
+    const d = o.state === "attack" ? enemyType(o.type).attacks[o.attack] : undefined;
+    if (!d?.rehit || !d.parryable || o.stateT <= d.startup || o.stateT >= d.startup + d.active) continue;
+    const nextPass = d.startup + Math.ceil((o.stateT - d.startup + 1) / d.rehit) * d.rehit;
+    if (nextPass < d.startup + d.active && nextPass - o.stateT === 3 && Math.abs(o.x - p.x) < d.reach[1] + 20) { out |= A.parry; out &= ~(A.left | A.right); out |= o.x > p.x ? A.right : A.left; }
+  }
   // hazards first, even with an answer queued: step out of a scalding puddle, out from under a cut sling or a sagging yard
   const puddle = w.hazards.find((h) => Math.abs(h.x - p.x) <= h.half + 4 && Math.abs(h.y - p.y) < 4);
   const falling = w.cargo.find((c) => (c.state === "cut" || c.state === "falling") && Math.abs(c.x - p.x) < 20);
   const yard = w.yards.find((yd) => (yd.state === "cut" || yd.state === "falling") && p.x > yd.x0 - 6 && p.x < yd.x1 + 6 && p.y > yd.y);
   // a shell's landing marked on the planks: out from under it
   const shell = w.boss?.shells.find((s) => s.flight - s.t < 50 && Math.abs(s.tx - p.x) < 30 && Math.abs(s.ty - p.y) < 20);
+  // a ringing wave with no man's windup behind it (the great bell's) running at him along his planks: jumped as it
+  // comes, at his jump lead
+  const lead = (pr.jumpLead[0] + pr.jumpLead[1]) / 2;
+  const wave = w.bullets.find((q) => q.kind === "wave" && q.owner !== p.id && !w.foes.some((o) => o.id === q.owner) && Math.abs(q.y + 4 - p.y) < 6 &&
+    Math.sign(p.x - q.x) === Math.sign(q.vx) && (Math.abs(p.x - q.x) - p.w / 2) / Math.abs(q.vx) < lead);
+  if (wave && p.onGround && p.state === "move" && b.policy !== "newbie") hold(b, 0, A.jump, 12);
   const danger = puddle ?? falling ?? (shell ? { x: shell.tx } : undefined);
   if (b.policy !== "newbie" && (danger || yard)) {
     const away = yard ? (p.x - yard.x0 < yard.x1 - p.x ? A.left : A.right) : p.x >= danger!.x ? A.right : A.left;
@@ -134,7 +156,8 @@ function decide(b: Bot, w: World): number {
   // open windows: finish a broken guard, punish recovery, otherwise keep a fencing distance and press
   if (f.state === "stagger") return dist > (pr.readsChain ? far : 26) ? toward : w.tick % 2 ? A.light : 0;
   const recovering = f.state === "parried" || f.state === "hurt" || f.state === "pulled" ||
-    (f.state === "attack" && f.stateT > (enemyType(f.type).attacks[f.attack]?.startup ?? 99) + 4);
+    (f.state === "attack" && f.stateT > (enemyType(f.type).attacks[f.attack]?.startup ?? 99) + 4 &&
+      !(enemyType(f.type).attacks[f.attack]?.rehit && enemyType(f.type).attacks[f.attack]!.parryable && f.stateT < enemyType(f.type).attacks[f.attack]!.startup + enemyType(f.type).attacks[f.attack]!.active)); // (a string of passes to parry is still coming)
   if (recovering && dist < far) return out | (w.tick % 6 === 0 ? A.light : 0);
   if (dist > far) out |= toward;
   else if (dist < near) out |= away;
@@ -161,7 +184,7 @@ function swimUp(b: Bot, w: World, f: World["foes"][number]): number {
   if (to && w.tick % SWIM_STROKE === 0 && wetDepth(w, p) < p.h * FLOOD.leap) {
     const at = hopAim(p.x, to), dir = at > p.x + 1 ? A.right : at < p.x - 1 ? A.left : 0;
     const late = p.y - p.h < to.y + DECK_UNDER ? 0 : 8; // a head under the deck's underside clears it first
-    hold(b, 0, A.jump, 18); hold(b, late, dir, 26);
+    hold(b, 0, A.jump, 18); hold(b, late, dir, 26); b.aimX = undefined; // (a leap is steered all the way: its own arc, no hop's aim)
     return b.plan.shift() ?? A.jump;
   }
   // (under the way up until he leaps; rising with his head above the deck's underside, across for it at once)
@@ -212,7 +235,10 @@ function route(b: Bot, w: World, f: World["foes"][number]): number | null {
   // (a head already above the deck's underside, DECK_UNDER px below its top, cannot meet it: steer at once, sliding
   // up its side; waiting the usual frames let a 40 px hop out of a hatch come down short of the lip)
   const aim = hopAim(at, to), dir = aim > p.x + 1 ? A.right : aim < p.x - 1 ? A.left : 0, rise = p.y - to.y;
-  const late = rise - p.h - DECK_UNDER <= 0 ? 0 : rise > 8 ? Math.min(16, Math.ceil(rise / 4)) : 2;
-  hold(b, 0, A.jump, 18); hold(b, late, dir, 28);
+  // (standing under an opening in that deck, a hatch, there is no underside over his head: across at once too, up the
+  // hatch's edge, or a hop out of a deep hold peaks with his feet short of the lip)
+  const open = groundBelow(L, p.x, to.y - 1) > to.y + 1;
+  const late = rise - p.h - DECK_UNDER <= 0 || open ? 0 : rise > 8 ? Math.min(16, Math.ceil(rise / 4)) : 2;
+  hold(b, 0, A.jump, 18); hold(b, late, dir, 28); b.aimX = wetDepth(w, p) > 2 ? undefined : aim; // (out of water a hop is steered all the way)
   return A.jump;
 }
