@@ -192,6 +192,14 @@ export function render(g: Game, alpha: number): void {
       drawEntry(ctx, next, false, g.journal.keepsake, x, y);
       if (t < 40 && (t >> 2) % 2 === 0) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y - 1, 20, 1); ctx.fillRect(x - 1, y + 30, 20, 1); ctx.fillRect(x - 1, y, 1, 30); ctx.fillRect(x + 18, y, 1, 30); }
     }
+    // the man whose blow it was, stood on the planks under the red pennant his ship will fly on the next voyage's chart
+    // (what killed him seen, and that it is remembered: second stage, research/audit/critic-stage2.md, blocker 2)
+    if (fl.run.state === "dead" && fl.slain && fl.endT >= DEATH_END.open) {
+      const kx = W / 2 - 50, ky = H - 12, t = g.presenter.ticks();
+      ctx.fillStyle = C.ink; ctx.fillRect(kx - 14, ky, 28, 3); ctx.fillStyle = C.wood2; ctx.fillRect(kx - 13, ky, 26, 1);
+      g.presenter.drawStill(ctx, fl.slain.type, kx, ky, 1, t);
+      const py = ky - 62, fl2 = (t >> 4) % 2; ctx.fillStyle = C.ink; ctx.fillRect(kx - 12, py, 1, 20); ctx.fillRect(kx - 11, py - 1, 10, 7); ctx.fillStyle = C.red2; ctx.fillRect(kx - 11, py, 9, 5 - fl2); ctx.fillStyle = C.steel3; ctx.fillRect(kx - 8, py + 1, 2, 2);
+    }
     // lost in the first sea on the hearts he was made with: beside it, six hearts with four lit and a gold arrow up:
     // up opens the articles at the hearts line (an easier sea offered where the stuck player is, without shame)
     if (offerHearts(g)) {

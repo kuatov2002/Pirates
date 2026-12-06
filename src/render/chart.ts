@@ -8,7 +8,7 @@ import { choices, legCost, legFind, fairLegs, type SeaNode } from "../sim/run.ts
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 import { drawVoyageEnd } from "./voyageend.ts";
-import { storesBarrel, coin } from "./port.ts";
+import { storesBarrel, coin, drawPurse } from "./port.ts";
 import { drawHearts } from "./hearts.ts";
 import { chartSea } from "./chartsea.ts";
 import { HEART } from "../data/combat.ts";
@@ -168,16 +168,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   const bx = Math.round(bp.x), by = Math.round(bp.y) + 10;
   if (run.state !== "dead") boat(ctx, bx, by);
   // the purse, then the stores under it, drawn as on the quay; new ones blink (the stores pop in) while they are fresh
-  for (let i = 0; i < run.gold && i < 30; i++) {
-    const fresh = fl.gainedT > 0 && i >= run.gold - fl.goldGained;
-    if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
-    coin(ctx, 9 + i * 6, 30, true);
-  }
-  for (let i = 0; i < Math.max(run.provisions, 0) && i < 20; i++) {
-    const fresh = fl.gainedT > 0 && i >= run.provisions - fl.gained;
-    if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
-    storesBarrel(ctx, 9 + i * 8, 40 - (fresh ? Math.round(fl.gainedT / 20) : 0));
-  }
+  drawPurse(ctx, run.gold, run.provisions, { gold: fl.goldGained > 0, stores: fl.gained > 0, t: fl.gainedT });
   // (hearts a strongroom gave back fill one after the other, gold; a leg paid in health flashes them all)
   const mendFrom = Math.floor((run.hp - (fl.mended ?? 0)) / HEART);
   drawHearts(ctx, fl.mendT ? run.hp - (fl.mended ?? 0) + Math.min(fl.mended ?? 0, Math.floor((MEND_FRAMES - fl.mendT) / 14) * HEART) : run.hp, run.maxHp, 10, 10, (i) =>

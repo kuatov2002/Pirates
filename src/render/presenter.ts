@@ -119,6 +119,13 @@ export class Presenter {
   private frameTicks = 0;
   /** A clock for screens drawn outside the world (the chart). */
   ticks(): number { return ++this.frameTicks; }
+  /** A man of this type standing at (x, y), off the deck (the death chart's killer), in an ink rim. */
+  drawStill(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, facing: 1 | -1, tick: number): void {
+    const s = this.sprites[type]; if (!s) return;
+    const fr = frameAt(s, "idle", tick, true);
+    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, x + ox, y + oy, facing, "ink");
+    drawSprite(ctx, s, fr, x, y, facing, "normal");
+  }
   /** The voyage's sounds, centred. */
   /** (won: the way home after a won voyage has its own bell; after a death it is the restart) */
   flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry" | "mend", won = false): void {
@@ -459,6 +466,15 @@ export class Presenter {
       ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
     }
     this.drawYards(ctx, w);
+    // a ship taken: he plants his red colours in her planks beside him and they run up the staff, with a bell (the win
+    // marked where it happened, where the camera is; second stage, research/audit/newcomer-playtest-2.md)
+    if (w.phase === "won" && w.level.ship && !w.hub) {
+      const p = w.player, k = Math.min(1, w.phaseT / 30), px = Math.round(p.x - p.facing * 12), foot = Math.round(p.y), fy = Math.round(foot - 12 - 26 * k), wave = (this.frameTicks >> 3) % 2;
+      if (w.phaseT === 1) this.snd("taken", p.x);
+      ctx.fillStyle = C.ink; ctx.fillRect(px - 1, foot - 42, 3, 42); ctx.fillStyle = C.wood3; ctx.fillRect(px, foot - 41, 1, 41);
+      const fx = p.facing > 0 ? px - 13 : px + 2; // (streaming away from him, not over him)
+      ctx.fillStyle = C.ink; ctx.fillRect(fx - 1, fy - 1, 14, 10); ctx.fillStyle = C.red2; ctx.fillRect(fx, fy, 12, 8 - wave); ctx.fillStyle = C.red1; ctx.fillRect(fx, fy + 6 - wave, 12, 2); ctx.fillStyle = C.steel3; ctx.fillRect(fx + 5, fy + 2, 3, 3);
+    }
     if (w.belfry) this.drawBelfry(ctx, w); // (after the yards: a crate slung there never hides the bell's swing)
     this.drawAims(ctx, w);
     this.drawCargo(ctx, w);
@@ -1149,6 +1165,13 @@ export class Presenter {
     drawHearts(ctx, p.hp, p.maxHp ?? HEALTH.player, 10, 10, (i) =>
       this.heartHit > 0 && i >= this.heartHitFrom && i <= this.heartHitTo && (this.heartHit >> 2) % 2 === 0 ? C.steel3
         : p.hp > 0 && p.hp <= HEART && i === 0 && this.frameTicks % 40 < 5 ? C.danger : null);
+    // on his last heart the screen's edge reddens and beats with it (low health seen where the eyes are, not only in
+    // a corner: research/audit/critic-stage2.md)
+    if (p.hp > 0 && p.hp <= HEART) {
+      const beat = this.frameTicks % 40, a = beat < 6 ? 0.5 : beat < 14 ? 0.32 : 0.22;
+      for (let k = 0; k < 6; k++) { ctx.globalAlpha = a * (1 - k / 6); ctx.fillStyle = k < 2 ? C.red1 : C.red0; ctx.fillRect(k, k, W - k * 2, 1); ctx.fillRect(k, 269 - k, W - k * 2, 1); ctx.fillRect(k, k, 1, 270 - k * 2); ctx.fillRect(W - 1 - k, k, 1, 270 - k * 2); }
+      ctx.globalAlpha = 1;
+    }
     // the flintlock: bright when loaded, dull when it needs a reload
     const x = 10 + most * HEART_STEP + 1, y = 7;
     ctx.fillStyle = C.ink;

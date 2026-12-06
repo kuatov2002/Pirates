@@ -8,6 +8,7 @@ import { ICONS, COLORS } from "./chainui.ts";
 import { TALISMAN_ICONS, TROPHY_ICONS, ICON_COLORS } from "./icons.ts";
 import { C } from "./scene.ts";
 import { Values } from "./material.ts";
+import { drawText } from "./font.ts";
 import { W, H } from "./screen.ts";
 
 const STALL_X = [70, 210, 350], QUAY_Y = 190;
@@ -39,6 +40,18 @@ export const setPreview = (f: typeof preview) => { preview = f; };
 export const drawPreview = (ctx: CanvasRenderingContext2D, w: Ware | null, x: number, y: number) => preview(ctx, w, x, y);
 /** One barrel of stores, as the quay and the chart both draw it. */
 export const storesBarrel = (ctx: CanvasRenderingContext2D, x: number, y: number) => pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, x, y);
+/** The purse and the stores as the chart and the quay show them: a coin and its count, a barrel and its count, on a
+ * dark plate under the hearts (second stage: rows of 3 px pips counted against prices, 1.05:1 against the land behind
+ * them; research/audit/critic-stage2.md). `fresh`: which count blinks gold (just gained). */
+export function drawPurse(ctx: CanvasRenderingContext2D, gold: number, stores: number, fresh: { gold: boolean; stores: boolean; t: number } | null = null): void {
+  const x = 4, y = 22, blink = (k: boolean) => !!fresh && k && fresh.t > 0 && (fresh.t >> 2) % 2 === 0;
+  ctx.fillStyle = C.wood0; ctx.fillRect(x, y, 66, 16); ctx.fillStyle = C.ink; ctx.fillRect(x + 1, y + 1, 64, 14);
+  ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 4, 8, 8); ctx.fillStyle = C.gold1; ctx.fillRect(x + 5, y + 5, 6, 6); ctx.fillStyle = C.gold2; ctx.fillRect(x + 5, y + 5, 5, 5); ctx.fillStyle = C.gold3; ctx.fillRect(x + 6, y + 6, 2, 1);
+  drawText(ctx, String(Math.max(0, gold)), x + 15, y + 3, blink(fresh?.gold ?? false) ? C.gold3 : C.gold2, 2);
+  storesBarrel(ctx, x + 36, y + 4);
+  drawText(ctx, String(Math.max(0, stores)), x + 46, y + 3, blink(fresh?.stores ?? false) ? C.gold3 : C.wood4, 2);
+}
+
 export function coin(ctx: CanvasRenderingContext2D, x: number, y: number, lit: boolean) {
   ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, 5, 5);
   ctx.fillStyle = lit ? C.gold2 : C.gold0; ctx.fillRect(x, y, 3, 3);
@@ -101,9 +114,8 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
     });
   }
   // the purse, the stores, the hero's health
-  for (let i = 0; i < run.gold && i < 30; i++) coin(ctx, 9 + i * 6, 30, true);
   drawHearts(ctx, run.hp, run.maxHp, 10, 10);
-  for (let i = 0; i < run.provisions && i < 20; i++) storesBarrel(ctx, 9 + i * 8, 40);
+  drawPurse(ctx, run.gold, run.provisions);
 }
 
 /** The harbour behind the stalls and the quay under them, painted once (second stage, fact 3: the quay was a ruled
