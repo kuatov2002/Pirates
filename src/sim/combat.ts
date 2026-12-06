@@ -352,7 +352,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
   foe.hp = 0;
   foe.flash = HURT.flashFrames * 2;
   setState(foe, "dead");
-  foe.vx = dir * 2.8; // the body is thrown clear of the hero so its fall stays visible
+  foe.vx = dir * ((enemyType(foe.type).marks ?? 1) > 1 ? 4.6 : 2.8); // the body is thrown clear of the hero so its fall stays visible (a captain's, further: his is the fall the fight was for)
   freeze(p, PLAYER_ATTACKS.finisher.hitstop);
   freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
   w.slowmoDelay = PLAYER_ATTACKS.finisher.hitstop + 1; // the whole freeze first, then the slow-motion fall

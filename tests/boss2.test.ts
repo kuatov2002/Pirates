@@ -212,8 +212,9 @@ describe("the abbot as a captain", () => {
   it("with no planks at the hero's back he never starts a vault (its tell would lie): he waits on it, then gives it up", () => {
     const w = createWorld(3, "abbot*"), p = w.player, f = w.foes[0]!;
     step(w, 0); p.x = w.level.left + 14; f.x = p.x + 40; f.brain.script = ["vault"]; f.brain.cooldown = 0;
-    const blows: string[] = [];
-    for (let i = 0; i < 400; i++) { p.x = w.level.left + 14; p.invuln = 1e6; step(w, 0); if (f.state === "attack" && f.stateT === 1) blows.push(f.attack); }
+    const blows: string[] = [], at: number[] = [];
+    for (let i = 0; i < 400; i++) { p.x = w.level.left + 14; p.invuln = 1e6; step(w, 0); if (f.state === "attack" && f.stateT === 1) { blows.push(f.attack); at.push(i); } }
+    expect(at[0]).toBeGreaterThanOrEqual(59); // (no blow at all while he waits on it)
     expect(blows).not.toContain("vault"); // no tell that lies
     expect(f.brain.script).toEqual([]); // waited on, then given up (a hero at the rail does not hold him off for ever)
     expect(blows.length).toBeGreaterThan(0); // and he fights on

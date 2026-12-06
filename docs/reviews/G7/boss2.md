@@ -69,7 +69,7 @@ Sources: captures/boss2 (600 shots, stride 6, expert bot, seed 9), and four fram
 - The abbot waiting aft and waking to a toll is a good way to announce phase 3.
 
 ## Resolution (lead)
-To be filled after the fixes (D098).
+Fixed in D098 (pass 1), D099 (pass 2), D100 (pass 3) and D101 (pass 4's minors). The boss passed at pass 4.
 
 ---
 
@@ -150,3 +150,38 @@ The critic used frame-exact replays of seed 11 (q1: every frame, 4560 f) and swe
 - The ringers stay at the rope 100% of the time.
 - The refilling bar and the two pips after the mark.
 - The vault's tell no longer lies.
+
+---
+
+# Pass 4 (feel-critic, 2026-12-06): PASS
+
+## Rubric
+| Item | Score |
+|---|---|
+| Responsiveness | 4 |
+| Readability of threats | 4 |
+| Weight of hits | 4 |
+| Parry satisfaction | 4 |
+| Cause-and-effect clarity | 4 |
+| Want-another-run | 4 |
+
+## Earlier findings
+- Fixed: B1/N5 (one ringer hauls, with no hand-bell), M1 (the dead under the living), M2 (the script waits, then drops the blow), M3 (armour on the censer and the vault).
+- Partly fixed (minor):
+  - M4: the staff on the rise is a thin light line.
+  - M5: the splash is small, and the drowned man comes up at the frame's edge.
+  - M6: the expert bot loops in phase 1 on seeds 2 and 6.
+  - N4: three blows in the second life only for the skilled bot.
+
+## New, minor
+- m1: the captain's body is covered by the hero at his death.
+- m2: the lone drowned man's splash.
+- m3: the staff should be 2 px in the sprite's colours.
+- m4: in the down pull the rope misses the hauler's hands.
+- m5: a 2 s pause while the scripted vault waits.
+- m6: the expert bot's loop.
+- The waiting test checks only the end state.
+
+## Resolution (lead, D101)
+m1, m2, m3, m5 and the test gap are fixed before marking.
+- m4 (the rope's end in the down pull) and m6 (the bot loop) are left for g7.expert-bot and the art pass.

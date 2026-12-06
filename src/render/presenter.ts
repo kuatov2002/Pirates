@@ -448,7 +448,8 @@ export class Presenter {
         // planted in the deck and leant on up to the top of the arc (over the top the sprite carries it, caught up):
         // solid, a point for every pixel of its length, from its foot on the planks to his hands
         const x0 = f.brain.hopX, y0 = f.brain.hopY, x1 = at.x + f.facing * 4, y1 = at.y - 28, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-        for (let k = 0; k <= n; k++) { const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n); ctx.fillStyle = C.wood2; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = C.wood4; ctx.fillRect(x, y, 1, 1); }
+        for (let k = 0; k <= n; k++) { const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n); ctx.fillStyle = C.wood1; ctx.fillRect(x, y, 3, 1); ctx.fillStyle = C.wood2; ctx.fillRect(x + 1, y, 1, 1); }
+        ctx.fillStyle = C.green1; ctx.fillRect(Math.round(x1) - 1, Math.round(y1) - 2, 3, 3); // its knob at his hands
       }
       // incense: the abbot's censer smokes at his side while he waits, and trails smoke as it swings
       if (f.type === "abbot" && f.state !== "dead" && (f.brain.passive || f.attack === "censer" && f.state === "attack")) for (let k = 0; k < 3; k++) { const tt = (w.tick + k * 17) % 50; ctx.globalAlpha = 0.6 - tt / 90; ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(Math.round(at.x - f.facing * 9 + Math.sin((w.tick + k * 20) / 8) * 3), Math.round(at.y - 16 - tt / 2), 3, 2); ctx.globalAlpha = 1; }
@@ -463,6 +464,8 @@ export class Presenter {
     // a 1 px light rim around the hero: he stays findable in a knot of bodies
     { const s = this.sprites.player!, fr = frameAt(s, ptag, pt, LOOP.has(ptag)); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, pa.x + ox, pa.y + oy, p.facing, "rim"); }
     this.drawFighter(ctx, this.sprites.player!, ptag, pt, pa.x, pa.y, p);
+    // a captain's fall is the fight's end: for its first second his body is drawn over the hero who felled him
+    for (const f of w.foes) if (f.state === "dead" && f.stateT < 60 && (enemyType(f.type).marks ?? 1) > 1) { const [tag, t] = this.foeTag(w, f), at = lerp(f); this.drawFighter(ctx, this.sprites[f.type]!, tag, t, at.x, at.y, f); }
     // where a lobbed kettle or grenade will land: a shadow on the deck from the moment it leaves the hand, darker as it falls
     for (const b of w.bullets) {
       if ((b.kind !== "kettle" && b.kind !== "grenade") || b.g === undefined || b.vy === 0) continue;

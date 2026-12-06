@@ -28,7 +28,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
 const BROKEN_FALLS = 300; // frames a man broken at no health stands open before he goes down on his own
-const SCRIPT_WAIT = 120; // frames a captain waits on a scripted blow he cannot throw yet before he gives it up
+const SCRIPT_WAIT = 60; // frames a captain waits on a scripted blow he cannot throw yet before he gives it up
 const T_JAB = "jab"; // the blow a refused vault turns into (the abbot's staff)
 const HOLD_LEAVE = 90; // px: a man at his post leaves it only for a hero this close on his own deck
 const HEAVY_READ = 5; // frames into the hero's heavy windup before a foe in its reach raises his guard against it

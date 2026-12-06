@@ -114,8 +114,9 @@ function rise(w: World, side: number): Foe | undefined {
       return f;
     }
   }
-  // on deck: over her side at that end, onto her uppermost planks there
-  const end = (d: number) => [...Array(12).keys()].map((k) => (d < 0 ? L.left + 14 + k * 6 : L.right - 14 - k * 6)).map((x) => ({ x, y: groundBelow(L, x, -60) })).find((q) => standsAt(L, q.x, q.y, T.w, T.h));
+  // on deck: over her side at that end, onto her uppermost planks there (a body in from the very end: up her side in
+  // full view, not half off the screen)
+  const end = (d: number) => [...Array(12).keys()].map((k) => (d < 0 ? L.left + 26 + k * 6 : L.right - 26 - k * 6)).map((x) => ({ x, y: groundBelow(L, x, -60) })).find((q) => standsAt(L, q.x, q.y, T.w, T.h));
   const at = end(dir) ?? end(-dir);
   if (!at) return undefined;
   const f = createFoe("fog-shade", w.nextId++, at.x, at.y);
