@@ -180,6 +180,11 @@ export const anims = {
   t_ghost: [[PA.t_ghost.startup, { ...TT_WIND, crouch: 12 }], [PA.t_ghost.active, { ...LU_HIT, fx: 30 }], [PA.t_ghost.recovery, LU_FOL]],
   t_harpoon: [[PA.t_harpoon.startup, HP_WIND], [PA.t_harpoon.active + 6, HP_HIT], [PA.t_harpoon.recovery - 6, { ...HP_HIT, bx: 12 }]],
   t_volley: [[4, DRAW], [PA.t_volley.startup - 4, AIM], [6, KICK], [PA.t_volley.recovery - 5, { ...AIM, by: -26, sb: 0.2 }]],
+  t_chain: [[PA.t_chain.startup, { ...HP_WIND, by: -40 }], [PA.t_chain.active + 8, HP_HIT], [PA.t_chain.recovery - 8, { ...HP_HIT, bx: 12 }]],
+  t_torch: [[PA.t_torch.startup, { ...SW_WIND, sa: 1.6 }], [PA.t_torch.active + 6, { ...SW_HIT, sa: 0.3 }], [PA.t_torch.recovery - 6, SW_FOL]],
+  t_net: [[PA.t_net.startup, { ...HP_WIND, bx: -10, by: -42 }], [PA.t_net.active + 6, { ...HP_HIT, by: -36 }], [PA.t_net.recovery - 6, { ...HP_HIT, bx: 12, by: -30 }]],
+  t_cannon: [[4, DRAW], [PA.t_cannon.startup - 4, { ...LU_WIND, bx: 6, by: -26, offWeapon: "flintlock" }], [PA.t_cannon.active, { ...LU_HIT, bx: 24, by: -27, offWeapon: "flintlock" }], [PA.t_cannon.recovery, { ...LU_FOL, bx: 18, by: -27, offWeapon: "flintlock" }]],
+  t_vortex: [[PA.t_vortex.startup, { ...TG_DRAW, crouch: 7 }], [PA.t_vortex.active + 8, { ...TG_PUSH, lean: -4, bx: -12 }], [PA.t_vortex.recovery - 8, { ...TG_PUSH, lean: 0, bx: 6 }]],
   t_gust: [[PA.t_gust.startup, TG_DRAW], [PA.t_gust.active + 8, TG_PUSH], [PA.t_gust.recovery - 8, { ...TG_PUSH, lean: 2, bx: 14 }]],
   // the boatswain's squall: five short cuts, high and low by turns, each its own snap of the wrist
   t_bosun: [[PA.t_bosun.startup, { ...L1_WIND, fy: -30 }], ...Array.from({ length: PA.t_bosun.active / PA.t_bosun.rehit }, (_, i) => [PA.t_bosun.rehit, i % 2 ? { ...L2_CUT, crouch: 4 } : { ...L1_CUT, crouch: 5, fx: 22 }]), [PA.t_bosun.recovery, { ...L1_FOL, crouch: 5 }]],

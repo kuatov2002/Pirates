@@ -3,14 +3,14 @@ import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
 import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD } from "../data/combat.ts";
-import { hurtPlayer, attackDef } from "./combat.ts";
+import { hurtPlayer, attackDef, setAlight } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { stepBoss } from "./boss.ts";
 import { stepHub } from "./hub.ts";
-import { createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
+import { ignite, createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
 import { dispatchHooks, carries, charmFired } from "./mods.ts";
 import { stepStorm } from "./storm.ts";
@@ -80,6 +80,13 @@ function stepHazards(w: World): void {
   for (const h of w.hazards) {
     h.life--;
     if (h.bite > 0) h.bite--;
+    if (h.fire) {
+      // burning planks: a man who stands in them catches, a barrel in them is lit, the flames lick up now and again
+      for (const f of w.foes) if (f.burnT === 0 && f.state !== "dead" && f.onGround && Math.abs(f.x - h.x) <= h.half && Math.abs(f.y - h.y) < 4) setAlight(w, f);
+      for (const b of w.barrels) if (b.alive && b.fuse === 0 && !b.wet && Math.abs(b.x - h.x) <= h.half + 4 && Math.abs(b.y - h.y) < 4) ignite(b, 40);
+      if (h.life % 40 === 0) w.events.push({ t: "burn", x: h.x, y: h.y - 24, caught: false, floor: true });
+      continue;
+    }
     if (h.bite === 0 && p.state !== "dead" && p.invuln === 0 && p.onGround && Math.abs(p.x - h.x) <= h.half && Math.abs(p.y - h.y) < 4) {
       hurtPlayer(w, p, 1, Math.sign(p.x - h.x || 1) * 1.5, { x: p.x, y: p.y - 6 }, false);
       h.bite = THROWN.puddleBite;

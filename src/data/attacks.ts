@@ -47,6 +47,11 @@ export interface AttackDef {
   splitShield?: boolean; // a shield it meets is split from the arm («Абордажный топор»)
   ghost?: boolean; // on the windup's end he is at the nearest man's back, facing him («Призрачный шаг»)
   harpoon?: boolean; // the line flies to the man in front and hauls him in («Гарпун»)
+  chainshot?: boolean; // a chain shot down the deck: parts every rope on its line, wounds the man it meets («Книппель»)
+  torch?: boolean; // lays a line of fire along the planks before him («Брандерный факел»)
+  net?: boolean; // a net over the first man in front: held a while («Рыбацкая сеть»)
+  pointBlank?: boolean; // a clean hit fires a pistol into the man as well («Пушечный выпад»)
+  vortex?: boolean; // the men round him are dragged in to his blade («Штормовой вихрь»)
   volley?: boolean; // three balls fanned on the first live frame («Мушкетный залп»)
   splinter?: boolean; // along the planks: splinters fly, a barrel in reach is split and lit («Палубный срез»)
   pierce?: boolean; // goes on through the man struck to the next in line, once each («Штопор»)
@@ -103,6 +108,11 @@ export const PLAYER_ATTACKS = {
   t_halberd: a({ trail: "sweep", id: "t_halberd", startup: 14, active: 5, recovery: 20, reach: [2, 48], height: [-20, 0], damage: 10, posture: 26, blockPosture: 18, knockback: 1.4, hitstop: 6, trauma: 0.4, parryable: true, step: 0.4, heavy: true, trip: true, mirror: true }), // «Алебардный мах» (the deckhand's sweep, long-hafted): low and wide both ways, takes feet
   t_ghost: a({ trail: "thrust", id: "t_ghost", startup: 16, active: 3, recovery: 16, reach: [4, 34], height: [-40, -10], damage: 18, posture: 20, blockPosture: 20, knockback: 2.0, hitstop: 7, trauma: 0.4, parryable: false, step: 0, heavy: true, ghost: true }), // «Призрачный шаг» (the fog-shade's): gone, and at his back
   t_harpoon: a({ trail: "none", id: "t_harpoon", startup: 12, active: 2, recovery: 18, reach: [0, 0], height: [0, 0], damage: 6, posture: 14, blockPosture: 0, knockback: 0, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true, harpoon: true }), // «Гарпун» (the deckhand's hook, on a line): hauls a man across the deck
+  t_chain: a({ trail: "none", id: "t_chain", startup: 16, active: 1, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.5, parryable: false, step: 0, heavy: true, chainshot: true }), // «Книппель» (the gunner's): two balls on a chain, whirling down the deck: every rope on its line parts
+  t_torch: a({ trail: "none", id: "t_torch", startup: 14, active: 2, recovery: 20, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true, torch: true }), // «Брандерный факел» (the grenadier's fire): a line of fire laid along the planks
+  t_net: a({ trail: "none", id: "t_net", startup: 12, active: 2, recovery: 20, reach: [0, 0], height: [0, 0], damage: 0, posture: 10, blockPosture: 0, knockback: 0, hitstop: 4, trauma: 0.25, parryable: false, step: 0, heavy: true, net: true }), // «Рыбацкая сеть» (the cook's throw): a net over the man in front: he cannot move or strike a while
+  t_cannon: a({ trail: "thrust", id: "t_cannon", startup: 12, active: 3, recovery: 22, reach: [6, 44], height: [-34, -16], damage: 30, posture: 40, blockPosture: 40, knockback: 4.2, hitstop: 10, trauma: 0.6, parryable: false, step: 2.6, heavy: true, pointBlank: true }), // «Пушечный выпад» (the officer's lunge): the point in, and a pistol fired into him
+  t_vortex: a({ trail: "none", id: "t_vortex", startup: 16, active: 2, recovery: 22, reach: [0, 0], height: [0, 0], damage: 0, posture: 16, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.4, parryable: false, step: 0, heavy: true, vortex: true }), // «Штормовой вихрь» (the witch's squall): the wind drawn in: men round him are dragged to the point of his blade
   t_volley: a({ trail: "none", id: "t_volley", startup: 14, active: 1, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.45, parryable: false, step: 0, heavy: true, volley: true }), // «Мушкетный залп» (the musketeer's): three balls fanned
   t_cleave: a({ trail: "heavy", id: "t_cleave", startup: 20, active: 5, recovery: 22, reach: [4, 50], height: [-50, -8], damage: 30, posture: 40, blockPosture: 50, knockback: 4.2, hitstop: 8, trauma: 0.55, parryable: true, step: 0.6, heavy: true }),
   finisher: a({ id: "finisher", startup: 8, active: 3, recovery: 26, reach: [0, 30], height: [-48, 0], damage: 999, posture: 0, blockPosture: 0, knockback: 2, hitstop: 14, trauma: 0.75, parryable: false, step: 0.4, heavy: true }),

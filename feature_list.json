@@ -1964,7 +1964,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.fireship-torch",
@@ -1977,7 +1977,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.fisher-net",
@@ -1990,7 +1990,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.cannon-lunge",
@@ -2003,7 +2003,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.ghost-step",
@@ -2029,7 +2029,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.halberd-sweep",

@@ -3,7 +3,7 @@
 // Heavy with up uses the first, heavy with down the second.
 import type { PlayerAttackId } from "./attacks.ts";
 
-export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley";
+export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley" | "chain" | "torch" | "net" | "cannon" | "vortex";
 
 export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string; attack: string }; attack: PlayerAttackId }> = {
   thrust: { name_ru: "Дуэльный выпад", from: { type: "duelist", attack: "thrust" }, attack: "t_thrust" }, // unblockable, long
@@ -20,6 +20,11 @@ export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string;
   ghost: { name_ru: "Призрачный шаг", from: { type: "fog-shade", attack: "vanish" }, attack: "t_ghost" }, // gone, and at his back
   harpoon: { name_ru: "Гарпун", from: { type: "deckhand", attack: "hookcut" }, attack: "t_harpoon" }, // hauls a man across the deck
   volley: { name_ru: "Мушкетный залп", from: { type: "musketeer", attack: "shot" }, attack: "t_volley" }, // three balls fanned
+  chain: { name_ru: "Книппель", from: { type: "chainshot-gunner", attack: "chainshot" }, attack: "t_chain" }, // parts every rope on its line
+  torch: { name_ru: "Брандерный факел", from: { type: "grenadier", attack: "grenade" }, attack: "t_torch" }, // a line of fire on the planks
+  net: { name_ru: "Рыбацкая сеть", from: { type: "cook", attack: "kettle" }, attack: "t_net" }, // a net that holds a man
+  cannon: { name_ru: "Пушечный выпад", from: { type: "marine-officer", attack: "lunge" }, attack: "t_cannon" }, // a lunge and a shot at point blank
+  vortex: { name_ru: "Штормовой вихрь", from: { type: "storm-witch", attack: "squall" }, attack: "t_vortex" }, // drags men in to the blade
 };
 
 export const TROPHY_SLOTS = 2;

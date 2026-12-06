@@ -188,7 +188,12 @@ export class Presenter {
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
         case "bleed": this.snd(e.opened ? "bleedOpen" : "bleed", e.x); this.vfx.bleeding(e.x, e.y + 24, e.opened); break;
-        case "burn": this.snd(e.caught ? "burnCatch" : "burn", e.x); this.vfx.burning(e.x, e.y + 24, e.caught); if (e.caught) this.shake(0.15); break;
+        case "burn":
+          this.snd(e.caught ? "burnCatch" : "burn", e.x, e.floor ? 0.6 : 1);
+          // burning planks throw embers (their strip draws the flames); a man alight burns in tongues of flame
+          if (e.floor) this.vfx.dust(e.x, e.y + 22, 0, 3); else this.vfx.burning(e.x, e.y + 24, e.caught);
+          if (e.caught && !e.floor) this.shake(0.15);
+          break;
         case "trip": this.snd("trip", e.x); this.vfx.dust(e.x - 8, e.y, -1, 6); this.vfx.dust(e.x + 8, e.y, 1, 6); this.shake(0.3); break;
         case "guardbreak": this.vfx.hit(e.x, e.y, e.y + 24, 1, true, e.target === "player"); this.snd("guardbreak", e.x); this.shake(0.5); break;
         case "stagger": this.snd("stagger", e.x); this.shake(0.3); break;
@@ -345,6 +350,14 @@ export class Presenter {
     this.vfx.draw(ctx, "back", 0, 0);
     // scalding water on the planks: a pale sheet that steams, thinning as it cools
     for (const h of w.hazards) {
+      if (h.fire) {
+        // burning planks: an ember strip that flickers, charring at its ends as it dies
+        const flick = (w.tick + Math.round(h.x)) >> 2 & 1, x = Math.round(h.x);
+        ctx.fillStyle = C.wood1; ctx.fillRect(x - h.half, h.y - 1, h.half * 2 + 1, 2);
+        ctx.fillStyle = flick ? C.gold3 : C.gold2; ctx.fillRect(x - h.half + 2, h.y - 2, h.half * 2 - 3, 2);
+        ctx.fillStyle = C.red2; ctx.fillRect(x - 2 + flick * 3, h.y - 4, 2, 2);
+        continue;
+      }
       const k = h.life / THROWN.puddle, half = Math.round(h.half * (0.6 + 0.4 * k));
       ctx.globalAlpha = 0.5 + 0.4 * k; ctx.fillStyle = C.sea4; ctx.fillRect(Math.round(h.x) - half, h.y - 1, half * 2 + 1, 2);
       ctx.fillStyle = C.sea5; ctx.fillRect(Math.round(h.x) - half + 2, h.y - 1, half * 2 - 3, 1); ctx.globalAlpha = 1;
@@ -442,6 +455,13 @@ export class Presenter {
       else for (let k = 0; k < Math.abs(t.x1 - t.x0); k++) ctx.fillRect(t.x0 + Math.sign(t.x1 - t.x0) * k, Math.round(t.y + k * t.slope), 1, 1);
     }
     this.drawShellMarks(ctx, w);
+    // «Рыбацкая сеть»: the net over a held man, a mesh of tarred cord over his body
+    for (const f of w.foes) if (f.brain.netT > 0 && f.state !== "dead") {
+      const x0 = Math.round(f.x - f.w / 2 - 2), y0 = Math.round(f.y - f.h - 2), x1 = x0 + f.w + 4, y1 = Math.round(f.y);
+      ctx.fillStyle = C.wood0;
+      for (let x = x0; x <= x1; x += 4) ctx.fillRect(x, y0, 1, y1 - y0);
+      for (let y = y0; y <= y1; y += 4) ctx.fillRect(x0, y, x1 - x0 + 1, 1);
+    }
     this.vfx.draw(ctx, "front", 0, 0);
     for (const f of w.foes) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist);
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);

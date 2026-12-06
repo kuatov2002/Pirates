@@ -19,7 +19,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -159,6 +159,8 @@ export function stepFoe(w: World, f: Foe): void {
   const T = enemyType(f.type), AI = T.ai;
   if (f.flash > 0) f.flash--; // the white flash counts real frames, so it never outlasts a short freeze by much
   stepBurn(w, f); // a fire on him burns on through a freeze
+  // «Рыбацкая сеть»: held in the net: no step, no blow, until it is shaken off (a blow on him cuts him out sooner)
+  if (f.brain.netT > 0) { f.brain.netT--; f.vx = 0; if (f.state === "move" || f.state === "attack") setState(f, "parried", 2); f.brain.cooldown = Math.max(f.brain.cooldown, 2); }
   stepBleed(w, f);
   if (f.freeze > 0) return; // world.step counts hitstop down after every actor has stepped
   f.stateT++;

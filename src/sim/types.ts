@@ -112,6 +112,7 @@ export interface FoeBrain {
   read: boolean; // an elite whose signature the hero has read: finish him and it is the hero's
   lastMelee: number; // tick of his last blade attack: turns go round
   queueT: number; // frames he has waited his turn at a takeoff
+  netT: number; // frames he is still held in «Рыбацкая сеть»
   stuckAt: number; // tick his wait last ran out of patience (the queue counts as stuck for a second after)
   gunOffUntil: number; // a gunner who gave his place up to a stuck queue fights with the rammer till this tick
   goingTo: number; // x of the takeoff his route walks him to this frame (NaN when none)
@@ -218,7 +219,7 @@ export type SimEvent =
   | { t: "barrelRoll"; x: number; y: number; speed: number }
   | { t: "barrelThud"; x: number; y: number }
   | { t: "talisman"; id: string; x: number; y: number }
-  | { t: "burn"; x: number; y: number; caught: boolean }
+  | { t: "burn"; x: number; y: number; caught: boolean; floor?: boolean } // caught: set alight now (else a scorch while burning); floor: planks burning, not a man
   | { t: "bleed"; x: number; y: number; opened: boolean } // opened: the wound just given (else a drip while it bleeds) // caught: set alight now (else a scorch while burning)
   | { t: "recharge"; x: number; y: number }
   | { t: "read"; x: number; y: number; trophy: string }
@@ -279,7 +280,7 @@ export interface World {
   nextId: number;
   duels: number; // duels won in this session
   endless: boolean; // the practice duel deals a fresh foe after each win; a boarding in a run ends when its crew is down
-  hazards: { x: number; y: number; half: number; life: number; bite: number }[]; // scalding puddles on the deck
+  hazards: { x: number; y: number; half: number; life: number; bite: number; fire?: boolean }[]; // scalding puddles on the deck; fire: «Брандерный факел»'s burning planks (it takes foes, never the hero who laid it)
   impacts: { tick: number; foe: number }[]; // when each committed attack will reach the hero (the group scheduler)
   calm: number; // frames after the hero's finisher during which no foe may start an attack
   rangedCalm: number; // frames before any foe may start another ranged attack (shots, lobs, waves)

@@ -238,7 +238,13 @@ export const SPYGLASS = { range: 1.5, critFrom: 120, crit: 2 };
 export const CHAIN_HIT = { leap: 70, share: 0.6 }; // «Цепной»: to the next man within this, with this share of the blow
 export const CHARGE = { radius: 40, damage: 12, posture: 20 }; // «Пороховой заряд»: a small burst on the man struck
 export const WINDWARD = 1.8;
-export const TROPHY_G6 = { ghostRange: 160, ghostBehind: 22, harpoonRange: 170, harpoonPull: 7.5, volleySlopes: [-0.12, 0, 0.12] as const };
+export const TROPHY_G6 = {
+  ghostRange: 160, ghostBehind: 22, harpoonRange: 170, harpoonPull: 7.5, volleySlopes: [-0.12, 0, 0.12] as const,
+  chainSpeed: 8, chainLife: 40, chainDamage: 14, chainPosture: 24, // «Книппель»
+  torchFrom: 16, torchTo: 76, torchLife: 180, // «Брандерный факел»: px before him the fire is laid, frames it burns
+  netRange: 120, netHold: 100, // «Рыбацкая сеть»
+  vortexRange: 110, vortexPull: 4.5, // «Штормовой вихрь»
+};
 export const DIRK = { speed: 9, life: 34, damage: 8, posture: 6, disarm: 150 }; // «Бросок кортика»; disarm: frames «Зацеп гардой» keeps his weapon from him // «По ветру»: knockback with the wind at his back
 
 export const HITSTOP = {

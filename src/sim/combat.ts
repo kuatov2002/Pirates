@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6 } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -205,6 +205,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (d.refund && !p.loaded) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); }
   if (d.drench) { foe.burnT = 0; w.events.push({ t: "splash", x: foe.x, y: foe.y - 20 }); }
   if (d.charge) chargeBurst(w, foe);
+  if (d.pointBlank) w.events.push({ t: "shot", x: foe.x - dir * 6, y: p.y + PISTOL.muzzleY, dir, feet: p.y, by: "player" }); // the pistol fired into him at the point
+  if (foe.brain.netT > 0) foe.brain.netT = Math.min(foe.brain.netT, 20); // a blow on a netted man cuts him half out
   // («Цепной»: the blow leaps on to the next man near the one struck, at part of its weight)
   if (d.chainHit) {
     const next = w.foes.filter((o) => o !== foe && o.state !== "dead" && !o.over && Math.abs(o.x - foe.x) < CHAIN_HIT.leap && Math.abs(o.y - foe.y) < 30).sort((a, b) => Math.abs(a.x - foe.x) - Math.abs(b.x - foe.x))[0];
@@ -407,6 +409,7 @@ export function stepBullets(w: World): void {
               b.life = 0;
               break;
             }
+            if (b.kind === "chainshot" && mine) { if ((b.hitIds ??= []).includes(foe.id)) continue; b.hitIds.push(foe.id); hurtFoe(w, foe, TROPHY_G6.chainDamage, TROPHY_G6.chainPosture, dir * 2.4, { x: b.x, y: b.y }, true, 6); w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" }); continue; } // («Книппель»: it tears on through)
             if (b.kind === "dirk") { hurtFoe(w, foe, DIRK.damage, DIRK.posture, dir * 1.2, { x: b.x, y: b.y }, false, 3); w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" }); b.life = 0; break; }
             const big = b.kind === "roundshot";
             // («Подзорная труба»: a ball that has flown a long way, aimed through the glass, finds the head)

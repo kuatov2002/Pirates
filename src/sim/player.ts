@@ -249,6 +249,36 @@ function harpoonIn(w: World, p: Player): void {
   w.events.push({ t: "hookAttach", x: f.x, y: f.y - 24, on: "foe" });
 }
 
+/** «Брандерный факел»: fire laid along the planks before him, patch by patch, where there are planks. */
+function layFire(w: World, p: Player): void {
+  const G = TROPHY_G6;
+  for (let r = G.torchFrom; r <= G.torchTo; r += 15) {
+    const x = p.x + p.facing * r;
+    if (Math.abs(groundBelow(w.level, x, p.y - 1) - p.y) > 0.5) break; // the fire runs out where the planks do
+    w.hazards.push({ x, y: p.y, half: 8, life: G.torchLife, bite: 0, fire: true });
+  }
+  w.events.push({ t: "burn", x: p.x + p.facing * G.torchFrom, y: p.y - 24, caught: true, floor: true });
+}
+
+/** «Рыбацкая сеть»: thrown over the first man in front within its cast: he is held. */
+function castNet(w: World, p: Player): void {
+  const G = TROPHY_G6, f = w.foes.filter((o) => o.state !== "dead" && !o.over && Math.sign(o.x - p.x) === p.facing && Math.abs(o.x - p.x) < G.netRange && Math.abs(o.y - p.y) < 24).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  w.events.push({ t: "throw", x: p.x, y: p.y - 30, kind: "kettle" });
+  if (!f) return;
+  f.brain.netT = G.netHold; setState(f, "parried", 6); f.vx = 0;
+  w.events.push({ t: "hookAttach", x: f.x, y: f.y - 30, on: "foe" });
+}
+
+/** «Штормовой вихрь»: the wind drawn in about him: the men near are dragged to the point of his blade. */
+function drawIn(w: World, p: Player): void {
+  const G = TROPHY_G6, at = p.x + p.facing * 26;
+  for (const f of w.foes) if (f.state !== "dead" && !f.over && Math.abs(f.x - p.x) < G.vortexRange && Math.abs(f.y - p.y) < 30) {
+    if (f.state !== "stagger") setState(f, "pulled", 24);
+    f.vx = Math.sign(at - f.x) * G.vortexPull; addPosture(f, PLAYER_ATTACKS.t_vortex.posture, POSTURE.enemyMax);
+  }
+  w.events.push({ t: "gust", x: p.x + p.facing * 60, y: p.y - 24, dir: -p.facing });
+}
+
 /** «Палубный срез»: the cut along the planks throws splinters, and a barrel in reach is split open and lit. */
 function splitPlanks(w: World, p: Player, d: AttackDef): void {
   w.events.push({ t: "splinters", x: p.x + p.facing * (d.reach[1] - 8), y: p.y });
@@ -474,7 +504,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
           addPosture(f, d.posture, POSTURE.enemyMax);
         }
       }
-      if (!d.waves && !d.gust && !d.dirk && !d.harpoon && !d.volley) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (!d.waves && !d.gust && !d.dirk && !d.harpoon && !d.volley && !d.chainshot && !d.torch && !d.net && !d.vortex) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d.ropes ? { ...d, height: [d.height[0] - 90, d.height[1]] } : d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (d.burn && p.stateT === d.startup) lightBarrels(w, p, d);
@@ -485,6 +515,10 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (d.splinter && p.stateT === d.startup && p.onGround) splitPlanks(w, p, d);
       if (d.ghost && p.stateT === d.startup - 4) ghostStep(w, p);
       if (d.harpoon && p.stateT === d.startup) harpoonIn(w, p);
+      if (d.chainshot && p.stateT === d.startup) { const mx = p.x + p.facing * 16; w.bullets.push({ x: mx, y: p.y - 30, x0: mx, vx: p.facing * TROPHY_G6.chainSpeed, life: TROPHY_G6.chainLife, owner: p.id, kind: "chainshot" }); w.events.push({ t: "throw", x: mx, y: p.y - 30, kind: "dirk" }); }
+      if (d.torch && p.stateT === d.startup && p.onGround) layFire(w, p);
+      if (d.net && p.stateT === d.startup) castNet(w, p);
+      if (d.vortex && p.stateT === d.startup) drawIn(w, p);
       if (d.volley && p.stateT === d.startup) {
         const mx = p.x + p.facing * 20, my = p.y + PISTOL.muzzleY;
         for (const slope of TROPHY_G6.volleySlopes) w.bullets.push({ x: mx, y: my, x0: mx, vx: p.facing * 16, slope: slope || undefined, life: Math.ceil(PISTOL.range / 16), owner: p.id });

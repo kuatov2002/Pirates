@@ -491,6 +491,26 @@ export const MODS: Record<string, ModRecord> = {
     id: "musket-volley", name_ru: "Мушкетный залп", kind: "trophy-technique", tags: ["Пистоль"], rarity: "rare", archetype: "trophy", trophy: "volley",
     desc_ru: "Веер из трёх выстрелов.", stacking: "none", testScenario: "mod-musket-volley", hooks: {},
   },
+  "chainshot": {
+    id: "chainshot", name_ru: "Книппель", kind: "trophy-technique", tags: ["Канат"], rarity: "rare", archetype: "trophy", trophy: "chain",
+    desc_ru: "Два ядра на цепи летят по палубе: рвут каждый канат на линии и ранят встречного.", stacking: "none", testScenario: "mod-chainshot", hooks: {},
+  },
+  "fireship-torch": {
+    id: "fireship-torch", name_ru: "Брандерный факел", kind: "trophy-technique", tags: ["Порох"], rarity: "rare", archetype: "trophy", trophy: "torch",
+    desc_ru: "Огонь дорожкой по доскам перед героем: кто встанет — загорится, бочка — вспыхнет.", stacking: "none", testScenario: "mod-fireship-torch", hooks: {},
+  },
+  "fisher-net": {
+    id: "fisher-net", name_ru: "Рыбацкая сеть", kind: "trophy-technique", tags: [], rarity: "rare", archetype: "trophy", trophy: "net",
+    desc_ru: "Сеть на первого впереди: он не шагнёт и не ударит, пока не выпутается.", stacking: "none", testScenario: "mod-fisher-net", hooks: {},
+  },
+  "cannon-lunge": {
+    id: "cannon-lunge", name_ru: "Пушечный выпад", kind: "trophy-technique", tags: ["Пистоль"], rarity: "epic", archetype: "trophy", trophy: "cannon",
+    desc_ru: "Выпад и выстрел в упор.", stacking: "none", testScenario: "mod-cannon-lunge", hooks: {},
+  },
+  "storm-vortex": {
+    id: "storm-vortex", name_ru: "Штормовой вихрь", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "vortex",
+    desc_ru: "Вихрь стягивает врагов вокруг к острию клинка.", stacking: "none", testScenario: "mod-storm-vortex", hooks: {},
+  },
   "anchor-throw": {
     id: "anchor-throw", name_ru: "Якорный бросок", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "anchor",
     desc_ru: "Бросок якоря сверху: валит с ног и пробивает палубу над трюмом.", stacking: "none", testScenario: "mod-anchor-throw", hooks: {},
