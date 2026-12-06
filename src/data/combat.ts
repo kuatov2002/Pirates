@@ -260,6 +260,8 @@ export const BELFRY = {
 export const MARK = { down: 40, getUp: 16, armour: 110, press: 0.55, steady: 0.65 }; // press: his pauses between blows, times this, once a mark is gone; steady: his balance takes this share of what rocks it
 
 // the Strait flagship (D102): her battery, her loose gun on the heaving deck, her commodore
+export const STANCE = { up: 8, back: 2.2 }; // the steel stance: frames into its windup the guard is up and turns blows; how hard he steps back into it
+
 export const BATTERY = {
   rollTop: 2.4, // px a frame the loose gun rolls at, at the full swell
   rollAccel: 0.05, // how quickly it gathers way

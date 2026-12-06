@@ -6,7 +6,8 @@
 // side at the next rail it reaches and he draws. He has two blows worth taking. Deterministic: no PRNG here.
 import { BATTERY, STORM, GUN } from "../data/combat.ts";
 import { groundBelow, standsAt, setState, approach } from "./body.ts";
-import { createFoe, startFoeAttack } from "./foe.ts";
+import { createFoe, fireGun } from "./foe.ts";
+import { enemyType } from "../data/enemies.ts";
 import { hurtPlayer, hurtFoe } from "./combat.ts";
 import { DECK_Y } from "./shipgen.ts";
 import type { World, Foe } from "./types.ts";
@@ -21,7 +22,7 @@ export function rigBattery(w: World): void {
   const top = (px: number) => groundBelow(L, px, -60);
   commodore.x = [...Array(40).keys()].map((k) => L.right - 14 - k * 4).find((px) => standsAt(L, px, top(px), commodore.w, commodore.h)) ?? L.right - 30;
   commodore.y = top(commodore.x); commodore.onGround = true; commodore.facing = -1; commodore.brain.passive = true;
-  w.battery = { phase: 1, gunners: crew.map((f) => f.id), marines: [], commodore: commodore.id, hit: {}, nextShot: w.tick + BATTERY.firstShot, high: false };
+  w.battery = { phase: 1, gunners: crew.map((f) => f.id), marines: [], commodore: commodore.id, hit: {}, nextShot: w.tick + BATTERY.firstShot, high: false, lay: null };
 }
 
 export function stepBattery(w: World): void {
@@ -31,11 +32,19 @@ export function stepBattery(w: World): void {
   // the battery on its beat: a gunner at the breech swings the gun round to the hero if he is behind it, then fires,
   // low along the planks and high by turns (each with the gun's own windup for its tell)
   if (b.phase === 1 && w.phase === "fight" && w.tick >= b.nextShot) {
-    const crew = b.gunners.map(alive).find((f) => f && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10);
+    // (any gunner at the gun with the lanyard in his fist fires it, whatever else he is about: only one broken and
+    // open to the deathblow lets the beat go by)
+    const crew = b.gunners.map(alive).find((f) => f && Math.abs(f.x - f.brain.holdX) < 10 && f.state !== "stagger");
     if (crew && g.turn === 0) {
       if (Math.sign(w.player.x - g.x) !== g.facing) { g.turn = GUN.turnFrames; w.events.push({ t: "gunTurn", x: g.x, y: g.y }); b.nextShot = w.tick + GUN.turnFrames + 4; }
-      else { crew.facing = g.facing as 1 | -1; startFoeAttack(w, crew, b.high ? "chainshot" : "roundshot"); b.high = !b.high; b.nextShot = w.tick + BATTERY.beat; }
+      else { b.lay = { high: b.high, at: w.tick, by: crew.id }; w.events.push({ t: "gunLay", x: g.x, y: g.y, high: b.high }); b.high = !b.high; b.nextShot = w.tick + BATTERY.beat; }
     } else b.nextShot = w.tick + 10;
+  }
+  // laid, it fires on its own windup whatever is done to the man who laid it (the shot is in the gun)
+  if (b.lay) {
+    const d = enemyType("chainshot-gunner").attacks[b.lay.high ? "chainshot" : "roundshot"]!;
+    if (g.loose) b.lay = null;
+    else if (w.tick - b.lay.at >= d.startup) { fireGun(w, d.cannon!, b.lay.by); b.lay = null; }
   }
   if (b.phase === 1 && b.gunners.every((id) => !alive(id))) {
     // the last of her gunners down: the breeching parts and the gun is loose; her marines come up from below
@@ -89,11 +98,13 @@ function roll(w: World, g: NonNullable<World["gun"]>, b: NonNullable<World["batt
 /** An iron marine up through one of her hatches (the i-th from the gun), climbing out onto the planks beside it;
  * with no hatch, up her side at the stern. */
 function climbUp(w: World, i: number): Foe | undefined {
-  const L = w.level, hs = (L.ship?.hatches ?? []).map((h) => (h.x0 + h.x1) / 2), g = w.gun!;
-  const spots = [...hs.sort((a, c) => Math.abs(a - g.x) - Math.abs(c - g.x)).flatMap((hx) => [hx - 30, hx + 30]), L.right - 40, L.left + 40];
-  const at = spots.filter((x) => standsAt(L, x, DECK_Y, 17, 42))[i] ?? spots.find((x) => standsAt(L, x, DECK_Y, 17, 42));
-  if (at === undefined) return undefined;
-  const f = createFoe("iron-marine", w.nextId++, at, DECK_Y);
+  const L = w.level, g = w.gun!, hs = [...(L.ship?.hatches ?? [])].sort((a, c) => Math.abs((a.x0 + a.x1) / 2 - g.x) - Math.abs((c.x0 + c.x1) / 2 - g.x));
+  // up inside the hatch opening (its ladder at one edge), stepping out onto the planks beside it at the top
+  const ways = hs.flatMap((h) => [{ up: h.x0 + 9, out: h.x0 - 12 }, { up: h.x1 - 9, out: h.x1 + 12 }]).filter((q) => standsAt(L, q.out, DECK_Y, 17, 42));
+  const way = ways[i] ?? ways[0] ?? [L.right - 40, L.left + 40].map((x) => ({ up: x, out: x })).find((q) => standsAt(L, q.out, DECK_Y, 17, 42));
+  if (!way) return undefined;
+  const at = way.up, f = createFoe("iron-marine", w.nextId++, at, DECK_Y);
+  f.brain.riseTo = way.out; f.onGround = true;
   f.facing = w.player.x >= at ? 1 : -1; f.brain.cooldown = 40;
   setState(f, "rise", BATTERY.climb); // up the ladder: open to a cut while he climbs
   w.foes.push(f);

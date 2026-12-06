@@ -26,8 +26,9 @@ const W = { weapon: "greatsword" };
 const GARDE = { crouch: 4, ...W, fx: 12, fy: -26, sa: -0.5, bx: -6, by: -32, ffx: 9, fbx: -8 };
 const C_WIND = { ...GARDE, crouch: 3, lean: -4, fx: -5, fy: -37, sa: -2.6, ffx: 8, fbx: -8 };
 const C_HIT = { ...GARDE, crouch: 5, lean: 6, fx: 21, fy: -24, sa: 0.3, bx: -9, by: -30, ffx: 13, fbx: -10, toeB: true };
-// the stance: the blade level across before his chest, both hands on it, knees bent, still
-const STANCE = { ...GARDE, two: true, crouch: 8, lean: -1, fx: 14, fy: -30, sa: -0.05, bx: 2, by: -29, ffx: 12, fbx: -11 };
+// the stance: the blade raised up across his own chest, point high, both hands on it, knees bent, still (a guard,
+// not a thrust held out at the hero)
+const STANCE = { ...GARDE, two: true, crouch: 8, lean: -2, fx: 5, fy: -24, sa: -1.05, bx: -2, by: -27, ffx: 12, fbx: -11 }; // the blade up across his own chest, inside his body
 // the riposte: out of the stance, wound back over the shoulder, then a full cut down
 const R_WIND = { ...GARDE, two: true, crouch: 5, lean: -5, fx: -6, fy: -40, sa: -2.4, ffx: 9, fbx: -9 };
 const R_HIT = { ...GARDE, two: true, crouch: 9, lean: 8, fx: 22, fy: -16, sa: 0.55, ffx: 14, fbx: -11, toeB: true };

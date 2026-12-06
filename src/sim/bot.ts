@@ -117,6 +117,16 @@ function decide(b: Bot, w: World): number {
     const nextPass = d.startup + Math.ceil((o.stateT - d.startup + 1) / d.rehit) * d.rehit;
     if (nextPass < d.startup + d.active && nextPass - o.stateT === 3 && Math.abs(o.x - p.x) < d.reach[1] + 20) { out |= A.parry; out &= ~(A.left | A.right); out |= o.x > p.x ? A.right : A.left; }
   }
+  // the battery laid (a ship's gun fired by its beat, not a man's windup): low, jumped as the ball comes; high, stayed under
+  const lay = w.battery?.lay, layGun = w.gun;
+  if (lay && layGun && b.policy !== "newbie" && !b.seen.includes(-lay.at - 1)) {
+    b.seen.push(-lay.at - 1); if (b.seen.length > 16) b.seen.shift();
+    const d = enemyType("chainshot-gunner").attacks[lay.high ? "chainshot" : "roundshot"]!;
+    if (!lay.high && Math.sign(p.x - layGun.x) === layGun.facing) {
+      const arrive = lay.at + d.startup + Math.max(0, Math.abs(p.x - layGun.x) - 22) / d.cannon!.speed - w.tick;
+      hold(b, Math.max(0, Math.round(arrive - int(b.rng, pr.jumpLead[0], pr.jumpLead[1]))), A.jump, 16);
+    }
+  }
   // hazards first, even with an answer queued: step out of a scalding puddle, out from under a cut sling or a sagging yard
   const puddle = w.hazards.find((h) => Math.abs(h.x - p.x) <= h.half + 4 && Math.abs(h.y - p.y) < 4);
   const falling = w.cargo.find((c) => (c.state === "cut" || c.state === "falling") && Math.abs(c.x - p.x) < 20);

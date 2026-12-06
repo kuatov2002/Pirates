@@ -5,14 +5,18 @@ import { int, next } from "./rng.ts";
 import { STORM } from "../data/combat.ts";
 import { cutYard, cutRope, ignite } from "./props.ts";
 import type { World } from "./types.ts";
+import { groundBelow } from "./body.ts";
+import { enemyType } from "../data/enemies.ts";
 
 export function stepStorm(w: World): void {
   const s = w.storm;
-  if (!s || w.phase === "board") return;
+  if (!s || w.phase !== "fight") return; // (boarding, or the fight over: the deck is closed to the storm)
   s.t++;
   // the swell: the trim swings slowly from one end to the other
   w.heel.target = Math.sin((s.t / STORM.swellPeriod) * Math.PI * 2) * STORM.swell;
   // lightning: a flicker of warning, then the strike at a masthead
+  // the sky holds its own strikes around a commodore's rod: his lightning is his own, never confused with the storm's
+  if (w.foes.some((f) => f.state === "attack" && enemyType(f.type).attacks[f.attack]?.rod && f.stateT < 90)) { if (s.boltIn <= STORM.flicker + 1) s.boltIn = STORM.flicker + 60; }
   if (s.boltIn > 0 && --s.boltIn === STORM.flicker) {
     const masts = w.yards.length ? [...new Set(w.yards.map((y) => y.mastX))] : [Math.round((w.level.left + w.level.right) / 2)];
     s.boltX = masts[int(w.rng, 0, masts.length - 1)]!;
@@ -22,7 +26,8 @@ export function stepStorm(w: World): void {
     const x = s.boltX, top = w.yards.find((y) => y.mastX === x && y.state === "up");
     w.events.push({ t: "lightning", x, y: top ? top.mastTop : 40 });
     if (top && next(w.rng) < STORM.dropsYard) cutYard(w, top, STORM.yardWarn, "storm"); // the struck mast's yard comes down
-    else { const b = w.barrels.find((r) => r.alive && r.fuse === 0 && Math.abs(r.x - x) < 90); if (b) ignite(b, STORM.fuse); }
+    // (else a barrel on the open planks near the mast's foot: never powder below decks, under her planks and her water)
+    else { const b = w.barrels.find((r) => r.alive && r.fuse === 0 && !r.wet && Math.abs(r.x - x) < 90 && Math.abs(groundBelow(w.level, r.x, -60) - r.y) < 1); if (b) ignite(b, STORM.fuse); }
     s.boltIn = int(w.rng, STORM.boltEvery[0], STORM.boltEvery[1]);
   }
   // a rope parts in the wind

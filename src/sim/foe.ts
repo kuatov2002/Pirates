@@ -1,6 +1,6 @@
 import { FEEL } from "../data/feel.ts";
-import { attackLength } from "../data/attacks.ts";
-import { MARK, POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL, CURSED } from "../data/combat.ts";
+import { attackLength, type AttackDef } from "../data/attacks.ts";
+import { STANCE, MARK, POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL, CURSED } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow, standsAt } from "./body.ts";
 import { attackDef, foeStrikesPlayer, readSignature, stepBurn, stepBleed, setStartFoeAttack } from "./combat.ts";
@@ -19,7 +19,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], scriptWait: 0, rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], scriptWait: 0, riseTo: NaN, rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -155,6 +155,13 @@ function aim(w: World, f: Foe): void {
   // the line is laid now, at the start of the aim: what the barrel shows is where the ball will go
   const d = Object.values(enemyType(f.type).attacks).find((q) => q.ranged);
   if (d?.ranged) { const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], tx = barrel && f.brain.aimY === barrel.y - 9 ? barrel.x : p.x; f.brain.aimSlope = Math.max(-MUSKET.maxSlope, Math.min(MUSKET.maxSlope, (f.brain.aimY - my) / Math.max(24, Math.abs(tx - mx)))); }
+}
+
+/** The deck gun fires: laid for the deck the hero stands on, the ball leaves the muzzle and rises or dips to it. */
+export function fireGun(w: World, c: NonNullable<AttackDef["cannon"]>, owner: number): void {
+  const p = w.player, gun = w.gun!, mx = gun.x + gun.facing * 22, my = gun.y - 10, deck = p.onGround ? p.y : groundBelow(w.level, p.x, p.y), aimY = deck + c.y;
+  w.bullets.push({ x: mx, y: my, vx: gun.facing * c.speed, life: c.kind === "roundshot" ? Math.round(GUN.shotReach / c.speed) : 90, owner, kind: c.kind, climbTo: aimY });
+  w.events.push({ t: "cannon", x: mx, y: my, dir: gun.facing });
 }
 
 /** Can he vault the hero now: the hero on his feet on the same planks, and planks at the hero's back to land on. */
@@ -440,6 +447,7 @@ export function stepFoe(w: World, f: Foe): void {
         break;
       }
       // the lightning rod: the strike comes down into the raised iron a few frames before he drives it into the planks
+      if (d.counter && f.stateT === 1 && Math.abs(p.x - f.x) < 40) f.vx = -Math.sign(p.x - f.x || f.facing) * STANCE.back; // (a step back into it: the guard is shown, not pressed on the hero)
       if (d.rod && f.stateT === d.startup - ROD_LEAD) w.events.push({ t: "lightning", x: f.x + f.facing * 10, y: f.y - 52 });
       if (d.leap && f.stateT === d.leap.at) {
         // the vault: off the staff, up over the hero and down at his back; with no planks for him there (a hatch, a
@@ -470,10 +478,7 @@ export function stepFoe(w: World, f: Foe): void {
         w.bullets.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: T * 3, owner: f.id, kind: d.thrown.kind, fuse: d.thrown.kind === "grenade" ? 50 : undefined, dud: d.thrown.kind === "grenade" && next(w.rng) < (enemyType(f.type).ai.dudChance ?? 0) });
         w.events.push({ t: "throw", x: sx, y: sy, kind: d.thrown.kind });
       } else if (d.cannon && f.stateT === d.startup && w.gun) {
-        // laid for the deck the hero stands on: the ball leaves the muzzle and rises or dips to that height
-        const gun = w.gun, mx = gun.x + gun.facing * 22, my = gun.y - 10, deck = p.onGround ? p.y : groundBelow(w.level, p.x, p.y), aimY = deck + d.cannon.y;
-        w.bullets.push({ x: mx, y: my, vx: gun.facing * d.cannon.speed, life: d.cannon.kind === "roundshot" ? Math.round(GUN.shotReach / d.cannon.speed) : 90, owner: f.id, kind: d.cannon.kind, climbTo: aimY });
-        w.events.push({ t: "cannon", x: mx, y: my, dir: gun.facing });
+        fireGun(w, d.cannon, f.id);
       } else if (d.gust && f.stateT === d.startup) {
         w.events.push({ t: "gust", x: f.x, y: f.y - 24, dir: f.facing });
         if (Math.sign(p.x - f.x) === f.facing && Math.abs(p.x - f.x) <= d.gust.reach && p.state !== "dead" && p.invuln === 0) {
@@ -491,7 +496,7 @@ export function stepFoe(w: World, f: Foe): void {
         w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y, by: "foe", bolt: true });
       } else if (d.waves && f.stateT === d.startup) {
         for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave", arc: d.arc });
-        w.events.push({ t: "toll", x: f.x, y: f.y });
+        w.events.push(d.arc ? { t: "arc", x: f.x, y: f.y } : { t: "toll", x: f.x, y: f.y });
       } else if (d.cutsRope && f.stateT === d.startup) {
         const sling = w.cargo.find((c) => c.id === b.slingId && c.state === "hanging"), yd = w.yards.find((q) => q.id === b.slingId);
         if (sling) cutRope(w, sling);
@@ -585,7 +590,7 @@ export function stepFoe(w: World, f: Foe): void {
     case "rise":
       // up her side hand over hand and over onto the planks: nothing else until he stands on them
       f.vx = 0;
-      if (ends) { setState(f, "move"); if (b.cooldown < 24) b.cooldown = 24; }
+      if (ends) { setState(f, "move"); if (b.cooldown < 24) b.cooldown = 24; if (!Number.isNaN(b.riseTo)) { f.x = b.riseTo; b.riseTo = NaN; } } // (up a hatch's ladder: out onto the planks beside it)
       break;
     case "parried":
     case "pulled":
@@ -609,5 +614,6 @@ export function stepFoe(w: World, f: Foe): void {
       break;
   }
   if (swimming(w, f)) { f.vy = Math.min(FLOOD.sink, f.vy); integrate(w, f, FLOOD.swimGravity); } // a foe in deep water sinks slowly
+  else if (f.state === "rise") f.vy = 0; // (on her side or a hatch's ladder: held there until he is over)
   else integrate(w, f, FEEL.gravityDown);
 }

@@ -117,7 +117,8 @@ export interface FoeBrain {
   netT: number; // frames he is still held in «Рыбацкая сеть»
   marks: number; // deathblows still to take before he falls (a captain has two)
   script: string[];
-  scriptWait: number; // frames he has waited on the script's next blow // blows he will throw next, in this order, before he chooses again (a captain showing his hand)
+  scriptWait: number;
+  riseTo: number; // where he steps out onto the planks at the top of a hatch's ladder (NaN: where he rose) // frames he has waited on the script's next blow // blows he will throw next, in this order, before he chooses again (a captain showing his hand)
   smokeT: number;
   guardT: number; // frames he is untouchable (a captain getting up after a mark taken): blows ring off
   armourT: number; // frames no blow stops his windup (a captain coming again after a mark)
@@ -168,7 +169,8 @@ export interface Battery {
   gunners: number[]; marines: number[]; // the gun's crew; the iron marines up from below when it breaks loose
   commodore: number;
   hit: Record<number, number>; // the tick the loose gun last went over each man (once a pass, not a grind)
-  nextShot: number; high: boolean; // the battery's beat: the tick of the next shot, and whether it is the high one
+  nextShot: number; high: boolean;
+  lay: { high: boolean; at: number; by: number } | null; // the gun laid for its next shot: high or low, since when, by whom (it fires once laid) // the battery's beat: the tick of the next shot, and whether it is the high one
 }
 
 /** The Skerries flagship's three phases (sim/belfry.ts). */
@@ -215,6 +217,8 @@ export type SimEvent =
   | { t: "vault"; x: number; y: number; dir: number } // a staff planted and a body sprung off it (the abbot's vault, «Прыжок с посохом»)
   | { t: "incense"; x: number; y: number } // a man caught in the censer's smoke
   | { t: "mark"; x: number; y: number; left: number } // a captain's deathblow mark taken: he fights on
+  | { t: "arc"; x: number; y: number }
+  | { t: "gunLay"; x: number; y: number; high: boolean } // the battery's gun laid for a shot, high or low (its tell) // the lightning driven into the planks: an arc runs out along them
   | { t: "bellSwing"; x: number; y: number } // the great bell drawn back on its headstock: a toll is coming
   | { t: "greatToll"; x: number; y: number } // the great bell struck: a wave runs out along the planks
   | { t: "bellCrash"; x: number; y: number } // the great bell down on the deck

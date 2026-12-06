@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { MARK, PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, TROPHY_G7, CURSED, SYNERGY } from "../data/combat.ts";
+import { STANCE, MARK, PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, TROPHY_G7, CURSED, SYNERGY } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -22,6 +22,9 @@ export function attackDef(f: Fighter): AttackDef {
 }
 
 const foeDef = (f: Foe) => enemyType(f.type).attacks[f.attack];
+/** A steel stance holds from the moment his guard is up (STANCE.up frames into the windup) to its end: what the eye
+ * sees, a blade across his chest, is exactly the window a blow is turned in. */
+export const stanceUp = (f: Foe) => { const d = foeDef(f); return !!d?.counter && f.stateT >= STANCE.up && f.stateT < d.startup + d.active; };
 // (foe.ts imports this module: the riposte is started through a hook it sets, not an import back)
 let startFoeAttackHook: (w: World, f: Foe, id: string) => void = () => {};
 export function setStartFoeAttack(fn: (w: World, f: Foe, id: string) => void): void { startFoeAttackHook = fn; }
@@ -141,7 +144,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (!behind && (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe))) return;
   if (foe.state === "dead" || foe.state === "dodge") return;
   // the steel stance: a blow struck into his guard while it is held up is turned, and he answers it at once
-  if (foe.state === "attack" && foeDef(foe)?.counter && isActive(foe, foeDef(foe)!)) {
+  if (foe.state === "attack" && foeDef(foe)?.counter && stanceUp(foe)) {
     p.swingHit = true; freeze(p, 6); freeze(foe, 6);
     const dir = Math.sign(foe.x - p.x) || 1, at = clashAt(p, foe);
     setState(p, "recoil", 16); p.vx = -dir * 2.0;

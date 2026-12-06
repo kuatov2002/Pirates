@@ -2,7 +2,7 @@
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
 import { FEEL } from "../data/feel.ts";
-import { POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT, BELFRY } from "../data/combat.ts";
+import { STANCE, POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT, BELFRY } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -34,6 +34,7 @@ interface Telegraph { tick: number; unparryable: boolean; id: number }
 // each talisman rings with its family's voice
 /** The ringer hauling on the great bell's rope: the first one standing at his place there (one pair of fists on it). */
 const hauler = (w: World) => w.foes.find((f) => f.brain.rope && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10);
+const LOOK = 70; // frames the camera looks to a captain as he draws
 const T_REFILL = 2; // health a frame the captain's bar refills by after a mark
 const FAR_STORM = 600, THUNDER_LAG = 24; // the Strait: frames between far strikes, and how long after the flash the thunder comes
 const FOG_BELL = 720; // frames between the far bell's tolls in the Skerries
@@ -61,6 +62,7 @@ export class Presenter {
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
   private trophyFlash = 0;
+  private look: { x: number; y: number; t: number } | null = null; // where the camera looks a moment instead of at the hero
   private captainHp = 0; // the health the captain's bar shows
   private rings: { x: number; y: number; t: number }[] = []; // a great toll's rings spreading out from the bell
   private fogBell = 0; // frames left of the far thing behind the ship: the Skerries' bell ringing (its belfry glints), the Strait's far strike
@@ -208,7 +210,8 @@ export class Presenter {
         case "whistle": this.snd("whistle", e.x, 0.8); break;
         case "bellHum": this.snd("bellHum", e.x); this.vfx.tell(e.x, e.y, false); break; // the bell only hums: one spark, no stun
         case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
-        case "horn": this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
+        case "arc": this.snd("arcCrackle", e.x); this.shake(0.45); this.vfx.dust(e.x, e.y, 0, 6); break;
+        case "horn": if ((w.battery || w.belfry) && !this.look) this.look = { x: e.x, y: e.y, t: LOOK }; this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
@@ -269,7 +272,8 @@ export class Presenter {
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
         case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, w.level.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
         case "brace": this.snd("brace", e.x); this.vfx.dust(e.x, e.y, -e.dir, 8); this.vfx.block(e.x + e.dir * 6, e.y - 28, e.y); break;
-        case "gunTurn": this.snd("hookAttach", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
+        case "gunLay": this.snd("telegraphDanger", e.x, 0.9); this.vfx.tell(e.x, e.y - (e.high ? 22 : 10), true); break;
+        case "gunTurn": this.snd("gunTrundle", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
@@ -281,7 +285,9 @@ export class Presenter {
     if (this.level !== w.level) this.setLevel(w.level);
     // choosing a way aboard: the camera frames the chosen one
     const pick = w.board?.options[w.board.index];
-    stepCamera(this.cam, pick ? { x: pick.x, y: pick.y, facing: 0 } : w.player, this.worldSize, { w: W, h: H });
+    // a captain drawing his blade off the screen: the camera looks to him a moment, then back to the hero
+    if (this.look && --this.look.t <= 0) this.look = null;
+    stepCamera(this.cam, pick ? { x: pick.x, y: pick.y, facing: 0 } : this.look ? { x: this.look.x, y: this.look.y, facing: 0 } : w.player, this.worldSize, { w: W, h: H });
     if (this.whiteout > 0) this.whiteout--;
     if (this.inkout > 0) this.inkout--;
     if (this.cannonKick > 0) this.cannonKick--;
@@ -404,6 +410,15 @@ export class Presenter {
       // loose from its breeching: it bucks on the planks as it rolls, the parted rope's end trailing after it
       const roll = gun.loose ? Math.abs(gun.vx ?? 0) : 0, buck = roll > 0.6 && (((gun.rolled ?? 0) / 6) | 0) % 2 ? -1 : 0;
       drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y + buck, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
+      // laid for its shot: the barrel lifted for the high chainshot, run level for the low roundshot, a glint at its muzzle
+      // at the height the ball will fly (the gun itself tells high or low, not only its crew)
+      const layer = w.foes.find((f) => f.state === "attack" && (f.attack === "roundshot" || f.attack === "chainshot") && f.stateT < (foeAttackOf(f, f.attack)?.startup ?? 0));
+      const lay = w.battery?.lay ? { high: w.battery.lay.high, t: w.tick - w.battery.lay.at } : layer ? { high: layer.attack === "chainshot", t: layer.stateT } : null;
+      if (lay && !gun.loose) {
+        const high = lay.high, mx = gun.x + gun.facing * 22, my = gun.y - (high ? 20 : 9);
+        if (high) { ctx.fillStyle = C.steel0; for (let k = 0; k < 8; k++) ctx.fillRect(Math.round(gun.x + gun.facing * (12 + k)), gun.y - 11 - Math.round(k * 1.1), 2, 2); }
+        if ((lay.t >> 2) % 2 === 0) { ctx.fillStyle = C.danger; ctx.fillRect(mx - 1, my - 1, 3, 3); ctx.fillStyle = C.gold3; ctx.fillRect(mx, my, 1, 1); }
+      }
       if (gun.loose) { ctx.fillStyle = C.wood4; const back = (gun.vx ?? 0) >= 0 ? -1 : 1; for (let k = 0; k < 12; k++) ctx.fillRect(Math.round(gun.x + back * (10 + k)), Math.round(gun.y - 6 + Math.sin((w.tick + k * 3) / 4) * (k / 6)), 1, 1); }
     }
     // chests in the holds (a struck lid jumps), and the coins they spilled, spinning where they lie
@@ -459,8 +474,15 @@ export class Presenter {
       // incense: the abbot's censer smokes at his side while he waits, and trails smoke as it swings
       if (f.type === "abbot" && f.state !== "dead" && (f.brain.passive || f.attack === "censer" && f.state === "attack")) for (let k = 0; k < 3; k++) { const tt = (w.tick + k * 17) % 50; ctx.globalAlpha = 0.6 - tt / 90; ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(Math.round(at.x - f.facing * 9 + Math.sin((w.tick + k * 20) / 8) * 3), Math.round(at.y - 16 - tt / 2), 3, 2); ctx.globalAlpha = 1; }
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
-      // the steel stance held up: a gleam runs along the level blade, over and over (do not strike into it)
-      if (vd?.counter && f.stateT >= vd.startup && f.stateT < vd.startup + vd.active) { const k = (w.tick % 16) / 16; ctx.fillStyle = C.steel3; ctx.fillRect(Math.round(at.x + f.facing * (4 + k * 24)), at.y - 31, 2, 1); ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(at.x + f.facing * (4 + k * 24)), at.y - 32, 1, 1); }
+      // the steel stance up: a steel rim round him, and a gleam running up the blade held across his chest, over and
+      // over, from the moment the guard is up (exactly the window a blow is turned in: do not strike into it)
+      if (vd?.counter && f.stateT >= STANCE.up && f.stateT < vd.startup + vd.active) {
+        const s = this.sprites[f.type]!, fr = frameAt(s, tag, t, false);
+        if ((w.tick >> 2) % 2 === 0) for (const [ox, oy] of [[1, 0], [-1, 0], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "flash", 0.55);
+        this.drawFighter(ctx, s, tag, t, at.x, at.y, f, "normal");
+        const k = (w.tick % 18) / 18, gx = Math.round(at.x + f.facing * (2 + k * 9)), gy = Math.round(at.y - 22 - k * 18);
+        ctx.fillStyle = C.steel3; ctx.fillRect(gx - 1, gy, 3, 1); ctx.fillStyle = C.gold3; ctx.fillRect(gx, gy - 1, 1, 1);
+      }
       this.drawTelegraph(ctx, w, f, at);
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
@@ -503,8 +525,9 @@ export class Presenter {
       } else if (b.kind === "wave" && b.arc) {
         // the lightning run along the planks: a white-blue jagged crawl, flickering, a spark ahead of it
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, gy = Math.round(b.y) + 4;
-        for (let k = 0; k < 14; k++) { const px = x - dir * k, h = ((k * 7 + w.tick * 3) % 5); ctx.fillStyle = (w.tick + k) % 3 ? C.steel3 : C.sea5; ctx.fillRect(px, gy - 1 - h, 1, 1 + (k % 3 === 0 ? 2 : 0)); }
-        ctx.fillStyle = C.gold3; ctx.fillRect(x + dir, gy - 4, 2, 2);
+        ctx.globalAlpha = 0.45; ctx.fillStyle = C.sea4; ctx.fillRect(Math.min(x, x - dir * 22), gy - 1, 22, 2); ctx.globalAlpha = 1; // the planks lit under it
+        for (let k = 0; k < 22; k++) { const px = x - dir * k, h = ((k * 7 + w.tick * 3) % 7); ctx.fillStyle = (w.tick + k) % 3 ? C.steel3 : C.sea5; ctx.fillRect(px, gy - 2 - h, 1, 2 + (k % 3 === 0 ? 2 : 0)); }
+        ctx.fillStyle = C.steel3; ctx.fillRect(x - dir * 2, gy - 8, 3, 7); ctx.fillStyle = C.gold3; ctx.fillRect(x + dir, gy - 6, 2, 3); // its bright head
       } else if (b.kind === "wave" && b.great) {
         // the great bell's wave: the planks themselves heave as it runs, a gold crest riding it, dust shaken up behind
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, gy = Math.round(b.y) + 4;
