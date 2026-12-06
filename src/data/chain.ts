@@ -4,7 +4,7 @@
 import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop";
-export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil";
+export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust";
 export type Slot = TechId | ChainModId | null;
 
 export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> = {
@@ -26,7 +26,8 @@ export const CHAIN_MODS: Record<ChainModId, { name_ru: string; apply: (d: Attack
   "salt-edge": { name_ru: "Солёное лезвие", apply: (d) => ({ ...d, posture: d.posture * 2, blockPosture: d.blockPosture * 2 }) }, // twice the weight on his balance, guarded or not
   "burning-blade": { name_ru: "Горящий клинок", apply: (d) => ({ ...d, burn: true }) }, // sets the man struck alight, and powder in its reach
   twin: { name_ru: "Двойник", apply: (d) => ({ ...d, twin: true }) }, // the blow comes twice
-  recoil: { name_ru: "Отдача", apply: (d) => ({ ...d, recoil: true }) }, // thrown while the smoke of a shot hangs: three times the knockback
+  recoil: { name_ru: "Отдача", apply: (d) => ({ ...d, recoil: true }) },
+  rust: { name_ru: "Ржавчина", apply: (d) => ({ ...d, bleed: true }) }, // a rusty notch in the edge: the wound bleeds // thrown while the smoke of a shot hangs: three times the knockback
 };
 
 export const CHAIN = {

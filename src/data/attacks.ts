@@ -37,6 +37,7 @@ export interface AttackDef {
   trip?: boolean; // a clean hit takes the target's feet: a long heavy stun (the sweep)
   burn?: boolean; // the man struck catches fire, and a powder barrel in its reach is lit (chain modifier «Горящий клинок»)
   twin?: boolean; // the blow is swung again at once (chain modifier «Двойник»)
+  bleed?: boolean; // the wound keeps bleeding (chain modifier «Ржавчина»)
   recoil?: boolean; // within a moment of a shot it knocks back three times as far (chain modifier «Отдача»)
 }
 

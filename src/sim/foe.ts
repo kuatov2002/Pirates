@@ -3,7 +3,8 @@ import { attackLength } from "../data/attacks.ts";
 import { POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow } from "./body.ts";
-import { attackDef, foeStrikesPlayer, readSignature, stepBurn } from "./combat.ts";
+import { attackDef, foeStrikesPlayer, readSignature, stepBurn, stepBleed } from "./combat.ts";
+import { carries, charmFired } from "./mods.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
 import { wetDepth, swimming, deckDrift } from "./water.ts";
 import { navGraph, surfaceOf, firstMove, clearLine, launchHop, steerHop, takeoff, hopAim, type NavEdge } from "./nav.ts";
@@ -17,7 +18,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
   return {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
-    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
     brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
@@ -158,6 +159,7 @@ export function stepFoe(w: World, f: Foe): void {
   const T = enemyType(f.type), AI = T.ai;
   if (f.flash > 0) f.flash--; // the white flash counts real frames, so it never outlasts a short freeze by much
   stepBurn(w, f); // a fire on him burns on through a freeze
+  stepBleed(w, f);
   if (f.freeze > 0) return; // world.step counts hitstop down after every actor has stepped
   f.stateT++;
   const b = f.brain, p = w.player;
@@ -392,7 +394,10 @@ export function stepFoe(w: World, f: Foe): void {
         const tp = d.teleport, reach = enemyType(f.type).attacks[tp.into]!.reach[1];
         // (the nearest to his usual stride first, up to 40 px out, all of them behind before any in front)
         const offs = [...Array(14).keys()].map((k) => 14 + k * 2).filter((o) => o <= Math.min(40, reach + 8)).sort((a, b) => Math.abs(a - tp.behind) - Math.abs(b - tp.behind));
-        const tx = [...offs.map((o) => p.x - p.facing * o), ...offs.map((o) => p.x + p.facing * o)].find(fits);
+        // («Лоцманский фонарь»: his back is lit: the fog gives nobody up behind him, only in front, where he sees them come)
+        const lantern = carries(w, "pilot-lantern");
+        const tx = [...(lantern ? [] : offs.map((o) => p.x - p.facing * o)), ...offs.map((o) => p.x + p.facing * o)].find(fits);
+        if (lantern) charmFired(w, "pilot-lantern");
         f.vx = 0; f.vy = 0;
         // no room anywhere near him: struck from where he stood if the blade reaches, else called off
         if (tx === undefined && (Math.abs(p.y - f.y) > 4 || Math.abs(p.x - f.x) > reach + 6)) { setState(f, "move"); b.cooldown = Math.max(b.cooldown, AI.afterHurtCooldown); break; }

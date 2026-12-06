@@ -280,6 +280,21 @@ export const MODS: Record<string, ModRecord> = {
       },
     },
   },
+  "moray-fang": {
+    id: "moray-fang", name_ru: "Клык мурены", kind: "talisman", tags: [], rarity: "rare", archetype: "blade",
+    desc_ru: "Удары по оглушённому врагу оставляют кровоточащую рану.", stacking: "none", testScenario: "mod-moray-fang",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where a blade lands: the hook comes after he is already in his hurt pose
+  },
+  spyglass: {
+    id: "spyglass", name_ru: "Подзорная труба", kind: "talisman", tags: ["Пистоль"], rarity: "rare", archetype: "pistol",
+    desc_ru: "Пистоль бьёт дальше, а пуля издалека находит голову: вдвое по здоровью и равновесию.", stacking: "none", testScenario: "mod-spyglass",
+    hooks: {}, readBySim: "src/sim/combat.ts", // where the hero's ball meets a foe (and player.ts, where it is fired)
+  },
+  "pilot-lantern": {
+    id: "pilot-lantern", name_ru: "Лоцманский фонарь", kind: "talisman", tags: [], rarity: "common", archetype: "fog",
+    desc_ru: "Туман за спиной героя освещён: из него никто не выходит сзади.", stacking: "none", testScenario: "mod-pilot-lantern",
+    hooks: {}, readBySim: "src/sim/foe.ts", // where a shade comes out of the fog
+  },
   "sea-salt": {
     id: "sea-salt", name_ru: "Морская соль", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
     desc_ru: "Каждый враг за бортом возвращает герою равновесие.", stacking: "none", testScenario: "talisman-salt",
@@ -327,6 +342,10 @@ export const MODS: Record<string, ModRecord> = {
   twin: {
     id: "twin", name_ru: "Двойник", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "twin",
     desc_ru: "Следующий приём повторяется.", stacking: "none", testScenario: "mod-twin", hooks: {},
+  },
+  rust: {
+    id: "rust", name_ru: "Ржавчина", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "rust",
+    desc_ru: "Следующий приём оставляет кровоточащую рану.", stacking: "none", testScenario: "mod-rust", hooks: {},
   },
   recoil: {
     id: "recoil", name_ru: "Отдача", kind: "chain-modifier", tags: ["Пистоль"], rarity: "common", archetype: "pistol", slot: "recoil",

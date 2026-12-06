@@ -25,6 +25,7 @@ export const ICONS: Record<TechId | ChainModId, readonly string[]> = {
   "heavy-hand": ["...........", "...####....", "..#oooo#...", ".#oooooo#..", ".#o#o#o#...", ".#oooooo#..", "..#oooo#...", "...####....", "#.#..#.#...", "...........", "..........."], // a mailed fist, swinging
   "salt-edge": ["..s...s....", ".s.s.s.s...", "..s...s....", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "..s.s.s.s..", ".s.s.s.s.s.", "...........", "..........."], // a blade crusted with salt
   "burning-blade": ["..k...k..k.", ".kgk.kgk.k.", ".gdg.gdg.g.", "..d...d..d.", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "...........", "...........", "..........."], // a blade with flames on it
+  rust: ["...........", "...........", "...........", "...k.k.....", "ggd#ssskss#", "ggd#bbkbb#.", "......k....", ".....k.k...", "......k....", "...........", "..........."], // a notched, rusted edge
   twin: ["...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "..........."], // two blades, one over the other
   recoil: ["r.r........", ".r.r.......", "r.r########", "...#sssss#.", "..#ww#bbb#.", ".#ww#......", "#ww#.......", "###........", "...........", "...........", "..........."], // a pistol with its smoke
 };

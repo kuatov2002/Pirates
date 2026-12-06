@@ -4,7 +4,7 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
@@ -22,7 +22,7 @@ export function createPlayer(x: number, y: number): Player {
   return {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
     hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
-    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0,
+    freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, airJumped: false, loaded: true, hook: null,
     shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
@@ -470,7 +470,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (p.stateT === PISTOL.startup) {
         p.loaded = false;
         const mx = p.x + p.facing * 20, my = p.y + PISTOL.muzzleY;
-        w.bullets.push({ x: mx, y: my, vx: p.facing * 16, life: Math.ceil(PISTOL.range / 16), owner: p.id });
+        w.bullets.push({ x: mx, y: my, x0: mx, vx: p.facing * 16, life: Math.ceil((PISTOL.range * (carries(w, "spyglass") ? SPYGLASS.range : 1)) / 16), owner: p.id });
         p.vx = -p.facing * 1.4;
         w.events.push({ t: "shot", x: mx, y: my, dir: p.facing, feet: p.y, by: "player" });
         p.recoilUntil = w.tick + 150; // the smoke hangs: a blow carrying «Отдача» thrown in it kicks three times as hard

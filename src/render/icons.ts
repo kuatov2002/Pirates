@@ -45,6 +45,9 @@ export const TALISMAN_ICONS: Record<string, readonly string[]> = {
   "dry-fuse": [".........", ".o.......", "..o......", "...wwwww.", "...w...w.", "...wwwww.", ".........", ".........", "........."], // a lit fuse, dry
   "powder-horn": ["o........", ".o.......", "..wwww...", ".wwwwwww.", "wwwwwwwww", ".wwwwwww.", "...wwww#.", ".......#.", "........."], // a powder horn
   "sailmaker-needle": ["#........", ".#.......", "..#......", "...#.....", "....#....", ".....#.ww", "......ww.", ".....w.w.", "....w...w"], // a needle and twine
+  "moray-fang": ["#.......#", "##.....##", ".##...##.", ".#.#.#.#.", "..#...#..", "...#.#...", "....#....", ".........", "........."], // the moray's hooked fangs
+  spyglass: [".........", ".........", "ww.......", "www###...", "www#####.", "www#####o", "www###...", "ww.......", "........."], // a brass-ringed glass
+  "pilot-lantern": ["...www...", "..w...w..", "..wwwww..", "..#ooo#..", "..#ooo#..", "..#ooo#..", "..wwwww..", ".........", "o.o...o.o"], // a lantern, its light
   "sea-salt": ["....#....", "...###...", "..#####..", "...###...", "....#....", ".........", "#.#.#.#.#", ".#.#.#.#.", "........."],
 };
 export const ICON_COLORS: Record<string, string> = { "#": "#eef0f4", o: "#f8d24a", w: "#e2bc7c" };

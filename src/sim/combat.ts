@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -183,9 +183,12 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   }
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
   const recoil = d.recoil && w.tick < p.recoilUntil ? 3 : 1;
+  const reeling = foe.state === "stagger" || foe.state === "parried"; // («Клык мурены» bites a man who cannot ward it)
   hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
+  if (reeling && foe.bleedT <= 0 && carries(w, "moray-fang")) { openWound(w, foe); charmFired(w, "moray-fang"); }
   if (d.burn) setAlight(w, foe);
+  if (d.bleed) openWound(w, foe);
   // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
   if (d.trip && foe.state === "hurt" && !foe.brain.tripped) { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.brain.tripped = true; foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
 }
@@ -207,6 +210,23 @@ export function stepBurn(w: World, f: Foe): void {
   f.flash = HURT.flashFrames;
   if (addPosture(f, BURN.posture, POSTURE.enemyMax) && f.state !== "stagger") stagger(w, f);
   w.events.push({ t: "burn", x: f.x, y: f.y - 24, caught: false });
+}
+
+/** A bleeding wound («Клык мурены», «Ржавчина»): the count starts over if he was bleeding already. */
+export function openWound(w: World, f: Foe): void {
+  if (f.state === "dead" || f.over) return;
+  f.bleedT = BLEED.frames;
+  w.events.push({ t: "bleed", x: f.x, y: f.y - 24, opened: true });
+}
+
+/** A bleeding man: weaker every half second, never killed by it (the finish is the hero's). */
+export function stepBleed(w: World, f: Foe): void {
+  if (f.bleedT <= 0) return;
+  if (f.state === "dead" || f.over) { f.bleedT = 0; return; }
+  if (--f.bleedT % BLEED.every !== 0) return;
+  f.hp = Math.max(1, f.hp - BLEED.damage);
+  if (addPosture(f, BLEED.posture, POSTURE.enemyMax) && f.state !== "stagger") stagger(w, f);
+  w.events.push({ t: "bleed", x: f.x, y: f.y - 20, opened: false });
 }
 
 const BREAKOUT_WINDOW = 60; // frames: two blows inside this press a foe with a breakout into it
@@ -358,7 +378,10 @@ export function stepBullets(w: World): void {
               break;
             }
             const big = b.kind === "roundshot";
-            hurtFoe(w, foe, big ? GUN.damage : PISTOL.damage, big ? GUN.posture : PISTOL.posture, dir * (big ? GUN.knockback : PISTOL.knockback), { x: b.x, y: b.y }, true, PISTOL.hitstop);
+            // («Подзорная труба»: a ball that has flown a long way, aimed through the glass, finds the head)
+            const crit = !big && b.x0 !== undefined && Math.abs(b.x - b.x0) >= SPYGLASS.critFrom && carries(w, "spyglass") ? SPYGLASS.crit : 1;
+            if (crit > 1) charmFired(w, "spyglass");
+            hurtFoe(w, foe, (big ? GUN.damage : PISTOL.damage) * crit, (big ? GUN.posture : PISTOL.posture) * crit, dir * (big ? GUN.knockback : PISTOL.knockback), { x: b.x, y: b.y }, true, PISTOL.hitstop + (crit > 1 ? 3 : 0));
             w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" });
             b.life = 0;
             break;

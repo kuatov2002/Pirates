@@ -38,6 +38,7 @@ export interface Fighter {
   over: boolean; // thrown over the side and falling to the sea
   breath: number; // frames of air left with the head under water
   burnT: number; // frames left burning (0: not alight)
+  bleedT: number; // frames left bleeding (0: not bleeding)
 }
 
 export interface PlayerExtra {
@@ -129,6 +130,7 @@ export interface Foe extends Fighter { type: string; brain: FoeBrain; elite: boo
 export interface Bullet {
   x: number; y: number; vx: number; life: number; owner: number;
   vy?: number; g?: number; // thrown things fall in an arc
+  x0?: number; // where the hero's ball left the muzzle («Подзорная труба»: a long shot finds the head)
   slope?: number; // a ball fired up or down at another deck: px of rise per px travelled, from the muzzle to the aim
   kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt" | "roundshot" | "chainshot";
   fuse?: number; // grenades lie on the deck this long, then blow
@@ -213,7 +215,8 @@ export type SimEvent =
   | { t: "barrelRoll"; x: number; y: number; speed: number }
   | { t: "barrelThud"; x: number; y: number }
   | { t: "talisman"; id: string; x: number; y: number }
-  | { t: "burn"; x: number; y: number; caught: boolean } // caught: set alight now (else a scorch while burning)
+  | { t: "burn"; x: number; y: number; caught: boolean }
+  | { t: "bleed"; x: number; y: number; opened: boolean } // opened: the wound just given (else a drip while it bleeds) // caught: set alight now (else a scorch while burning)
   | { t: "recharge"; x: number; y: number }
   | { t: "read"; x: number; y: number; trophy: string }
   | { t: "trophy"; x: number; y: number; trophy: string }

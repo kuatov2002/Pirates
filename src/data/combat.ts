@@ -228,6 +228,12 @@ export const BURN = {
   barrelFuse: 40, // a barrel the burning blade touches: long enough to step clear
 };
 
+/** A bleeding wound («Клык мурены», «Ржавчина»): drips a while, weaker for it, never killed by it. */
+export const BLEED = { frames: 180, every: 30, damage: 2, posture: 4 };
+
+/** «Подзорная труба»: the pistol reaches farther, and a ball that has flown this far finds the head. */
+export const SPYGLASS = { range: 1.5, critFrom: 120, crit: 2 };
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

@@ -9,6 +9,7 @@ import * as bulletImpact from "pixelfx/fx/impacts/bullet-impact";
 import * as muzzle from "pixelfx/fx/projectiles/muzzle-pistol";
 import * as splashFx from "pixelfx/fx/water/splash";
 import * as burningFx from "pixelfx/fx/status/burning";
+import * as bleedingFx from "pixelfx/fx/status/bleeding";
 import { W, H } from "./screen.ts";
 import * as clash from "./fx/clash.ts";
 import * as glint from "./fx/glint.ts";
@@ -152,6 +153,10 @@ export class Vfx {
   /** A man alight («Горящий клинок»): tongues of flame on his body a moment, then they die down (each scorch relights them). */
   burning(x: number, feetY: number, big: boolean): void {
     this.spawn(burningFx as unknown as FxModule, { x, y: feetY, palette: ["#4a1426", "#8e2434", "#d23c3c", "#ff5a32", "#c89428", "#f8d24a", "#f8d24a", "#fff6c0", "#fff6c0"], char: ["#140f1c", "#3a2218", "#5e3a24"], smoke: "#6e7290", light: 0.8 }, "front", 1, big ? 0.8 : 0.5);
+  }
+  /** A bleeding wound: drops off him a moment (each drip relights them). */
+  bleeding(x: number, feetY: number, opened: boolean): void {
+    this.spawn(bleedingFx as unknown as FxModule, { x, y: feetY, palette: RAMPS.blood, light: 0.2 }, "front", 1, opened ? 0.6 : 0.4);
   }
   tell(x: number, y: number, danger: boolean): void {
     this.spawn(glint as unknown as FxModule, { x, y, danger, light: danger ? 1 : 0.6 });
