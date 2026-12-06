@@ -138,6 +138,7 @@ export const FLOOD = {
   swimGravity: 0.07, // over the head: you sink slowly...
   sink: 1.1, // ...never faster than this
   stroke: 2.6, // ...and a jump is a stroke up
+  leap: 0.8, // with no more than this share of him under (head and shoulders out), a jump leaps out of the water
   breath: 240, // frames of air with the head under
   drownEvery: 50, // then a wound every this many frames
   drownFoe: 12, // a foe loses this much health each time

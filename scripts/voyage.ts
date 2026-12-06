@@ -9,7 +9,7 @@ import { usable, price, PLANK } from "../src/ui/port.ts";
 export const CAP = 60 * 60 * 120; // two hours of frames: a voyage longer than that is stuck
 
 /** Off the deck: a press on every other frame (the flow acts on presses), aimed by a plain shopper's sense. */
-function menuInput(fl: RunFlow, t: number, tried: Set<number>): number {
+export function menuInput(fl: RunFlow, t: number, tried: Set<number>): number {
   if (t % 2) return 0;
   if (fl.reward) return A.light; // the first thing in the strongroom
   const p = fl.port;

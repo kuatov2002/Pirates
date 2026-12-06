@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createWorld, step, type World } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
 import { FLOOD } from "../src/data/combat.ts";
+import { FEEL } from "../src/data/feel.ts";
 import { generateShip } from "../src/sim/shipgen.ts";
 import { explodeAt } from "../src/sim/props.ts";
 import { wetDepth } from "../src/sim/water.ts";
@@ -66,6 +67,30 @@ describe("[Трюм] holds flood", () => {
     step(w, A.jump);
     expect(p.vy).toBeLessThan(0);
     expect(w.events.some((e) => e.t === "swim")).toBe(true);
+  });
+
+  it("chest-deep on the bottom, a jump pushes off it as a jump, not a stroke he sinks back from", () => {
+    const { w, s } = worldIn("hold");
+    const p = w.player, fl = holdOf(w, s.x0 + 60);
+    fl.level = fl.floor - 22; fl.rate = 0; // just out of his depth: a stroke would lift him 6 px and let him sink
+    p.x = s.x0 + 120; p.y = fl.floor; p.vy = 0; p.onGround = true;
+    step(w, 0);
+    let top = p.y, strokes = 0;
+    for (let i = 0; i < 24; i++) { step(w, A.jump); top = Math.min(top, p.y); strokes += w.events.filter((e) => e.t === "swim").length; }
+    expect(fl.floor - top).toBeGreaterThan(30);
+    expect(strokes).toBe(1); // the leap splashes once
+  });
+
+  it("afloat at the surface, a jump leaps out of the water; deeper under, it is a stroke", () => {
+    const { w, s } = worldIn("hold");
+    const p = w.player, fl = holdOf(w, s.x0 + 60);
+    fl.level = fl.floor - 40; fl.rate = 0; // over his head, his brow a hand clear of the deck beams above
+    p.x = s.x0 + 120; p.y = fl.level + 24; p.vy = 0; p.onGround = false; // afloat, head and shoulders out
+    step(w, A.jump);
+    expect(p.vy).toBeLessThan(-FEEL.jumpVelocity + 0.5); // a jump's own speed: it carries his feet well clear of the water
+    step(w, 0); p.y = fl.level + 36; p.vy = 0; // under to the brow
+    step(w, A.jump);
+    expect(p.vy).toBeCloseTo(-FLOOD.stroke + FLOOD.swimGravity, 5); // a stroke, less a frame of the water's pull
   });
 
   it("with no air left the water wounds the hero, and drowns a foe", () => {

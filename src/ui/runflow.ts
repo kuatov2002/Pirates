@@ -38,6 +38,8 @@ export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
+export const VOYAGE_WON = 180; // the won voyage's screen holds this long before a press can take him home: longer than a
+// death's 60, so the attack still being mashed after the last kill does not skip it (it lasted two frames)
 
 export function startRun(seed: number, locked: ReadonlySet<string> = new Set()): RunFlow {
   return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
@@ -139,6 +141,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });
+      if ((run.state as Run["state"]) === "won") fl.pause = VOYAGE_WON;
       if (run.sea >= 1) deed(fl, "deep");
       if (node.kind === "flagship" && run.state === "chart") fl.reward = openReward(fl);
       fl.cursor = 0; fl.gained = loot; fl.goldGained = coins; fl.gainedT = NEW_STORES_FRAMES;

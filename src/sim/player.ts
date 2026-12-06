@@ -620,9 +620,14 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
   }
   stepHook(w, p);
   // in the flooded hold: wading slows the run; over the head you sink slowly and a jump is a stroke up
-  const wet = wetDepth(w, p), swim = wet > p.h * 0.55 && p.state !== "climb";
+  // (with his head and shoulders out, afloat at the surface or chest-deep on the bottom, a jump is a jump: it leaps out
+  // onto a deck above the water; as a stroke it lifted him only to the edge of his depth, he sank back, and a hold
+  // flooded to a hand below its deck was a trap. Deeper, a jump is a stroke up.)
+  const wet = wetDepth(w, p);
+  let swim = wet > p.h * 0.55 && p.state !== "climb";
   if (wet > 6 && !carries(w, "fish-scale")) p.vx = Math.max(-FEEL.runSpeed * FLOOD.wade, Math.min(FEEL.runSpeed * FLOOD.wade, p.vx)); // («Рыбья чешуя»: he slips through water as on dry planks)
-  if (swim && (pressed & A.jump) && p.state === "move") { p.vy = -FLOOD.stroke; p.jumpBuffer = 0; w.events.push({ t: "swim", x: p.x, y: p.y - p.h }); }
-  if (swim) p.vy = Math.max(-FLOOD.stroke, Math.min(FLOOD.sink, p.vy));
+  if (swim && (pressed & A.jump) && p.state === "move" && wet < p.h * FLOOD.leap) { p.vy = -FEEL.jumpVelocity; p.jumpHeld = true; p.jumpBuffer = 0; swim = false; w.events.push({ t: "swim", x: p.x, y: p.y - p.h }); }
+  else if (swim && (pressed & A.jump) && p.state === "move") { p.vy = -FLOOD.stroke; p.jumpBuffer = 0; w.events.push({ t: "swim", x: p.x, y: p.y - p.h }); }
+  if (swim) p.vy = Math.max(p.jumpHeld && p.vy < -FLOOD.stroke ? p.vy : -FLOOD.stroke, Math.min(FLOOD.sink, p.vy)); // (a leap held on through the water is not checked to a stroke)
   integrate(w, p, swim ? FLOOD.swimGravity : gravity(p, held), suspended);
 }

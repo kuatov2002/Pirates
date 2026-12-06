@@ -7,6 +7,8 @@ import { makeRng, next, int, type Rng } from "./rng.ts";
 import type { World } from "./types.ts";
 import { nextInChain, techniqueDef } from "../data/chain.ts";
 import { navGraph, surfaceOf, firstMove, takeoff, hopAim, type NavEdge } from "./nav.ts";
+import { wetDepth, swimming } from "./water.ts";
+import { FLOOD } from "../data/combat.ts";
 
 export type Policy = "newbie" | "skilled" | "expert";
 
@@ -23,6 +25,7 @@ export interface Bot {
   policy: Policy; rng: Rng; plan: number[]; seen: number[]; mashIn: number; tune?: Partial<Profile>;
   tried?: { from: number; key: string; tick: number }; // the last move of a route he made, to see whether it got him off
   barred?: Map<string, number>; // moves that brought him back where he started, set aside until the tick given
+  ship?: World["level"]; // the ship those were learnt on: the next ship's surfaces and ticks are her own
 }
 
 /** `tune` overrides parts of the policy's profile (for the metrics' alternative models). */
@@ -99,7 +102,10 @@ function decide(b: Bot, w: World): number {
   const shell = w.boss?.shells.find((s) => s.flight - s.t < 50 && Math.abs(s.tx - p.x) < 30 && Math.abs(s.ty - p.y) < 20);
   const danger = puddle ?? falling ?? (shell ? { x: shell.tx } : undefined);
   if (b.policy !== "newbie" && (danger || yard)) {
-    const dir = yard ? (p.x - yard.x0 < yard.x1 - p.x ? A.left : A.right) : p.x >= danger!.x ? A.right : A.left;
+    const away = yard ? (p.x - yard.x0 < yard.x1 - p.x ? A.left : A.right) : p.x >= danger!.x ? A.right : A.left;
+    // a wall that way (the hull, a hold's side): the other way, past it, rather than pressed into the wall under it
+    const wall = (d: number) => w.level.solids.some((q) => p.x + d * (p.w / 2 + 3) > q.x0 && p.x + d * (p.w / 2 + 3) < q.x1 && p.y - 10 > q.y0 && p.y - 10 < q.y1);
+    const dir = wall(away === A.right ? 1 : -1) ? (away === A.right ? A.left : A.right) : away;
     return (out & ~(A.left | A.right)) | dir;
   }
   if (b.plan.length) return out;
@@ -135,14 +141,40 @@ function decide(b: Bot, w: World): number {
   return out;
 }
 
+/** Out of a flooded hold to a foe above: a held jump is one stroke, so he strokes as a player does, a press every
+ * SWIM_STROKE frames (held most of it: afloat, it is a leap that wants the jump held), toward the way up (the route's first move from the planks under him) until he stands again. */
+const SWIM_STROKE = 10;
+const DECK_UNDER = 8; // a deck's planking: its underside this far below its top
+function swimUp(b: Bot, w: World, f: World["foes"][number]): number {
+  const p = w.player, L = w.level, g = navGraph(L);
+  const here = surfaceOf(L, g, p.x, p.y, false), there = surfaceOf(L, g, f.x, f.y, true) ?? surfaceOf(L, g, f.x, f.y, false);
+  const e = here && there && here.id !== there.id ? firstMove(g, here.id, there.id, p.x) : null, to = e ? g.S[e.to]! : null;
+  // the press that will be a leap (head and shoulders out) is steered through its arc as a hop is: out of the water
+  // the fencing would have him drift for the foe instead of the planks
+  if (to && w.tick % SWIM_STROKE === 0 && wetDepth(w, p) < p.h * FLOOD.leap) {
+    const at = hopAim(p.x, to), dir = at > p.x + 1 ? A.right : at < p.x - 1 ? A.left : 0;
+    const late = p.y - p.h < to.y + DECK_UNDER ? 0 : 8; // a head under the deck's underside clears it first
+    hold(b, 0, A.jump, 18); hold(b, late, dir, 26);
+    return b.plan.shift() ?? A.jump;
+  }
+  // (under the way up until he leaps; rising with his head above the deck's underside, across for it at once)
+  const across = !!to && (p.y <= to.y - 2 || (p.vy < 0 && p.y - p.h < to.y + DECK_UNDER));
+  const aim = !e || !to ? f.x : across ? hopAim(p.x, to) : takeoff(e, p.x);
+  const dir = aim > p.x + 2 ? A.right : aim < p.x - 2 ? A.left : 0;
+  return dir | (w.tick % SWIM_STROKE < SWIM_STROKE - 2 ? A.jump : 0); // held: from the surface the press is a leap out
+}
+
 /** Getting about the ship to a foe on another surface: the first move of the shortest route there (the crew's own
  * route graph): walk to its takeoff, then hop up, drop through, walk off or take the ratlines. null: same footing,
  * or no way there (then he fences from where he is). */
 function route(b: Bot, w: World, f: World["foes"][number]): number | null {
   const p = w.player, L = w.level;
+  if (b.ship !== L) { b.ship = L; b.tried = undefined; b.barred = undefined; }
   if (p.state === "climb") return A.up; // on the ratlines: up to the yard
+  if (wetDepth(w, p) > 6 && (!p.onGround || swimming(w, p)) && p.state === "move" && f.y < p.y - 16) return swimUp(b, w, f); // in the water, off his feet or out of his depth (a jump there is only a stroke)
   if (!p.onGround || p.state !== "move") return null;
-  const g = navGraph(L), here = surfaceOf(L, g, p.x, p.y, true), there = surfaceOf(L, g, f.x, f.y, f.onGround || f.state === "climb");
+  // (on cargo or a barrel, which the graph does not hold: the planks under them)
+  const g = navGraph(L), here = surfaceOf(L, g, p.x, p.y, true) ?? surfaceOf(L, g, p.x, p.y, false), there = surfaceOf(L, g, f.x, f.y, f.onGround || f.state === "climb");
   if (!here || !there || here.id === there.id) return null;
   if (Math.abs(f.y - p.y) <= 16 && Math.abs(f.x - p.x) < 40) return null; // a step up or down: within a blade's reach
   // a move that left him where he was (a man standing on the lip he hops for, say) is set aside a while: another way
@@ -150,6 +182,10 @@ function route(b: Bot, w: World, f: World["foes"][number]): number | null {
   if (b.tried && b.tried.from === here.id && w.tick - b.tried.tick < 120) {
     // the only way up failed twice: back off along his own planks and let the man on the lip come down after him
     if ((barred.get(b.tried.key) ?? 0) > w.tick) { b.tried = undefined; hold(b, 0, f.x > p.x ? A.left : A.right, 90); return f.x > p.x ? A.left : A.right; }
+    barred.set(b.tried.key, w.tick + 900);
+  } else if (b.tried && w.tick - b.tried.tick < 120 && here.y > (g.S[b.tried.from]?.y ?? Infinity) + 1 && !b.tried.key.startsWith(`${b.tried.from}>${here.id}:`)) {
+    // a hop that came down lower than it went up from (his head met a beam the crew's floating hop clears) failed too,
+    // though it left him on other planks: without this he walked back and tried it again for the rest of the fight
     barred.set(b.tried.key, w.tick + 900);
   }
   b.tried = undefined;
@@ -166,7 +202,10 @@ function route(b: Bot, w: World, f: World["foes"][number]): number | null {
   // a hop: jump held to its full height, steering for where the crew land
   // (up beside a deck, through a hatch: no drift until the feet are over its lip, as the crew hop, or he hits its
   // underside; the jump peaks about 48 px up at frame 18)
+  // (a head already above the deck's underside, DECK_UNDER px below its top, cannot meet it: steer at once, sliding
+  // up its side; waiting the usual frames let a 40 px hop out of a hatch come down short of the lip)
   const aim = hopAim(at, to), dir = aim > p.x + 1 ? A.right : aim < p.x - 1 ? A.left : 0, rise = p.y - to.y;
-  hold(b, 0, A.jump, 18); hold(b, rise > 8 ? Math.min(16, Math.ceil(rise / 4)) : 2, dir, 28);
+  const late = rise - p.h - DECK_UNDER <= 0 ? 0 : rise > 8 ? Math.min(16, Math.ceil(rise / 4)) : 2;
+  hold(b, 0, A.jump, 18); hold(b, late, dir, 28);
   return A.jump;
 }

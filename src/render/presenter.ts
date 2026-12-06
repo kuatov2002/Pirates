@@ -95,7 +95,8 @@ export class Presenter {
   /** A clock for screens drawn outside the world (the chart). */
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home"): void { this.snd(name === "home" ? "restart" : name, W / 2); }
+  /** (won: the way home after a won voyage has its own bell; after a death it is the restart) */
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }
@@ -754,9 +755,10 @@ export class Presenter {
     const yard = (w.cargo[0]?.yardY ?? w.level.floorY - 90) + 5;
     for (const c of w.cargo) {
       if (c.state === "gone") continue;
+      const deck = groundBelow(w.level, c.x, c.y); // where it will land: the planks under it
       // a cutter reaching for this sling: a pale pulsing shadow on the planks from his first windup frame
       const reaching = c.state === "hanging" && w.foes.some((f) => f.state === "attack" && f.brain.slingId === c.id && foeAttackOf(f, f.attack)?.cutsRope);
-      if (reaching && (w.tick >> 2) % 2) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, w.level.floorY + 1, 17, 2); ctx.globalAlpha = 1; ctx.fillStyle = C.danger; ctx.fillRect(c.x - 1, yard - 1, 3, 3); }
+      if (reaching && (w.tick >> 2) % 2) { ctx.globalAlpha = 0.3; ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, deck + 1, 17, 2); ctx.globalAlpha = 1; ctx.fillStyle = C.danger; ctx.fillRect(c.x - 1, yard - 1, 3, 3); }
       if (c.state === "hanging") {
         ctx.fillStyle = C.wood0;
         ctx.fillRect(c.x - 5, yard, 1, c.y - CARGO.h - yard);
@@ -767,9 +769,9 @@ export class Presenter {
         // the shadow sits on the planks and darkens as the drop nears: a telegraph in the world
         ctx.fillStyle = C.ink;
         ctx.globalAlpha = 0.3 + 0.5 * k;
-        ctx.fillRect(c.x - half, w.level.floorY + 1, half * 2 + 1, 2);
-        ctx.fillRect(c.x - half + 2, w.level.floorY, half * 2 - 3, 1);
-        ctx.fillRect(c.x - half + 3, w.level.floorY + 3, half * 2 - 5, 1);
+        ctx.fillRect(c.x - half, deck + 1, half * 2 + 1, 2);
+        ctx.fillRect(c.x - half + 2, deck, half * 2 - 3, 1);
+        ctx.fillRect(c.x - half + 3, deck + 3, half * 2 - 5, 1);
         ctx.globalAlpha = 1;
       }
       drawSprite(ctx, this.sprites.crate!, 0, c.x, c.y, 1);

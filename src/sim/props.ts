@@ -90,15 +90,18 @@ export function stepCargo(w: World): void {
   for (const c of w.cargo) {
     if (c.state === "cut" && ++c.t >= CARGO.warn) c.state = "falling";
     if (c.state !== "falling") continue;
+    // onto the first deck under it, not the level's floor line: on a generated ship that is down in the hull, where the
+    // crate went through the planks and its shadow lay under the waterline (and it crushed anyone in its column)
+    const ground = groundBelow(w.level, c.x, c.y);
     c.vy = Math.min(c.vy + 0.5, 9);
     c.y += c.vy;
-    if (c.y < w.level.floorY) continue;
-    c.y = w.level.floorY;
+    if (c.y < ground) continue;
+    c.y = ground;
     c.state = "gone";
     w.events.push({ t: "cargoLand", x: c.x, y: c.y });
-    const p = w.player, half = CARGO.w / 2 + 4;
-    if (p.state !== "dead" && p.invuln === 0 && Math.abs(p.x - c.x) < half) hurtPlayer(w, p, CARGO.damagePlayer, Math.sign(p.x - c.x || 1) * 2, { x: p.x, y: p.y - 30 }, true);
-    for (const f of w.foes) if (f.state !== "dead" && Math.abs(f.x - c.x) < half) hurtFoe(w, f, CARGO.damageFoe, CARGO.postureFoe, Math.sign(f.x - c.x || 1) * 2, { x: f.x, y: f.y - 30 }, true, 8);
+    const p = w.player, half = CARGO.w / 2 + 4, under = (f: { x: number; y: number }) => Math.abs(f.x - c.x) < half && Math.abs(f.y - ground) < CARGO.h;
+    if (p.state !== "dead" && p.invuln === 0 && under(p)) hurtPlayer(w, p, CARGO.damagePlayer, Math.sign(p.x - c.x || 1) * 2, { x: p.x, y: p.y - 30 }, true);
+    for (const f of w.foes) if (f.state !== "dead" && under(f)) hurtFoe(w, f, CARGO.damageFoe, CARGO.postureFoe, Math.sign(f.x - c.x || 1) * 2, { x: f.x, y: f.y - 30 }, true, 8);
   }
 }
 

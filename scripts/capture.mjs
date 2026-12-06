@@ -1,6 +1,7 @@
 // Deterministic capture: runs a scripted scene through the dev build with window.__salt, one sim step per frame,
 // writes every frame as PNG (native 480x270) to captures/<id>/, a 3x mp4 and a contact sheet of every Nth frame.
 //   npm run capture -- --scenario parry-perfect [--every 2] [--scale 3] [--from F --to F] [--gif docs/mods/x.gif]
+// A scene with `stride: n` takes one frame every n sim steps: a whole voyage as a compressed recording.
 // --gif: the clip as a GIF too (2x, 30 fps, the frames' own palette: pixel art keeps its pixels), for docs/mods/
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -39,10 +40,15 @@ for (const id of ids) {
   mkdirSync(dir, { recursive: true });
   await page.evaluate((sc) => window.__salt.loadScenario(sc), cap.scenario);
   const states = [];
+  cap.home = 0; cap.sailed = false;
   for (let f = 1; f <= cap.frames; f++) {
-    const shot = await page.evaluate(({ f, steps }) => {
+    const shot = await page.evaluate(({ f, steps, stride }) => {
       const s = window.__salt;
-      for (const [at, op, a, b, c] of steps) {
+      let st;
+      for (let k = 0; k < stride; k++) {
+      const fr = (f - 1) * stride + k + 1;
+      for (const [at0, op, a, b, c] of steps) {
+        const at = at0 === fr ? f : -1;
         if (op === "press" && at === f) s.press(a, b);
         if (op === "foe" && at === f) s.forceFoe(a);
         if (op === "set" && at === f) s.set(a, b);
@@ -51,21 +57,25 @@ for (const id of ids) {
         if (op === "give" && at === f) s.give(a);
         if (op === "resume" && at === f) s.resume();
         if (op === "log" && at === f) s.log(a, b);
+        if (op === "voyage" && at === f) s.voyage(a, b, c);
       }
-      const st = s.step(1);
+      st = s.step(1);
+      }
       const cv = document.getElementById("screen");
       const p = st.player, foe = st.foes[0];
-      return { png: cv.toDataURL("image/png"), info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${st.events.map((e) => e.t).join(",")}` };
-    }, { f, steps: cap.steps });
+      return { png: cv.toDataURL("image/png"), phase: s.phase(), info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${st.events.map((e) => e.t).join(",")}` };
+    }, { f, steps: cap.steps, stride: cap.stride ?? 1 });
     writeFileSync(`${dir}/${String(f).padStart(4, "0")}.png`, Buffer.from(shot.png.split(",")[1], "base64"));
-    states.push(`${String(f).padStart(4, "0")} ${shot.info}`);
+    states.push(`${String(f).padStart(4, "0")} ${shot.info} | flow:${shot.phase}`);
+    // a voyage scene ends a beat after he is home (the hub's sparring is not the voyage)
+    if (cap.untilHome) { if (shot.phase !== "world") cap.sailed = true; else if (cap.sailed && ++cap.home >= cap.untilHome) break; }
   }
   writeFileSync(`${dir}/frames.txt`, states.join("\n") + "\n");
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", `scale=iw*${scale}:ih*${scale}:flags=neighbor`, "-pix_fmt", "yuv420p", `${dir}/clip.mp4`]);
   const gif = flag("gif", "");
   if (gif) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/%04d.png`, "-vf", "fps=30,scale=iw*2:ih*2:flags=neighbor,split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none", gif]);
   // contact sheet: every Nth frame in a grid, native size
-  const from = Number(flag("from", 1)), to = Math.min(cap.frames, Number(flag("to", cap.frames))), picks = [];
+  const from = Number(flag("from", 1)), to = Math.min(states.length, Number(flag("to", states.length))), picks = []; // (a scene that ended early has fewer shots than its frames)
   for (let f = from; f <= to; f += every) picks.push(f);
   const crop = flag("crop", "") ? flag("crop").split(",").map(Number) : [0, 0, 480, 270];
   const z = flag("crop", "") ? Number(flag("zoom", 3)) : 1;
@@ -79,7 +89,7 @@ for (const id of ids) {
     }
   });
   writeFileSync(`${dir}/contact.png`, PNG.sync.write(sheet));
-  console.log(`${id}: ${cap.frames} frames -> ${dir}/ (mp4, contact.png every ${every}, frames.txt)`);
+  console.log(`${id}: ${states.length} frames -> ${dir}/ (mp4, contact.png every ${every}, frames.txt)`);
 }
 await browser.close();
 await server.close();

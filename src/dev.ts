@@ -17,12 +17,25 @@ import { recordDeeds } from "./ui/journal.ts";
 import type { TrophyId } from "./data/trophies.ts";
 import { startStorm } from "./sim/storm.ts";
 import { MODS, grantMod } from "./data/modifiers.ts";
+import { menuInput } from "../scripts/voyage.ts";
 import { CAPTURES } from "../scripts/capture-scripts.mjs";
 
 // Dev-only automation surface. Imported behind import.meta.env.DEV, so it is absent from production builds.
 export function installDevHook(game: Game): void {
   const queue: number[] = [];
   let bot: Bot | null = null;
+  // a whole voyage played as scripts/voyage.ts plays it: the bot aboard, a plain shopper's sense on the chart and quay
+  let voyager: { t: number; tried: Set<number>; port: unknown; sturdy: boolean; screen: string; since: number } | null = null;
+  const VOYAGER_LOOK = 45; // frames the voyager looks at a chart, quay or strongroom before he acts: on film, not a blink
+  const voyageInput = (v: NonNullable<typeof voyager>): number => {
+    const fl = game.flow!, w = fl.world;
+    if (fl.port !== v.port) { v.port = fl.port; v.tried = new Set(); }
+    const screen = api.phase();
+    if (screen !== v.screen) { v.screen = screen; v.since = 0; }
+    if (!w && v.since++ < VOYAGER_LOOK) return 0;
+    const t = v.t++;
+    return w && w.phase !== "board" ? botInput(bot!, w) : w ? (t % 2 ? 0 : A.light) : menuInput(fl, t, v.tried);
+  };
   const reset = (seed: number, foeType?: string) => {
     game.world = createWorld(seed, foeType);
     game.prev.clear();
@@ -36,9 +49,10 @@ export function installDevHook(game: Game): void {
       game.paused = true;
       for (let i = 0; i < n; i++) {
         if (game.menu) continue; // the chain at rest holds the world still
-        const input = queue.shift() ?? (bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);
+        const input = queue.shift() ?? (voyager && game.flow && bot ? voyageInput(voyager) : bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);
         if (game.heirlooms) { menuStep(game, input); continue; } // the open chest takes the keys, as in play
         if (game.flow) runStep(game, input); else simStep(game, input);
+        if (voyager?.sturdy && game.flow?.world) { game.flow.world.player.hp = Math.max(game.flow.world.player.hp, 4); game.flow.run.hp = Math.max(game.flow.run.hp, 4); } // wounds undone: a check of the flow
       }
       render(game, 1);
       return api.getState();
@@ -95,7 +109,16 @@ export function installDevHook(game: Game): void {
       o[keys[keys.length - 1]!] = value;
     },
     /** Let a scripted player drive (null to stop). */
-    bot: (policy: Policy | null, seed = 1, readsChain = false) => { bot = policy ? createBot(policy, seed, readsChain ? { readsChain } : undefined) : null; },
+    bot: (policy: Policy | null, seed = 1, readsChain = false) => { bot = policy ? createBot(policy, seed, readsChain ? { readsChain } : undefined) : null; voyager = null; },
+    /** The bot sails the loaded voyage to its end, chart and quay included (sturdy: his wounds undone as they come). */
+    voyage: (policy: Policy, seed = 1, sturdy = false) => { bot = createBot(policy, seed); voyager = { t: 0, tried: new Set(), port: null, sturdy, screen: "", since: 0 }; },
+    /** Which screen of the run is up (for the capture's log): chart, leg, aboard, quay, strongroom, won, dead, or a
+     * world outside a voyage (the hub, a scene). */
+    phase: (): string => {
+      const fl = game.flow;
+      if (!fl) return "world";
+      return fl.reward ? "strongroom" : fl.port ? "quay" : fl.world ? "aboard" : fl.sailing ? "leg" : fl.run.state;
+    },
     /** Average ms per frame for VFX update + both draw passes with n live hit effects. */
     vfxBench: (n = 10, frames = 60) => {
       const v = game.presenter.vfx, cv = document.createElement("canvas");
@@ -131,16 +154,16 @@ export function installDevHook(game: Game): void {
     },
     loadScenario: (id: string) => {
       // "run:<seed>": a voyage from its first chart
-      if (id.startsWith("run:")) { game.flow = startRun(Number(id.slice(4)) || 1); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
+      if (id.startsWith("run:")) { game.flow = startRun(Number(id.slice(4)) || 1); game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true; return; }
       // "port:<seed>": a voyage stood on the quay of its first port, with coins in the purse
-      if (id.startsWith("port:")) { const fl = startRun(Number(id.slice(5)) || 1); fl.run.gold = 9; fl.port = openPort(fl); game.flow = fl; game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
+      if (id.startsWith("port:")) { const fl = startRun(Number(id.slice(5)) || 1); fl.run.gold = 9; fl.port = openPort(fl); game.flow = fl; game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true; return; }
       // "reward:<seed>": a voyage at the chart with a flagship's strongroom open
-      if (id.startsWith("reward:")) { const fl = startRun(Number(id.slice(7)) || 1); fl.reward = openReward(fl); game.flow = fl; game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
+      if (id.startsWith("reward:")) { const fl = startRun(Number(id.slice(7)) || 1); fl.reward = openReward(fl); game.flow = fl; game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true; return; }
       game.flow = null;
       // "hub": the hero's own ship between voyages
-      if (id === "hub") { game.world = createHub(); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
+      if (id === "hub") { game.world = createHub(); game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true; return; }
       // "boss:<seed>": the Baltic flagship, aboard at the bow
-      if (id.startsWith("boss:")) { game.world = balticFlagship(Number(id.slice(5)) || 1); game.prev.clear(); queue.length = 0; bot = null; game.paused = true; return; }
+      if (id.startsWith("boss:")) { game.world = balticFlagship(Number(id.slice(5)) || 1); game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true; return; }
       // "duel:<type>" is a duel against any enemy type, for captures and the critic
       // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
       // "board:<type>:<seed>": the same ship, starting with the choice of a way aboard
@@ -152,7 +175,7 @@ export function installDevHook(game: Game): void {
         game.world = createWorld(seed, types, level);
         if (id.startsWith("board:")) beginBoarding(game.world);
         if (id.startsWith("storm:")) startStorm(game.world);
-        game.prev.clear(); queue.length = 0; bot = null; game.paused = true;
+        game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true;
         return;
       }
       const sc: Scenario | undefined = id.startsWith("duel:") ? { id, seed: 3, playerX: 150, foeX: 330, foeType: id.slice(5) } : SCENARIOS[id];

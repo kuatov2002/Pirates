@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { A } from "../src/sim/actions.ts";
 import { step } from "../src/sim/world.ts";
-import { startRun, stepFlow, SAIL_FRAMES, AFTER_WIN } from "../src/ui/runflow.ts";
+import { startRun, stepFlow, boardingWorld, SAIL_FRAMES, AFTER_WIN, VOYAGE_WON } from "../src/ui/runflow.ts";
 import { choices } from "../src/sim/run.ts";
 
 const press = (fl: ReturnType<typeof startRun>, a: number) => { stepFlow(fl, a); stepFlow(fl, 0); };
@@ -47,5 +47,18 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     expect(fl.run.state).toBe("dead");
     for (let i = 0; i < 70; i++) stepFlow(fl, 0);
     expect(stepFlow(fl, A.light)).toBe("home");
+  });
+
+  it("the won voyage holds its screen before a press can take him home: the attack mashed after the last kill does not skip it", () => {
+    const fl = startRun(4), run = fl.run;
+    run.sea = run.seas.length - 1;
+    run.at = run.seas[run.sea]!.nodes.findIndex((n) => n.kind === "flagship");
+    const w = boardingWorld(fl, run.seas[run.sea]!.nodes[run.at]!);
+    fl.world = w; w.phase = "won"; w.phaseT = AFTER_WIN;
+    stepFlow(fl, 0);
+    expect(run.state).toBe("won");
+    let home = -1;
+    for (let i = 0; i < VOYAGE_WON + 10 && home < 0; i++) if (stepFlow(fl, i % 2 ? 0 : A.light) === "home") home = i;
+    expect(home).toBeGreaterThanOrEqual(VOYAGE_WON);
   });
 });

@@ -326,3 +326,24 @@ describe("critic G2 pass 8 fixes", () => {
     }
   });
 });
+
+describe("a slung crate on a generated ship", () => {
+  it("drops onto the deck under it, not through the planks to the level's floor line, and crushes only who stands there", () => {
+    let w: ReturnType<typeof createWorld> | null = null;
+    for (let s = 1; s < 200 && !w; s++) {
+      for (const type of ["merchant", "cog", "warship"] as const) {
+        const { level } = generateShip(s, type), v = createWorld(s, "deckhand", level), c = v.cargo[0];
+        if (c && groundBelow(v.level, c.x, c.y) < v.level.floorY - 8) { w = v; break; }
+      }
+    }
+    expect(w).not.toBeNull();
+    const v = w!, c = v.cargo[0]!, deck = groundBelow(v.level, c.x, c.y), p = v.player;
+    for (const f of v.foes) { f.brain.passive = true; f.x = c.x + 200; }
+    p.x = c.x; p.y = deck; p.vy = 0; p.onGround = true;
+    c.state = "falling";
+    let landed = -1;
+    for (let i = 0; i < 120 && landed < 0; i++) { step(v, 0); if ((c.state as string) === "gone") landed = c.y; }
+    expect(landed).toBe(deck);
+    expect(p.hp).toBeLessThan(4);
+  });
+});

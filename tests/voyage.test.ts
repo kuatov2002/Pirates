@@ -1,7 +1,9 @@
 // G5: whole voyages through the game's own flow (scripts/run-bot.ts plays them at scale), the crew growing along
 // the chart, and the flagship's mortarmen coming down for a hero who hides below decks.
 import { describe, it, expect } from "vitest";
-import { step } from "../src/sim/world.ts";
+import { step, beginBoarding } from "../src/sim/world.ts";
+import { createBot, botInput } from "../src/sim/bot.ts";
+import { A } from "../src/sim/actions.ts";
 import { groundBelow } from "../src/sim/body.ts";
 import { balticFlagship, boardingWorld, startRun, stepFlow } from "../src/ui/runflow.ts";
 import { voyage } from "../scripts/voyage.ts";
@@ -27,6 +29,32 @@ describe("a voyage from the first chart to the last flagship (g5.bot-run)", () =
     expect(out.filter((v) => v.end === "error")).toEqual([]);
     expect(out.filter((v) => v.end === "won").length).toBeGreaterThanOrEqual(4);
   }, 600000);
+});
+
+describe("out of a flooded hold (g5.bot-run)", () => {
+  it("the bot leaps out of water a hand below the deck onto the deck at the crew, where it held a jump and sank back", () => {
+    // the Baltic flagship of voyage 7009: the hold flooded to 28 px under the hatch's deck, the crew up on the deck
+    const w = balticFlagship(663915876), p = w.player, bot = createBot("skilled", 7009);
+    beginBoarding(w);
+    for (let t = 0; t < 200 && w.phase === "board"; t++) step(w, t % 2 ? 0 : A.light);
+    for (const f of w.foes) { f.brain.cooldown = 1e9; f.brain.passive = 1 as never; }
+    const hold = w.floods[0]!; hold.level = 228; hold.rate = 0;
+    p.x = 176; p.y = 240; p.vx = 0; p.vy = 0; p.onGround = true;
+    let out = -1;
+    for (let t = 0; t < 60 * 20 && out < 0; t++) { step(w, botInput(bot, w)); if (p.y <= 200.5 && p.onGround) out = t; }
+    expect(out).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("a shell marked beside the bot with a wall at his back (g5.bot-run)", () => {
+  it("steps out from under it the other way, past it, rather than into the wall", () => {
+    const w = balticFlagship(663915876), p = w.player, bot = createBot("skilled", 1);
+    w.phase = "fight" as never;
+    for (const f of w.foes) { f.brain.cooldown = 1e9; f.brain.passive = 1 as never; }
+    p.x = 166; p.y = 240; p.vx = 0; p.vy = 0; p.onGround = true; // under the hatch, the hull's solid side at his left
+    w.boss!.shells.push({ tx: p.x + 6, ty: p.y, t: 60, flight: 90 });
+    expect(botInput(bot, w) & (A.left | A.right)).toBe(A.right);
+  });
 });
 
 describe("the flagship's mortarmen (g5.boss1)", () => {

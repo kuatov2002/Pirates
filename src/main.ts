@@ -53,7 +53,7 @@ let keptAs = "";
 export function runStep(g: Game, held: number): void {
   const fl = g.flow!;
   const s = stepFlow(fl, held);
-  if (s) g.presenter.flowSound(s);
+  if (s) g.presenter.flowSound(s, g.flow?.run.state === "won");
   // deeds done write themselves into the ship's log at once
   if (recordDeeds(g.journal, fl.deeds, fl.keepsake)) saveJournal(localStorage, g.journal);
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
