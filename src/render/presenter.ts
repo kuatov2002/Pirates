@@ -31,6 +31,7 @@ export interface Settings { shake: number; flash: number }
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 // each talisman rings with its family's voice
+const FOG_BELL = 720; // frames between the far bell's tolls in the Skerries
 const TALISMAN_VOICE: Record<string, SfxName> = { "salt-compass": "talismanRail", "sea-salt": "talismanRail", "fuse-teeth": "talismanPowder", "scorched-palms": "talismanPowder", "witch-knot": "talismanRope", recoil: "talismanPistol" };
 
 // 9x9 pixel icons for the ways aboard: # outline, o metal (gold when chosen), w planks, h the dark of a hole
@@ -55,6 +56,7 @@ export class Presenter {
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
   private trophyFlash = 0;
+  private fogBell = 0; // frames the far monastery bell has left to ring (its belfry glints)
   private flickerX = 0; private flickerT = 0; private boltX = 0; private boltY = 0; private boltT = 0;
   private hudTrophies: readonly TrophyId[] = [];
   private hudCharged: readonly boolean[] = [];
@@ -110,6 +112,9 @@ export class Presenter {
   /** Called once per sim step with that step's events. */
   consume(w: World): void {
     const feet = (y: number) => y;
+    // in the Skerries a monastery bell tolls far off in the fog, now and then: low, soft-edged, never a monk's toll
+    if (this.fogBell > 0) this.fogBell--;
+    if (w.sea === "skerries" && (w.tick + w.seed * 37) % FOG_BELL === FOG_BELL - 1) { this.snd("fogBell", W * 0.2, 0.8); this.fogBell = 90; }
     for (const e of w.events) {
       switch (e.t) {
         case "step": this.snd("step", e.x, e.kind === "player" ? 1 : 0.6); break;
@@ -346,7 +351,7 @@ export class Presenter {
     ctx.fillRect(0, 0, W, H);
     ctx.setTransform(1, 0, 0, 1, ox, oy);
     // a generated ship sits on a live sea, so the horizon and the waterline can tilt as she settles by one end
-    if (w.level.ship) paintSea(ctx, w.level, -ox, -ox + ctx.canvas.width, w.heel.angle);
+    if (w.level.ship) paintSea(ctx, w.level, -ox, -ox + ctx.canvas.width, w.heel.angle, w.sea, w.tick, this.fogBell);
     ctx.drawImage(this.backdrop, 0, 0);
     if (w.level.ship) paintWaterline(ctx, w.level, -ox, -ox + ctx.canvas.width, w.heel.angle, w.tick);
     if (!w.level.ship) drawLive(ctx, w.tick);

@@ -77,6 +77,9 @@ export const CAPTURES = {
   "hub-log": { scenario: "hub", frames: 260, steps: [[1, "log", ["first-ship", "storm", "chest", "first-trophy"], "cleave"], [1, "set", "foes.0.brain.cooldown", 99999], [2, "set", "player.x", 530], [2, "set", "player.y", 178], [120, "set", "player.x", 400], [120, "set", "player.y", 282], [121, "set", "player.facing", 1], [124, "press", ["light"], 1], [170, "press", ["right"], 1], [200, "press", ["light"], 1]] },
   "voyage-full": { scenario: "run:3", frames: 4000, stride: 15, untilHome: 4, steps: [[1, "voyage", "skilled", 3, true]] }, // g5.bot-run: a whole voyage, chart to the third flagship and home, one frame in fifteen (the hero's wounds undone: a check of the flow)
   "voyage-death": { scenario: "run:7029", frames: 300, stride: 2, steps: [[1, "voyage", "expert", 7029, false]] }, // G5 survivability: the expert bot's first boarding of voyage 7029, wounds as they come
+  "sea-skerries": { scenario: "ship:cog:5:skerries", frames: 600, stride: 2, steps: [[1, "bot", "skilled", 5]] }, // g7.sea-skerries: a monastery cog in the fog, the islets and the monastery behind her, the far bell at tick 534
+  "sea-baltic": { scenario: "ship:cog:5:baltic", frames: 4, steps: [] },
+  "chart-skerries": { scenario: "run:5", frames: 120, stride: 30, steps: [[1, "set", "flow.run.sea", 1]] }, // the second sea's chart: fog banks drifting under the legs // the same cog under the Baltic sky, to set beside it
   "voyage": { scenario: "run:3", frames: 1500, steps: [[20, "press", ["down"], 1], [40, "press", ["light"], 1], [130, "press", ["light"], 1], [140, "bot", "skilled", 3]] },
   // a storm boarding: the heaving deck, rain, a flicker at the masthead and the strike, a rope parting
   "storm": { scenario: "storm:merchant:3", frames: 900, steps: [[1, "set", "foes.0.brain.passive", 1], [1, "set", "foes.1.brain.passive", 1], [1, "set", "foes.2.brain.passive", 1], [1, "set", "foes.3.brain.passive", 1], [1, "set", "storm.boltIn", 120]] },

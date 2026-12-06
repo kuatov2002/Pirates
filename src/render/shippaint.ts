@@ -6,6 +6,7 @@ import type { ShipLayout } from "../sim/shipgen.ts";
 import { DECK_Y } from "../sim/shipgen.ts";
 import { HOLD_FLOOR, DECK_THICK, WATERLINE } from "../data/modules.ts";
 import { C } from "./scene.ts";
+import type { SeaId } from "../data/seas.ts";
 
 const WATER = DECK_Y + WATERLINE; // the sea's surface along the hull (the sim's level.seaY)
 
@@ -137,7 +138,7 @@ function band(ctx: CanvasRenderingContext2D, c: string, x0: number, x1: number, 
 }
 
 /** Sky and open sea behind the ship, over the visible span x0..x1. The horizon tilts with the ship's list. */
-export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, angle: number): void {
+export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, angle: number, sea?: SeaId, tick = 0, bell = 0): void {
   const tan = Math.tan(angle), cx = (level.left + level.right) / 2, pad = Math.ceil(Math.abs(tan) * level.w) + 4;
   ctx.fillStyle = C.sky; ctx.fillRect(x0, -pad, x1 - x0, 110 + pad * 2);
   for (let i = 0; i < 6; i += 2) band(ctx, C.sea5, x0, x1, 104 + i, 1, cx, tan);
@@ -145,6 +146,7 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   band(ctx, C.sea3, x0, x1, 150, 20, cx, tan);
   band(ctx, C.sea4, x0, x1, 150, 1, cx, tan);
   band(ctx, C.sea2, x0, x1, 170, level.h - 170 + pad, cx, tan);
+  if (sea === "skerries") { paintSkerries(ctx, level, x0, x1, tan, cx, pad, tick, bell); return; }
   // far ships on the horizon: hull, masts and two sails in two values, a few per ship's seed, drifting at a fifth of
   // the camera's pace so they read as far off
   const seed = level.ship?.seed ?? 1, par = x0 * 0.8;
@@ -157,6 +159,48 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
     rect(ctx, C.sea2, sx - 9, sy - 27 - big * 6, 16, 10 + big * 4); rect(ctx, C.sea2, sx + 3, sy - 19, 12, 8);
   }
 }
+
+/** The Fog Skerries behind the ship: a grey veil over the sky, low rock islets with a few pines, one of them with
+ * a monastery and its belfry (a glint in the belfry while its bell tolls), and fog banks drifting across their feet.
+ * All of it behind the hull and in sea and steel values only, so nothing here competes with a fighter. */
+function paintSkerries(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, tan: number, cx: number, pad: number, tick: number, bell: number) {
+  ctx.globalAlpha = 0.45; ctx.fillStyle = C.steel2; ctx.fillRect(x0, -pad, x1 - x0, 150 + pad); ctx.globalAlpha = 1;
+  const seed = level.ship?.seed ?? 1, par = x0 * 0.8;
+  const horizon = (x: number) => 150 + Math.round(-(x - cx) * tan);
+  // the islets: humps of rock, the nearer ones a value darker, at a fifth of the camera's pace like the far ships
+  for (let k = 0; k < 4; k++) {
+    const sx = Math.round(par + (k === 1 ? SKERRY_MONASTERY : ((seed * 61 + k * 149) % 480) - 10)), wd = 34 + ((seed + k * 7) % 4) * 10, ht = 9 + ((seed + k) % 3) * 4;
+    if (sx + wd < x0 || sx - wd > x1) continue;
+    const base = horizon(sx) + 1, rock = k % 2 ? C.sea1 : C.steel1;
+    for (let y = 0; y < ht; y++) { const half = Math.round((wd / 2) * Math.sqrt(1 - y / ht)); rect(ctx, rock, sx - half, base - y - 1, half * 2, 1); }
+    // pines along the crown: dark wedges
+    for (let i = 0; i < 3 + (k % 2); i++) {
+      const px = sx - wd / 4 + i * 7 + ((seed + i) % 3), top = base - ht - 5 - ((i + k) % 3) * 2;
+      if (k === 1 && Math.abs(px - sx) < 10) continue; // the monastery stands there
+      for (let y = 0; y < base - ht + 2 - top; y++) rect(ctx, C.green0, px - Math.floor(y / 3), top + y, 1 + 2 * Math.floor(y / 3), 1);
+    }
+    if (k === 1) {
+      // the monastery: a chapel with a pitched roof, and a belfry with its spire; the bell's mouth glints as it tolls
+      const by = base - ht;
+      rect(ctx, C.steel0, sx - 8, by - 9, 14, 9); for (let y = 0; y < 4; y++) rect(ctx, C.steel0, sx - 9 + y, by - 13 + y, 16 - 2 * y, 1);
+      rect(ctx, C.steel0, sx + 6, by - 20, 6, 20); for (let y = 0; y < 6; y++) rect(ctx, C.steel0, sx + 9 - Math.floor(y / 2), by - 26 + y, 1 + 2 * Math.floor(y / 2), 1);
+      rect(ctx, bell > 0 && (bell >> 3) % 2 === 0 ? C.gold2 : C.ink, sx + 8, by - 18, 2, 3);
+      rect(ctx, C.steel1, sx - 5, by - 6, 2, 3); rect(ctx, C.steel1, sx - 1, by - 6, 2, 3); // two lit slits of windows
+    }
+  }
+  // fog banks over the islets' feet and the horizon, drifting slowly downwind; a thinner layer higher up
+  for (let k = 0; k < 6; k++) {
+    const lane = k % 3, w = 70 + ((seed + k * 13) % 5) * 16, y = (lane === 2 ? 118 : 141 + lane * 6) + ((seed + k) % 3);
+    const drift = (tick * (0.05 + lane * 0.03)) % (x1 - x0 + w * 2), x = x0 + ((((seed * 31 + k * 97) % 480) + drift) % (x1 - x0 + w * 2)) - w;
+    ctx.globalAlpha = lane === 2 ? 0.4 : 0.7;
+    for (let r = 0; r < 7; r++) { const inset = Math.abs(r - 3) * 8; rect(ctx, r < 2 ? C.steel3 : C.sea5, x + inset, y - 2 + r - Math.round((x + w / 2 - cx) * tan), w - inset * 2, 1); }
+    ctx.globalAlpha = 1;
+  }
+  // and a haze lying on the water at the horizon, the whole way across
+  ctx.globalAlpha = 0.45; band(ctx, C.sea5, x0, x1, 146, 8, cx, tan); ctx.globalAlpha = 0.25; band(ctx, C.sea5, x0, x1, 154, 6, cx, tan); ctx.globalAlpha = 1;
+}
+/** Where the monastery's islet stands, past the camera's left edge at a fifth of its pace (on screen at any camera). */
+const SKERRY_MONASTERY = 120;
 
 /** The hull's lower outline at x (the planking polygon drawn in the hull layer): the keel, rising along the raked
  * bow and stern to the deck; the wet skin below the waterline stops there, never a slab of dark sea under the keel. */

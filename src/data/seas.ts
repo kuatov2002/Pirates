@@ -6,7 +6,7 @@ export type SeaId = "baltic" | "skerries" | "strait";
 
 export const SEAS: { id: SeaId; name_ru: string; ships: ShipType["id"][]; boardings: [number, number] }[] = [
   { id: "baltic", name_ru: "Балтика", ships: ["merchant", "merchant", "cog"], boardings: [4, 5] }, // merchants, little powder
-  { id: "skerries", name_ru: "Туманные шхеры", ships: ["cog", "ghost", "merchant"], boardings: [4, 5] }, // monasteries, sorcery
+  { id: "skerries", name_ru: "Туманные шхеры", ships: ["cog", "ghost", "cog"], boardings: [4, 5] }, // monasteries, sorcery (no merchants: their crews are the Baltic's, D095)
   { id: "strait", name_ru: "Штормовой пролив", ships: ["warship", "fireship", "warship"], boardings: [5, 6] }, // iron, wet powder
 ];
 

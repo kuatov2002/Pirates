@@ -9,7 +9,7 @@ import { rigFlagship } from "../sim/boss.ts";
 import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
-import { RUN } from "../data/seas.ts";
+import { RUN, SEAS } from "../data/seas.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { CHAIN } from "../data/chain.ts";
 import { createRun, choices, sail, leaveNode, generateSea, type Run, type SeaNode } from "../sim/run.ts";
@@ -77,6 +77,7 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   if (node.kind === "flagship" && fl.run.sea === 0) {
     const w = balticFlagship(node.seed);
     w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp;
+    w.sea = "baltic";
     beginBoarding(w);
     return w;
   }
@@ -92,6 +93,7 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // («Долг ганзе»: a merchant's crew knows the debtor: they strike as he comes over the rail)
   if (carried(fl, "hansa-debt") && type === "merchant") w.charms.debt = 1;
   w.wind = fl.run.wind; // the voyage's wind blows across her deck too («По ветру»)
+  w.sea = SEAS[fl.run.sea]!.id;
   if (node.kind === "storm") startStorm(w); // the storm node: the same boarding, in a gale
   beginBoarding(w);
   return w;

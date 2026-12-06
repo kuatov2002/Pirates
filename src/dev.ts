@@ -168,11 +168,13 @@ export function installDevHook(game: Game): void {
       // "ship:<type>:<seed>": a generated ship with enemies from that ship type's pool on its posts
       // "board:<type>:<seed>": the same ship, starting with the choice of a way aboard
       // "storm:<type>:<seed>": the same ship in a gale
+      // a fourth part names the sea she sails (its sky and far shore): "ship:cog:5:skerries"
       if (id.startsWith("ship:") || id.startsWith("board:") || id.startsWith("storm:")) {
-        const [, type, seedStr] = id.split(":");
+        const [, type, seedStr, sea] = id.split(":");
         const seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as ShipType["id"]);
         const types = shipCrew(seed, type as ShipType["id"], level.spawns?.length ?? 2).join(",");
         game.world = createWorld(seed, types, level);
+        if (sea === "baltic" || sea === "skerries" || sea === "strait") game.world.sea = sea;
         if (id.startsWith("board:")) beginBoarding(game.world);
         if (id.startsWith("storm:")) startStorm(game.world);
         game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true;

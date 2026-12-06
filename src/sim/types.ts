@@ -247,6 +247,7 @@ import type { Level } from "../data/arena.ts";
 export interface World {
   level: Level;
   seed: number;
+  sea?: import("../data/seas.ts").SeaId; // the sea she was boarded in (its sky, its far shore); none in a duel or at home
   tick: number;
   rng: Rng;
   prevHeld: number;

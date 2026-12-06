@@ -67,6 +67,13 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     for (let i = 0; i < 6; i++) ctx.fillRect((x + Math.round(vx * i) + W) % W, y + Math.round(vy * i * 0.6), 1, 1);
     ctx.globalAlpha = 1;
   }
+  // the Fog Skerries: grey banks drift slowly across the chart, under the legs and the ships
+  if (run.sea === 1) for (let k = 0; k < 7; k++) {
+    const w = 90 + (k % 3) * 30, y = 40 + ((k * 71) % (H - 70)), x = ((k * 131 + tick * (0.08 + (k % 3) * 0.04)) % (W + w)) - w;
+    ctx.globalAlpha = 0.18;
+    for (let r = 0; r < 6; r++) { const inset = Math.abs(r - 2.5) * 10; ctx.fillStyle = r % 2 ? C.steel2 : C.sea5; ctx.fillRect(Math.round(x + inset), y + r, Math.round(w - inset * 2), 1); }
+    ctx.globalAlpha = 1;
+  }
   // legs: visited path solid, the legs open now dotted and bright with their cost in barrel pips, the rest faint
   const opts = run.state === "chart" && !fl.sailing ? choices(run) : [];
   const fair = run.charms?.includes("needleless-compass") ? fairLegs(run) : [];

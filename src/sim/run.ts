@@ -32,6 +32,8 @@ export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> =
   const add = (col: number, row: number, kind: NodeKind) => {
     const n: SeaNode = { id: nodes.length, col, row, kind, seed: Math.floor(next(r) * 1e9), next: [] };
     if (kind === "boarding") n.ship = def.ships[int(r, 0, def.ships.length - 1)];
+    // a storm catches one of the sea's own ships (from her seed, so the chart's draws stay as they were)
+    if (kind === "storm") n.ship = def.ships[n.seed % def.ships.length];
     nodes.push(n); (cols[col] ??= []).push(n.id);
   };
   for (let c = 0; c < boardings; c++) {
