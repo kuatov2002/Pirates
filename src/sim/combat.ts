@@ -109,6 +109,7 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
 }
 
 export function hurtPlayer(w: World, p: Player, damage: number, push: number, at: { x: number; y: number }, heavy: boolean): void {
+  p.wounds++; // (counted, not read off his health: a signature is read by coming through it untouched, whatever heals him)
   p.hp = Math.max(0, p.hp - damage);
   p.vx = push;
   p.vy = Math.min(p.vy, -1.5);

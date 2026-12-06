@@ -245,7 +245,7 @@ export const ABBOT_ATTACKS = {
 // them (jump it).
 export const COMMODORE_ATTACKS = {
   cut: a({ trail: "light", id: "cut", startup: 18, active: 3, recovery: 18, reach: [4, 36], height: [-42, -8], damage: 1, posture: 0, blockPosture: 22, knockback: 2.6, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
-  stance: a({ armour: true, trail: "none", tell: [14, -28], id: "stance", startup: 18, active: 44, recovery: 14, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false, counter: true }),
+  stance: a({ trail: "none", tell: [14, -28], id: "stance", startup: 18, active: 44, recovery: 14, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false, counter: true }),
   riposte: a({ trail: "heavy", id: "riposte", startup: 30, active: 4, recovery: 22, reach: [4, 40], height: [-44, -8], damage: 2, posture: 0, blockPosture: 34, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: true, step: 1.0, heavy: true }),
   rod: a({ armour: true, answer: "jump", rod: true, arc: true, waves: { speed: 4.2, life: 50 }, tell: [10, -54], id: "rod", startup: 46, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2.4, hitstop: 6, trauma: 0.55, parryable: false, step: 0, heavy: true }),
 } as const;

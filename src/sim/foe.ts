@@ -123,7 +123,7 @@ function startFoeAttackImpl(w: World, f: Foe, id: string, chained: boolean, vaul
   w.lastFoeAttack = w.tick;
   if (isRangedAttack(d)) { w.rangedCalm = TOKENS.rangedCalm; f.brain.lastRanged = w.tick; }
   else f.brain.lastMelee = w.tick;
-  f.brain.sigHp = w.player.hp; f.brain.sigNear = false;
+  f.brain.sigHp = w.player.wounds; f.brain.sigNear = false;
   // a foe with a blade who has just thrown in from range comes in for the next blade turn (the bell-ringer swings too)
   f.brain.pressIn = isRangedAttack(d) && Object.values(enemyType(f.type).attacks).some((q) => !isRangedAttack(q)) && w.foes.length > 1;
   // book when this reaches the hero (a feint or a vanish continuing into its real blow was booked at its start)
@@ -208,7 +208,7 @@ export function stepFoe(w: World, f: Foe): void {
     const front = wd.speed * (age + 2), at = Math.abs(p.x - f.x);
     if (at <= front + 8 && !p.onGround) b.sigNear = true;
     // read the moment the front has run past him whole (a wave does not come back), or when it dies out
-    if ((b.sigNear && front > at + 12) || age >= wd.life) { b.waveFrom = -1; if (b.sigNear && p.hp === b.sigHp && p.state !== "dead" && f.state !== "dead") readSignature(w, f); }
+    if ((b.sigNear && front > at + 12) || age >= wd.life) { b.waveFrom = -1; if (b.sigNear && p.wounds === b.sigHp && p.state !== "dead" && f.state !== "dead") readSignature(w, f); }
   }
   if (f.state !== "stagger" && f.state !== "dead") {
     const slow = POSTURE.enemyRegen * (0.35 + 0.65 * (f.hp / T.hp));
@@ -464,7 +464,8 @@ export function stepFoe(w: World, f: Foe): void {
       if (d.leap && !f.onGround && f.stateT < d.startup) { /* in the air over him: his own arc */ }
       else if (f.stateT <= d.startup + d.active && f.stateT > d.startup - 4) f.vx = f.facing * d.step;
       else f.vx = approach(f.vx, 0, 0.35);
-      if (f.stateT === d.startup) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "foe" });
+      if (f.stateT === d.startup && !d.counter) w.events.push({ t: "strike", id: f.id, attack: f.attack, x: f.x, y: f.y, facing: f.facing, heavy: d.heavy, kind: "foe" });
+      if (d.counter && f.stateT === STANCE.up) w.events.push({ t: "guardUp", x: f.x + f.facing * 6, y: f.y - 30 }); // (no swing: a ring of steel as the guard comes up)
       if (d.ranged && f.stateT === d.startup) {
         // the ball leaves the muzzle and runs straight to the aim point: up or down to another deck, the line you see
         const mx = f.x + f.facing * d.ranged.muzzle[0], my = f.y + d.ranged.muzzle[1], slope = b.aimSlope;
@@ -510,7 +511,7 @@ export function stepFoe(w: World, f: Foe): void {
         if (d.waves) { if (t === d.startup) b.waveFrom = w.tick; }
         else if (d.gust) { if (t >= d.startup && t < d.startup + d.active + 2 && rel >= 0 && rel <= d.gust.reach && (p.state === "block" || p.state === "parry")) b.sigNear = true; }
         else if (t >= d.startup - SIG_LATE && t < d.startup + d.active && rel >= d.reach[0] - p.w / 2 && rel <= d.reach[1] + p.w / 2 && (d.answer !== "jump" || (!p.onGround && t >= d.startup))) b.sigNear = true;
-        if (!d.waves && t === d.startup + d.active + 2 && b.sigNear && p.hp === b.sigHp && p.state !== "hurt" && p.state !== "dead") readSignature(w, f);
+        if (!d.waves && t === d.startup + d.active + 2 && b.sigNear && p.wounds === b.sigHp && p.state !== "hurt" && p.state !== "dead") readSignature(w, f);
       }
       // her breakout done, she follows it up at once, on her own beat (the witch: a hex at the man she has just put on
       // his back, while he gets up)

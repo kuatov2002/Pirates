@@ -44,3 +44,39 @@ Good:
 - The loose gun matters: it crushed foes in every run.
 - The hero's rod.
 - The second life.
+
+---
+
+## Pass 2 (feel-critic, 2026-12-06): PASS
+| Item | Score |
+|---|---|
+| Responsiveness | 4 |
+| Readability of threats | 4 |
+| Weight of hits | 4 |
+| Parry satisfaction | 4 |
+| Cause-and-effect clarity | 4 |
+| Want-another-run | 4 |
+
+Pass-1 findings:
+- Fixed: 1, 3, 4, 6, 7, 10, 11.
+- Partly fixed:
+  - 2: the gun's own tell is small;
+  - 5: storm strikes look and sound like the rod's, and come during the duel;
+  - 9: the window test never checks an early blow.
+- Not fixed: 8 (the read count), see N1.
+
+New:
+- **N1 (major):** the rod "read" is granted to a hero the rod struck.
+  - The read checks that his health is the same before and after, and the recording's undone wounds pass that check.
+  - Real count with real wounds, expert bot, 12 seeds: both trophies in 6, the rod in 7, the stance in 11.
+- **N2:** the stance sounds a swing (`strike` at the end of its windup) with nothing swinging.
+- N3: the steel rim is lost under the gold one.
+- N4: a blow early in the windup both rings and wounds.
+- N5: the high and low lays sound the same.
+- N6: the marines climb in their attack pose and in step.
+
+## Resolution (lead, D104)
+Before marking:
+- N1: the read is kept by a "struck by it" flag, the recording keeps real wounds, and the count is corrected.
+- N2, N3, N4, N5, the early blow in the window test, and the storm kept off the duel with a distant voice of its own.
+- N6: the second marine starts climbing a moment later.

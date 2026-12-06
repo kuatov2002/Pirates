@@ -26,7 +26,7 @@ export function createPlayer(x: number, y: number): Player {
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, airJumped: false, loaded: true, hook: null,
-    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, misfireUntil: -1, vaultAt: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
+    shroud: -1, climbT: 0, climbDist: 0, recoilUntil: -1, twinLeft: 0, misfireUntil: -1, wounds: 0, vaultAt: -1, upFor: 0, downFor: 0, chainIx: 0, chainDef: null, chainMods: [], chainEnd: false,
   };
 }
 

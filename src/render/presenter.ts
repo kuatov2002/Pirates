@@ -199,6 +199,8 @@ export class Presenter {
         case "vault": this.snd("vault", e.x); this.vfx.dust(e.x, e.y, -e.dir, 5); this.shake(0.12); break;
         case "incense": this.snd("incense", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "flicker": this.snd("flicker", e.x, 0.8); this.flickerX = e.x; this.flickerT = 45; break;
+        case "farStrike": this.snd("farStrike", e.x); this.boltX = e.x; this.boltY = e.y; this.boltT = 5; this.whiteout = Math.max(this.whiteout, 1); this.whiteColor = C.steel1; this.shake(0.3); this.flickerT = 0; break; // (the storm: darker, further off than a rod)
+        case "guardUp": this.snd("guardUp", e.x); this.vfx.tell(e.x, e.y, false); break;
         case "lightning": this.snd("lightning", e.x); this.boltX = e.x; this.boltY = e.y; this.boltT = 8; this.whiteout = Math.max(this.whiteout, 3); this.whiteColor = C.steel3; this.shake(0.6); this.flickerT = 0; break;
         case "scrape": this.snd("scrape", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 2); break;
         case "barrelRoll": this.snd("barrelRoll", e.x, Math.min(1, 0.4 + e.speed / 2)); break;
@@ -272,7 +274,7 @@ export class Presenter {
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
         case "cannon": this.snd("cannon", e.x); this.vfx.muzzle(e.x, e.y, e.dir, w.level.floorY); this.vfx.blast(e.x + e.dir * 4, e.y + 9); this.shake(0.6, -e.dir); this.cannonKick = 8; break;
         case "brace": this.snd("brace", e.x); this.vfx.dust(e.x, e.y, -e.dir, 8); this.vfx.block(e.x + e.dir * 6, e.y - 28, e.y); break;
-        case "gunLay": this.snd("telegraphDanger", e.x, 0.9); this.vfx.tell(e.x, e.y - (e.high ? 22 : 10), true); break;
+        case "gunLay": this.snd(e.high ? "layHigh" : "telegraphDanger", e.x, 0.9); this.vfx.tell(e.x, e.y - (e.high ? 22 : 10), true); break;
         case "gunTurn": this.snd("gunTrundle", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
@@ -416,7 +418,7 @@ export class Presenter {
       const lay = w.battery?.lay ? { high: w.battery.lay.high, t: w.tick - w.battery.lay.at } : layer ? { high: layer.attack === "chainshot", t: layer.stateT } : null;
       if (lay && !gun.loose) {
         const high = lay.high, mx = gun.x + gun.facing * 22, my = gun.y - (high ? 20 : 9);
-        if (high) { ctx.fillStyle = C.steel0; for (let k = 0; k < 8; k++) ctx.fillRect(Math.round(gun.x + gun.facing * (12 + k)), gun.y - 11 - Math.round(k * 1.1), 2, 2); }
+        if (high) { for (let k = 0; k < 10; k++) { ctx.fillStyle = k % 3 ? C.steel2 : C.steel3; ctx.fillRect(Math.round(gun.x + gun.facing * (10 + k)), gun.y - 11 - Math.round(k * 1.2), 3, 2); } } // (the barrel cocked up, in light steel against the dark rail)
         if ((lay.t >> 2) % 2 === 0) { ctx.fillStyle = C.danger; ctx.fillRect(mx - 1, my - 1, 3, 3); ctx.fillStyle = C.gold3; ctx.fillRect(mx, my, 1, 1); }
       }
       if (gun.loose) { ctx.fillStyle = C.wood4; const back = (gun.vx ?? 0) >= 0 ? -1 : 1; for (let k = 0; k < 12; k++) ctx.fillRect(Math.round(gun.x + back * (10 + k)), Math.round(gun.y - 6 + Math.sin((w.tick + k * 3) / 4) * (k / 6)), 1, 1); }
@@ -452,7 +454,8 @@ export class Presenter {
       if (fade && f.stateT > 6 && (f.stateT > 18 || f.stateT % 2)) continue;
       const bare = !f.brain.shield && this.sprites[`${f.type}-bare`];
       // an elite stands out in a gold rim; once his signature is read it burns bright and pulses: finish him to take it
-      if (f.elite && f.state !== "dead") {
+      const guardUp = f.state === "attack" && foeAttackOf(f, f.attack)?.counter && f.stateT >= STANCE.up && f.stateT < (foeAttackOf(f, f.attack)!.startup + foeAttackOf(f, f.attack)!.active);
+      if (f.elite && f.state !== "dead" && !guardUp) {
         const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag));
         if (f.brain.read) {
           // read: a 2 px bright gold rim and embers rising off him: finish him and it is yours
@@ -478,10 +481,10 @@ export class Presenter {
       // over, from the moment the guard is up (exactly the window a blow is turned in: do not strike into it)
       if (vd?.counter && f.stateT >= STANCE.up && f.stateT < vd.startup + vd.active) {
         const s = this.sprites[f.type]!, fr = frameAt(s, tag, t, false);
-        if ((w.tick >> 2) % 2 === 0) for (const [ox, oy] of [[1, 0], [-1, 0], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "flash", 0.55);
+        for (const [ox, oy] of [[2, 0], [-2, 0], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "flash", 0.85); // (a solid steel rim, 2 px, in place of his gold one)
         this.drawFighter(ctx, s, tag, t, at.x, at.y, f, "normal");
         const k = (w.tick % 18) / 18, gx = Math.round(at.x + f.facing * (2 + k * 9)), gy = Math.round(at.y - 22 - k * 18);
-        ctx.fillStyle = C.steel3; ctx.fillRect(gx - 1, gy, 3, 1); ctx.fillStyle = C.gold3; ctx.fillRect(gx, gy - 1, 1, 1);
+        ctx.fillStyle = C.steel3; ctx.fillRect(gx - 2, gy, 5, 2); ctx.fillStyle = C.gold3; ctx.fillRect(gx, gy - 1, 2, 1);
       }
       this.drawTelegraph(ctx, w, f, at);
     }

@@ -60,6 +60,7 @@ export interface PlayerExtra {
   recoilUntil: number; // "Отдача": until this tick (the smoke of his last shot) a blow carrying it knocks back three times as hard
   twinLeft: number; // "Двойник": the blow under way is swung once more
   misfireUntil: number; // «Мокрый порох»: until this tick the next blow is doubled
+  wounds: number; // blows that have landed on him this fight (a count: health can be given back, a wound taken cannot)
   vaultAt: number; // «Прыжок с посохом»: the id of the man he has sprung over (he lands turned to him)
   upFor: number; // frames up has been held
   downFor: number; // frames down has been held
@@ -128,7 +129,7 @@ export interface FoeBrain {
   goingTo: number; // x of the takeoff his route walks him to this frame (NaN when none)
   readT: string | null; // the trophy read on him last (a captain may have two): his finisher gives it
   sigNear: boolean; // this signature found the hero in its reach and he answered it as it asks
-  sigHp: number; // the hero's health when this foe's signature started (an unparryable is read by coming through it whole)
+  sigHp: number; // the hero's count of wounds when this foe's signature started (an unparryable is read by coming through it untouched)
   vault: boolean; // this attack is a vault strike over the top of the ratlines: fast, and light blows do not stop it
   noClimbUntil: number; // torn off the ratlines: he will not climb again before this tick
   hopX: number; hopY: number; hopUp: boolean; // where a hop is going, and whether it must rise past a lip first
@@ -218,6 +219,8 @@ export type SimEvent =
   | { t: "incense"; x: number; y: number } // a man caught in the censer's smoke
   | { t: "mark"; x: number; y: number; left: number } // a captain's deathblow mark taken: he fights on
   | { t: "arc"; x: number; y: number }
+  | { t: "guardUp"; x: number; y: number } // the steel stance's guard come up: a ring of steel
+  | { t: "farStrike"; x: number; y: number } // the storm's own lightning, struck at a masthead (not a commodore's rod)
   | { t: "gunLay"; x: number; y: number; high: boolean } // the battery's gun laid for a shot, high or low (its tell) // the lightning driven into the planks: an arc runs out along them
   | { t: "bellSwing"; x: number; y: number } // the great bell drawn back on its headstock: a toll is coming
   | { t: "greatToll"; x: number; y: number } // the great bell struck: a wave runs out along the planks

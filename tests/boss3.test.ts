@@ -144,7 +144,7 @@ describe("the commodore (phase 3)", () => {
 
 describe("the stance's windows and the storm's manners", () => {
   it("a blow while the guard is still coming up lands; from the moment it is up, a blow is turned", () => {
-    for (const at of [STANCE.up - 3, STANCE.up + 1, 40]) {
+    for (const at of [0, STANCE.up + 1, 40]) {
       const w = createWorld(3, "commodore*"), p = w.player, f = w.foes[0]!;
       step(w, 0); p.x = 200; f.x = 222; f.facing = -1; p.facing = 1; f.brain.cooldown = 1e9; p.state = "move";
       startFoeAttack(w, f, "stance"); f.vx = 0;
@@ -152,7 +152,7 @@ describe("the stance's windows and the storm's manners", () => {
       const hp = f.hp, ev: string[] = [];
       for (let i = 0; i < 12; i++) { step(w, i === 0 ? A.light : 0); f.x = Math.min(f.x, 222); ev.push(...w.events.map((e) => e.t)); }
       // (the light is 5-7 frames of windup: it meets him `at` + its startup into his stance)
-      if (at + 6 < STANCE.up) expect(f.hp, `at ${at}`).toBeLessThan(hp);
+      if (at + 6 < STANCE.up) { expect(f.hp, `at ${at}`).toBeLessThan(hp); expect(ev).not.toContain("block"); } // (caught before the guard is up: a plain wound, no ring)
       else { expect(f.hp, `at ${at}`).toBe(hp); expect(ev).toContain("block"); }
     }
   });
@@ -177,7 +177,7 @@ describe("the stance's windows and the storm's manners", () => {
     const w = straitFlagship(3); w.player.invuln = 1e6; kill(w, "chainshot-gunner"); run(w, 2);
     const hs = w.level.ship!.hatches;
     for (const m of w.foes.filter((f) => f.type === "iron-marine")) expect(hs.some((h) => m.x > h.x0 && m.x < h.x1)).toBe(true);
-    run(w, BATTERY.climb + 2);
+    run(w, BATTERY.climb + 16); // (the second climbs a moment after the first)
     for (const m of w.foes.filter((f) => f.type === "iron-marine")) expect(hs.some((h) => m.x > h.x0 && m.x < h.x1)).toBe(false);
   });
 });

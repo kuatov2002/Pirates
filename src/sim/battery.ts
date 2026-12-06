@@ -106,7 +106,7 @@ function climbUp(w: World, i: number): Foe | undefined {
   const at = way.up, f = createFoe("iron-marine", w.nextId++, at, DECK_Y);
   f.brain.riseTo = way.out; f.onGround = true;
   f.facing = w.player.x >= at ? 1 : -1; f.brain.cooldown = 40;
-  setState(f, "rise", BATTERY.climb); // up the ladder: open to a cut while he climbs
+  setState(f, "rise", BATTERY.climb + i * 14); // up the ladder: open to a cut while he climbs (the second a moment after the first)
   w.foes.push(f);
   w.events.push({ t: "climbStep", x: at, y: DECK_Y });
   return f;

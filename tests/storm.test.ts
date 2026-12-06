@@ -30,7 +30,7 @@ describe("the storm (g5.storm)", () => {
         step(w, 0); w.player.hp = 4;
         for (const e of w.events) {
           if (e.t === "flicker") { flickerAt = w.tick; flickerX = e.x; }
-          if (e.t === "lightning") {
+          if (e.t === "farStrike") { // (the storm's own strike: its own event, not the rod's lightning)
             strikes++;
             if (flickerAt > 0 && w.tick - flickerAt === STORM.flicker && e.x === flickerX) warned++;
             if (w.events.some((o) => o.t === "yardCut") || w.barrels.some((b) => b.fuse > 0)) effects++;
