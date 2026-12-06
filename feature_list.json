@@ -2721,7 +2721,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g7.expert-bot",
@@ -2913,7 +2913,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.console-clean",

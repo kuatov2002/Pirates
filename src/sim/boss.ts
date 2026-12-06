@@ -37,7 +37,8 @@ export function stepBoss(w: World): void {
   // shells in flight: down where they were laid, bursting like a powder barrel
   for (const s of b.shells) {
     if (++s.t === Math.round(s.flight * 0.55)) w.events.push({ t: "whistle", x: s.tx, y: s.ty }); // over the top of its arc, coming down
-    if (s.t >= s.flight) explodeAt(w, s.tx, s.ty - 9, BOSS.shellDamage);
+    // (a shell bursts on her planks: it does not hole her; the powder room going up is what does, the turn of the fight)
+    if (s.t >= s.flight) explodeAt(w, s.tx, s.ty - 9, BOSS.shellDamage, false);
   }
   b.shells = b.shells.filter((s) => s.t < s.flight);
   if (b.phase === 1) {
@@ -75,10 +76,11 @@ export function stepBoss(w: World): void {
       let step = b.powder.x;
       for (let k = 0; k < 120 && Math.abs(groundBelow(w.level, step, -60) - DECK_Y) > 1; k++) step -= dir * 4;
       const x0 = dir > 0 ? Math.max(w.level.left + 40, step - BOSS.seaReach) : step, x1 = dir > 0 ? step : Math.min(w.level.right - 40, step + BOSS.seaReach);
-      w.floods.push({ x0, x1, top: DECK_Y - 70, floor: DECK_Y, level: DECK_Y, rate: BOSS.seaRate, breachX: step, t: 0, capTo: DECK_Y - BOSS.seaDepth });
+      w.floods.push({ x0, x1, top: DECK_Y - 70, floor: DECK_Y, level: DECK_Y - BOSS.seaFirst, rate: BOSS.seaRate, breachX: step, t: 0, capTo: DECK_Y - BOSS.seaDepth });
       w.events.push({ t: "seaSplash", x: step, y: DECK_Y - 4, kind: "foe" });
       // her crew below come up out of the holed ship to fight on her slope (the lesson of the heeling deck)
-      for (let i = 0; i < BOSS.crew; i++) upThroughHatch(w, i % 2 ? "merchant-guard" : "deckhand", i, b.powder.x);
+      // (up the forward hatches, on her high side: they come down the slope at the hero, through the water if he waits in it)
+      for (let i = 0; i < BOSS.crew; i++) upThroughHatch(w, i % 2 ? "merchant-guard" : "deckhand", i, b.powder.x - Math.sign(b.powder.x - (w.level.left + w.level.right) / 2) * 400);
     }
   }
   // her crew down (or her admiral wounded): he draws

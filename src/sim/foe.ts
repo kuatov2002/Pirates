@@ -65,6 +65,8 @@ function yardTarget(w: World, f: Foe) {
   if (w.arrival?.kind === "yard" && w.tick - w.arrival.tick < BOARD.yardGrace) return undefined;
   // only a cutter who goes to the pin himself drops a yard: a hex from across the deck would hide whose doing it was
   if (enemyType(f.type).attacks[AI.ropeCutter]!.ranged || (AI.ropeCutRange ?? 64) > 64) return undefined;
+  // a blade never parts chain rigging or an iron mast's halyard: a cutter does not go for a pin that only rings
+  if (w.level.rigging === "iron" || w.level.rigging === "chain") return undefined;
   // a hero under it is crushed; one standing on it is dropped to the deck
   // (of the yards over him or under his feet, the one whose pin this man can reach)
   const range = AI.ropeCutRange ?? 64;

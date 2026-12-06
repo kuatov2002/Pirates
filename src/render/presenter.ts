@@ -833,7 +833,7 @@ export class Presenter {
       for (let x = fl.x0; x < fl.x1; x++) {
         const sy = at(x), h = fl.floor - sy;
         if (h <= 0) continue;
-        ctx.globalAlpha = 0.5; ctx.fillStyle = C.sea2; ctx.fillRect(x, sy, 1, h);
+        ctx.globalAlpha = 0.42; ctx.fillStyle = C.sea3; ctx.fillRect(x, sy, 1, h); // (a body of water that reads as water against a dark hold, not a line over nothing)
         ctx.globalAlpha = 0.35; ctx.fillStyle = C.sea3; ctx.fillRect(x, sy + 1, 1, Math.min(6, h));
         ctx.globalAlpha = 1; ctx.fillStyle = C.sea5; ctx.fillRect(x, sy + ((x + (w.tick >> 3)) % 13 < 5 ? 0 : 1), 1, 1); // the surface, never still
         if ((x - fl.x0 - ((w.tick >> 2) % 9)) % 9 === 0 && h > 4) { ctx.fillStyle = C.sea4; ctx.fillRect(x, sy + 3 + (x % 3), 3, 1); }

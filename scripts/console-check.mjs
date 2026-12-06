@@ -4,7 +4,7 @@
 import { createServer } from "vite";
 import { chromium } from "playwright";
 
-const args = process.argv.slice(2), runs = Number(args[args.indexOf("--runs") + 1] || 10) || 10, base = 7000;
+const args = process.argv.slice(2), flag = (k, d) => (args.includes(k) ? Number(args[args.indexOf(k) + 1]) : d), runs = flag("--runs", 10), base = flag("--seed", 7000);
 const server = await createServer({ logLevel: "error", server: { port: 5197, strictPort: false } });
 await server.listen();
 const browser = await chromium.launch(), errors = [], summary = [];
@@ -25,7 +25,8 @@ try {
         if (frames > 1200 && last === "world") break; // home on his own deck (the voyage flow is over)
         await new Promise((r) => setTimeout(r, 0));
       }
-      return { frames, last };
+      const st = s.getState(), stuck = frames >= 60 * 60 * 40 ? ` (left: ${st.foes.filter((f) => f.state !== "dead").map((f) => `${f.type} ${f.state} @${Math.round(f.x)},${Math.round(f.y)}`).join("; ")}; hero ${st.player.state} @${Math.round(st.player.x)},${Math.round(st.player.y)}; ship ${st.level.ship?.type} ${st.level.ship?.seed})` : "";
+      return { frames, last: last + stuck };
     }, seed);
     summary.push(`voyage ${seed}: ${(r.frames / 3600).toFixed(1)} min, ended at ${r.last}`);
     console.log(summary[summary.length - 1], errors.length ? `(${errors.length} console problems so far)` : "");

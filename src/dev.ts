@@ -148,6 +148,23 @@ export function installDevHook(game: Game): void {
       };
       requestAnimationFrame(grab);
     }),
+    /** Real time for `ms` with the loaded bot fighting (its input fed to the loop each animation frame) and at least `n`
+     * particle effects kept live round the hero; returns each animation frame's gap in ms (the perf check, g9.perf). */
+    stress: (n: number, ms: number) => new Promise<{ gaps: number[]; ticks: number; minLive: number }>((done) => {
+      game.paused = false;
+      const gaps: number[] = [], t0 = performance.now(), tick0 = game.world.tick, v = game.presenter.vfx;
+      let prev = t0, minLive = Infinity, k = 0;
+      const frame = () => {
+        const now = performance.now(); gaps.push(now - prev); prev = now;
+        if (bot) game.override = botInput(bot, game.world);
+        const p = game.world.player;
+        while (v.count < n) { const x = p.x - 200 + ((k * 53) % 400), y = p.y - 10 - ((k * 29) % 60); k++; if (k % 3 === 0) v.blast(x, y); else if (k % 3 === 1) v.hit(x, y, p.y, k % 2 ? 1 : -1, true, false); else v.parry(x, y, p.y); }
+        if (now - t0 > 200) minLive = Math.min(minLive, v.count);
+        if (now - t0 < ms) requestAnimationFrame(frame);
+        else { game.override = null; game.paused = true; done({ gaps, ticks: game.world.tick - tick0, minLive }); }
+      };
+      requestAnimationFrame(frame);
+    }),
     /** The full level as a PNG data URL (generated ships are wider than the screen). */
     snapshot: () => {
       const L = game.world.level, cv = document.createElement("canvas");

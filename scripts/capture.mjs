@@ -64,11 +64,12 @@ for (const id of ids) {
       }
       const cv = document.getElementById("screen");
       const p = st.player, foe = st.foes[0];
-      return { png: cv.toDataURL("image/png"), phase: s.phase(), info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${evs.join(",")}` };
+      return { png: cv.toDataURL("image/png"), phase: s.phase(), won: st.phase === "won", info: `${st.tick} P:${p.state}/${p.stateT}${p.freeze ? " freeze" + p.freeze : ""} hp${p.hp} pos${Math.round(p.posture)} | F:${foe ? foe.state + "/" + foe.stateT + (foe.freeze ? " freeze" + foe.freeze : "") + " pos" + Math.round(foe.posture) + " hp" + foe.hp : "-"} | ${evs.join(",")}` };
     }, { f, steps: cap.steps, stride: cap.stride ?? 1 });
     writeFileSync(`${dir}/${String(f).padStart(4, "0")}.png`, Buffer.from(shot.png.split(",")[1], "base64"));
     states.push(`${String(f).padStart(4, "0")} ${shot.info} | flow:${shot.phase}`);
     // a voyage scene ends a beat after he is home (the hub's sparring is not the voyage)
+    if (cap.untilWon) { if (shot.won) cap.wonShots = (cap.wonShots ?? 0) + 1; if (cap.wonShots >= cap.untilWon) break; } // (a fight filmed to its end, not the idling after)
     if (cap.untilHome) { if (shot.phase !== "world") cap.sailed = true; else if (cap.sailed && ++cap.home >= cap.untilHome) break; }
   }
   writeFileSync(`${dir}/frames.txt`, states.join("\n") + "\n");

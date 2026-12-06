@@ -36,3 +36,35 @@ Findings:
   - m3: the loose gun needs an outline and dust.
   - m4: the admiral waits on a plank that looks like a floating shelf.
   - m5: re-record all three fights.
+
+## Pass 2 (feel-critic, 2026-12-06): PASS
+All nine phases teach their lesson. Both blockers are fixed: the Skerries renderer no longer crashes, and the Baltic blast is drawn.
+
+The Baltic's second phase now has its own lesson, "the sea takes the low end: fight from the high side". In the water the wound rate is about twice that on dry deck.
+
+| Item | Score |
+|---|---|
+| Responsiveness | 4 |
+| Readability of threats | 4 |
+| Weight of hits | 4 |
+| Parry satisfaction | 4 |
+| Cause-and-effect clarity | 4 |
+| Want-another-run | 3 (all three first phases have one shape: kill the crew serving a hazard; this item is outside the feature) |
+
+Effects are drawn where they happen along the whole length of all three ships, and do not drift with the camera. The render check is clean.
+
+Findings:
+- **M1:** a deckhand hacks at an iron yard pin 22 times over a minute (seed 10), which stalls phase 2.
+- **M2:** the deck sea bites late (about 3 s to wading, 12 s to swimming), and the crew come up inside the flooded stretch.
+- **M3:** the blast leaves no hole in the planks, and a mortar shell holes the hold before the blast does.
+- Minor:
+  - m1: the toll wave dies at the hatch;
+  - m2: a shell's bracket can sit on a yard;
+  - m3: the linstocks read as pikes;
+  - m4: the admiral's plank;
+  - m5: flooded holds are a 1 px line with no tint;
+  - m6: the recording runs on after the win.
+
+## Resolution (lead, D107)
+- Fixed: M1, M2, M3 (the shells no longer hole the hold before the blast), m5 and m6.
+- Left for G8–G10: m1–m4.

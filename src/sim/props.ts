@@ -71,9 +71,9 @@ function slideBarrels(w: World): void {
 }
 
 /** A powder blast: hurts everyone in range and sets off barrels in range a few frames later. */
-export function explodeAt(w: World, cx: number, cy: number, playerDamage: number = BARREL.damagePlayer): void {
+export function explodeAt(w: World, cx: number, cy: number, playerDamage: number = BARREL.damagePlayer, holes = true): void {
   w.events.push({ t: "explosion", x: cx, y: cy });
-  breachAt(w, cx, cy + 9, inMagazine(w, cx, cy + 9));
+  if (holes) breachAt(w, cx, cy + 9, inMagazine(w, cx, cy + 9));
   const p = w.player;
   if (p.state !== "dead" && Math.hypot(p.x - cx, p.y - 20 - cy) < BARREL.radius && p.invuln === 0) {
     // «Трубка капитана»: a man who keeps his pipe lit in a powder fight is not hurt by powder
