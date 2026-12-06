@@ -8,13 +8,18 @@ import { C } from "./scene.ts";
 
 export type Ramp = readonly [string, string, string, string, string, string];
 // one ramp per hull, all from the game's own palette (the characters are drawn in it): the same planks, other woods
-export const RAMPS_WOOD: Record<string, Ramp> = {
-  merchant: [C.ink, C.wood0, C.wood1, C.wood2, C.wood3, C.wood4],
-  cog: [C.ink, C.wood0, C.wood1, C.wood2, C.wood3, C.wood4],
-  warship: [C.ink, C.ink, C.wood0, C.wood1, C.wood2, C.wood3],
-  fireship: [C.ink, C.ink, C.ink, C.wood0, C.wood1, C.wood2],
-  ghost: [C.ink, C.ink, C.green0, C.green1, C.green2, C.sea4],
-};
+export function woodRamp(type: string): Ramp {
+  // (built on call: scene.ts, which holds the palette, paints with these too, and a module-level table would read the
+  // palette before it is defined when scene.ts is loaded first)
+  const R: Record<string, Ramp> = {
+    merchant: [C.ink, C.wood0, C.wood1, C.wood2, C.wood3, C.wood4],
+    cog: [C.ink, C.wood0, C.wood1, C.wood2, C.wood3, C.wood4],
+    warship: [C.ink, C.ink, C.wood0, C.wood1, C.wood2, C.wood3],
+    fireship: [C.ink, C.ink, C.ink, C.wood0, C.wood1, C.wood2],
+    ghost: [C.ink, C.ink, C.green0, C.green1, C.green2, C.sea4],
+  };
+  return R[type] ?? R.merchant!;
+}
 
 export class Values {
   readonly v: Int8Array; readonly w: number; readonly h: number;

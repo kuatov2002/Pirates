@@ -3,6 +3,8 @@
 import { ARENA } from "../data/arena.ts";
 import { W, H } from "./screen.ts";
 
+import { Values, planking, woodRamp } from "./material.ts";
+
 export const C = {
   ink: "#140f1c",
   sea0: "#1c2440", sea1: "#24395e", sea2: "#2c5a7c", sea3: "#3a8aa2", sea4: "#6cc4c4", sea5: "#bcecdc",
@@ -68,11 +70,15 @@ function plank(ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number,
 function paintShip(ctx: CanvasRenderingContext2D) {
   const fy = ARENA.floorY;
   // bulwark behind the deck, with a rail and the tops of stanchions; sea shows above it
-  rect(ctx, C.wood0, 0, fy - 22, W, 22);
-  rect(ctx, C.wood1, 0, fy - 22, W, 3);
-  rect(ctx, C.wood2, 0, fy - 22, W, 1);
-  for (let x = 6; x < W; x += 32) rect(ctx, C.wood1, x, fy - 19, 2, 19);
-  rect(ctx, C.wood0, 0, fy - 2, W, 2);
+  // (as material: dark planks between stanchions under a capping rail in the light; second stage, D130)
+  const ramp = woodRamp("merchant"), B = new Values(W, H);
+  planking(B, 0, W, fy - 22, fy, () => true, { seed: 3, base: 1, height: 4, run: [40, 80] });
+  for (let x = 0; x < W; x++) {
+    B.set(x, fy - 22, 4); B.set(x, fy - 21, 3); B.set(x, fy - 20, 1); B.set(x, fy - 1, 0);
+    const post = (x - 6) % 32;
+    if (post >= 0 && post < 3) for (let y = fy - 19; y < fy - 1; y++) B.set(x, y, post === 0 ? 3 : 2);
+  }
+  B.paint(ctx, ramp);
   // the mast, the yard and the shrouds
   const mx = 240;
   rect(ctx, C.wood1, mx - 4, 0, 9, fy);
@@ -98,9 +104,9 @@ function paintShip(ctx: CanvasRenderingContext2D) {
   // raised fo'c'sle and quarterdeck: plank tops, a lit front face, a ladder
   for (const p of ARENA.platforms.slice(0, 2)) {
     const open = p.x0 <= ARENA.left ? 1 : -1, edge = open > 0 ? p.x1 : p.x0;
-    rect(ctx, C.wood2, p.x0, p.y, p.x1 - p.x0, fy - p.y);
-    for (let y = p.y + 5; y < fy; y += 5) rect(ctx, C.wood1, p.x0, y, p.x1 - p.x0, 1);
-    for (let x = p.x0 + 12; x < p.x1 - 4; x += 20) rect(ctx, C.wood1, x, p.y + 3, 2, fy - p.y - 3);
+    const F = new Values(W, H);
+    planking(F, p.x0, p.x1, p.y, fy, () => true, { seed: 7 + p.x0, base: 3, height: 5, shade: (_x, y) => (y > p.y + (fy - p.y) * 0.6 ? -1 : 0) });
+    F.paint(ctx, ramp);
     plank(ctx, p.x0, p.x1, p.y, 3);
     rect(ctx, C.wood4, p.x0, p.y, p.x1 - p.x0, 1);
     rect(ctx, C.ink, edge - (open > 0 ? 1 : 0), p.y, 1, fy - p.y);
@@ -112,7 +118,9 @@ function paintShip(ctx: CanvasRenderingContext2D) {
     rect(ctx, C.wood4, edge - (open > 0 ? 3 : -1), p.y - 10, 2, 1);
   }
   // the deck itself: the brightest wood, where the fight happens
-  for (let y = fy; y < H; y += 6) plank(ctx, 0, W, y, 6);
+  const D = new Values(W, H);
+  planking(D, 0, W, fy, H, () => true, { seed: 11, base: 3, height: 6, run: [34, 64], shade: (_x, y) => (y > fy + 40 ? -1 : 0) });
+  D.paint(ctx, ramp);
   rect(ctx, C.wood4, 0, fy, W, 1);
   rect(ctx, C.wood0, 0, H - 4, W, 4);
   // the ship ends short of the screen edges: open water past the low rail at bow and stern

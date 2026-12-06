@@ -6,7 +6,7 @@ import type { ShipLayout } from "../sim/shipgen.ts";
 import { DECK_Y } from "../sim/shipgen.ts";
 import { HOLD_FLOOR, DECK_THICK, WATERLINE } from "../data/modules.ts";
 import { C } from "./scene.ts";
-import { Values, planking, outline, crate, RAMPS_WOOD } from "./material.ts";
+import { Values, planking, outline, crate, woodRamp } from "./material.ts";
 import type { SeaId } from "../data/seas.ts";
 
 const WATER = DECK_Y + WATERLINE; // the sea's surface along the hull (the sim's level.seaY)
@@ -40,7 +40,7 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   // sky, sea and the waterline are drawn live (paintSea, paintWaterline): when the ship settles by one end they tilt
 
   const deckTop = DECK_Y, holdFloor = DECK_Y + HOLD_FLOOR, x0 = level.left, x1 = level.right;
-  const st = STYLE[L.type], ramp = RAMPS_WOOD[L.type]!, V = new Values(level.w, level.h), seed = L.seed;
+  const st = STYLE[L.type], ramp = woodRamp(L.type), V = new Values(level.w, level.h), seed = L.seed;
   // the hull, as material (second stage, fact 3; src/render/material.ts): strakes sweeping up to bow and stern, a dark
   // wale under the rail, the wood falling into shadow towards the keel, an ink line round the outside
   const top = deckTop - 10, cx = (x0 + x1) / 2, half = (x1 - x0) / 2 + 6;
