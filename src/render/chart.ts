@@ -35,10 +35,10 @@ export function nodeXY(fl: RunFlow, n: SeaNode): { x: number; y: number } {
 function icon(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, dim: boolean) {
   // a pale oval of shoal water under each mark, so it stands off the dark sea, and a wake trailing behind her
   ctx.globalAlpha = dim ? 0.35 : 0.8; ctx.fillStyle = C.sea4;
-  for (const [dy, hw] of [[-4, 5], [-3, 8], [-2, 9], [-1, 10], [0, 10], [1, 10], [2, 9], [3, 8], [4, 5]] as const) ctx.fillRect(x - hw, y + dy, hw * 2 + 1, 1);
-  ctx.fillStyle = C.sea5; ctx.fillRect(x - 5, y - 4, 11, 1); ctx.fillRect(x + 11, y + 3, 4, 1); ctx.fillRect(x + 15, y + 2, 3, 1);
+  for (let dy = -8; dy <= 8; dy++) { const hw = Math.round(18 * Math.sqrt(1 - (dy / 9) ** 2)); ctx.fillRect(x - hw, y + dy, hw * 2 + 1, 1); } // (twice the size: told apart at a glance, D137)
+  ctx.fillStyle = C.sea5; ctx.fillRect(x - 9, y - 8, 19, 1); ctx.fillRect(x + 19, y + 6, 5, 1); ctx.fillRect(x + 24, y + 5, 4, 1);
   ctx.globalAlpha = dim ? 0.5 : 1;
-  SHIP_ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = SHIP_PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 6 + i, y - 4 + j, 1, 1); } } });
+  SHIP_ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = SHIP_PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 13 + i * 2, y - 9 + j * 2, 2, 2); } } });
   ctx.globalAlpha = 1;
 }
 
@@ -152,13 +152,13 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     if (run.state === "dead" && run.at === n.id) continue; // (where he went down: only his ship there, nothing over her)
     icon(ctx, n.kind === "boarding" ? n.ship! : n.kind, p.x, p.y, !open && !done && run.at !== n.id);
     // the rival's ship (the man who killed him last voyage is aboard): his red pennant at her masthead, streaming
-    if (n.rival && !done) { const fy = p.y - 15, fl2 = (tick >> 4) % 2; ctx.fillStyle = C.ink; ctx.fillRect(p.x - 1, fy - 1, 1, 12); ctx.fillRect(p.x, fy - 1, 8, 6); ctx.fillStyle = C.red2; ctx.fillRect(p.x, fy, 7, 4 - fl2); ctx.fillRect(p.x + 7, fy + 1 + fl2, 1, 2); ctx.fillStyle = C.steel3; ctx.fillRect(p.x + 2, fy + 1, 2, 2); }
+    if (n.rival && !done) { const fy = p.y - 22, fl2 = (tick >> 4) % 2; ctx.fillStyle = C.ink; ctx.fillRect(p.x - 1, fy - 1, 1, 12); ctx.fillRect(p.x, fy - 1, 8, 6); ctx.fillStyle = C.red2; ctx.fillRect(p.x, fy, 7, 4 - fl2); ctx.fillRect(p.x + 7, fy + 1 + fl2, 1, 2); ctx.fillStyle = C.steel3; ctx.fillRect(p.x + 2, fy + 1, 2, 2); }
     // a ship he may sail for: her crew as little men under her, so the bigger risk (and the richer ship) is seen
-    if (open && (n.kind === "boarding" || n.kind === "storm") && n.ship) { const men = crewOnChart(fl, n), x0 = Math.round(p.x - men * 2); for (let k = 0; k < men; k++) { ctx.fillStyle = C.ink; ctx.fillRect(x0 + k * 4, p.y + 7, 3, 5); ctx.fillStyle = C.red1; ctx.fillRect(x0 + k * 4 + 1, p.y + 8, 1, 1); ctx.fillStyle = C.steel2; ctx.fillRect(x0 + k * 4 + 1, p.y + 9, 1, 3); } }
+    if (open && (n.kind === "boarding" || n.kind === "storm") && n.ship) { const men = crewOnChart(fl, n), x0 = Math.round(p.x - men * 2); for (let k = 0; k < men; k++) { ctx.fillStyle = C.ink; ctx.fillRect(x0 + k * 4, p.y + 11, 3, 5); ctx.fillStyle = C.red1; ctx.fillRect(x0 + k * 4 + 1, p.y + 12, 1, 1); ctx.fillStyle = C.steel2; ctx.fillRect(x0 + k * 4 + 1, p.y + 13, 1, 3); } }
     if (open && opts[fl.cursor] === n) {
       const pulse = (tick >> 3) % 2;
       ctx.fillStyle = C.gold2;
-      for (const [cx, cy, dx, dy] of [[p.x - 9 - pulse, p.y - 7 - pulse, 1, 1], [p.x + 9 + pulse, p.y - 7 - pulse, -1, 1], [p.x - 9 - pulse, p.y + 7 + pulse, 1, -1], [p.x + 9 + pulse, p.y + 7 + pulse, -1, -1]] as const) { ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + dx, cy, 1, 1); ctx.fillRect(cx, cy + dy, 1, 1); }
+      for (const [cx, cy, dx, dy] of [[p.x - 16 - pulse, p.y - 11 - pulse, 1, 1], [p.x + 16 + pulse, p.y - 11 - pulse, -1, 1], [p.x - 16 - pulse, p.y + 11 + pulse, 1, -1], [p.x + 16 + pulse, p.y + 11 + pulse, -1, -1]] as const) { ctx.fillRect(cx, cy, 1, 1); ctx.fillRect(cx + dx, cy, 1, 1); ctx.fillRect(cx, cy + dy, 1, 1); }
     }
   }
   // the hero's boat: at his node, or under way along the chosen leg

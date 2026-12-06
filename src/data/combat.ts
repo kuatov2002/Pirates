@@ -6,6 +6,9 @@ export const PARRY = {
   spamWindow: 30, // re-press within this many frames of the last press shrinks the window
   spamShrink: 4,
   stanceFrames: 16, // the deflect pose holds this long even if the button is released
+  // in the first sea longer: a tap up to 24 frames early is a block, not a blow taken in full (a newcomer's early tap
+  // was punished as if never pressed: research/audit/critic-stage2.md; the perfect window is unchanged: D137)
+  stanceBySea: { baltic: 24 } as Record<string, number>,
   perfectHitstop: 9,
   blockHitstop: 4,
   perfectPostureToAttacker: 18,

@@ -209,7 +209,7 @@ function dollStep(w: World): void {
   const p = w.player;
   if (w.events.some((e) => e.t === "parryPress")) w.charms.dollPress = w.tick;
   const at = w.charms.dollPress ?? 0;
-  if (at > 0 && w.tick - at >= PARRY.stanceFrames) {
+  if (at > 0 && w.tick - at >= ((w.sea && PARRY.stanceBySea[w.sea]) || PARRY.stanceFrames)) {
     w.charms.dollPress = 0;
     if (p.hp > HEART && p.state !== "dead") { p.hp -= HEART; charmFired(w, "cursed-doll"); }
   }

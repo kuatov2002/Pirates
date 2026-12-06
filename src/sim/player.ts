@@ -72,7 +72,7 @@ function fire(w: World, p: Player, action: number, held: number): void {
     // («Монастырские чётки»: a steady hand counts the beads: the window does not shrink however often he presses)
     p.parryWindow = since <= PARRY.spamWindow && !carries(w, "monk-beads") ? Math.max(PARRY.minWindow, p.parryWindow - PARRY.spamShrink) : PARRY.perfectWindow;
     p.lastParryPress = w.tick;
-    setState(p, "parry", PARRY.stanceFrames);
+    setState(p, "parry", (w.sea && PARRY.stanceBySea[w.sea]) || PARRY.stanceFrames);
     p.vx *= 0.3;
     w.events.push({ t: "parryPress", x: p.x, y: p.y });
     return;
