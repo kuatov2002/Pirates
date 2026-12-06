@@ -76,7 +76,18 @@ export function runStep(g: Game, held: number): void {
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
   // (after a death he comes home stood by the bell: one swing and he sets out again)
   // (the press that took him home is still held: the new deck takes it as held, not as a fresh swing at the bell)
-  if (s === "home") { g.flow = null; g.world = createHub(fl.run.state === "dead", keptVoyage(g)); g.world.prevHeld = held; g.prev.clear(); if (fl.run.state === "dead") g.presenter.fadeIn(); return; }
+  if (s === "home") {
+    const lost = fl.run.state === "dead";
+    g.flow = null; g.world = createHub(lost, keptVoyage(g)); g.world.prevHeld = held; g.prev.clear();
+    if (lost) {
+      g.presenter.fadeIn();
+      // home from a loss, by the bell: the old chest's heirlooms are laid out at once (the quickest way back to sea
+      // would otherwise pass it by); one press takes one, the next rings the bell
+      const wares = heirloomWares(lockedBy(g.journal), g.journal.keepsake), chest = g.world.hub!.chest;
+      if (wares.length && !chest.shut) { g.heirlooms = { wares, cursor: 0 }; chest.open = true; }
+    }
+    return;
+  }
   const key = voyageKey(fl);
   if (key !== keptAs) { keptAs = key; saveVoyage(localStorage, fl); } // written only when the voyage moves on
   if (fl.world) {
@@ -125,7 +136,7 @@ export function simStep(g: Game, held: number): void {
   g.presenter.consume(g.world);
   // the log opens as he steps up to the lectern and closes as he steps away, each with the page's sound
   const open = atBook(g);
-  if (open !== g.bookOpen) { g.bookOpen = open; g.presenter.uiSound(open ? "uiPick" : "uiDrop"); }
+  if (open !== g.bookOpen) { g.bookOpen = open; const b = g.world.hub?.book; if (b) g.presenter.soundAt("page", b.x); } // (a page turned, at the lectern; none if the deck itself is gone)
   // the old chest struck open: its heirlooms are laid out (the sim keeps still while the hero chooses)
   if (g.world.hub?.chest.open && !g.heirlooms && !g.heirloom && g.world.events.some((e) => e.t === "chestOpen")) {
     const wares = heirloomWares(lockedBy(g.journal), g.journal.keepsake);

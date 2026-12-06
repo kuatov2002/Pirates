@@ -19,3 +19,21 @@ Findings:
 
 ## Resolution (lead, D118)
 All majors and the minors but m6 (the sound test still reads the presenter's cases as text) are fixed.
+
+## Pass 2 (feel-critic, 2026-12-06)
+
+Node renders at both rates, and four headless Chromium runs with the buses, the limiter and the worker hooked.
+
+| Feature | Verdict |
+|---|---|
+| g8.sfx-full | PASS |
+| g8.music-baltic, -skerries, -strait, -port, -hub | PASS |
+| g8.music-battle | FAIL (B1) |
+| g8.mix | PASS |
+| g8.gate | FAIL (B1) |
+
+- **B1 (blocker):** the worker built at 22050 Hz, where the hat's 6000 Hz filter is unstable: the Baltic and Strait battle layers came back with peaks near 1e21, and the limiter crushed the whole mix to silence in those fights. Every test and the WAVs rendered at 44100, so none saw it.
+- m1: a rendered song arriving costs a 27–60 ms frame (the copy into an AudioBuffer). m2: building at 22050 adds aliasing to the high lines. m3: the log's sound is the menu blip. m4: tests read source text. m5: a render for a place no longer wanted is kept.
+
+## Resolution (lead, D120)
+B1: songs are built at the full rate and halved through a smoothing filter (no unstable filter, no aliasing); renderSong refuses a filter past a quarter of its rate; tests, the gate and the WAVs run on the render the game plays. In a Baltic fight in the browser the limiter now sits at 0 dB of reduction. m1, m2, m3 and m5 fixed. The seven features that passed are marked; music-battle and the gate go back for review.

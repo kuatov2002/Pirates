@@ -122,6 +122,9 @@ export class Presenter {
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop" | "uiBind"): void { this.sfx.play(name, 0, 1, "ui"); }
 
+  /** A sound from something on deck, outside the sim's events (the log's page as he steps up to the lectern). */
+  soundAt(name: SfxName, x: number): void { this.snd(name, x); }
+
   /** Home from a lost voyage: his deck comes up out of the black the chart went down into. */
   fadeIn(frames = 16): void { this.inkIn = this.inkInOf = frames; }
   private inkIn = 0; private inkInOf = 1;
@@ -241,6 +244,7 @@ export class Presenter {
         case "arc": this.snd("arcCrackle", e.x); this.shake(0.45); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "horn": if ((w.battery || w.belfry || w.boss) && !this.look) this.look = { x: e.x, y: e.y, t: LOOK }; this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;
+        case "chestShut": this.snd("chestShut", e.x); this.vfx.dust(e.x, e.y + 8, 0, 2); this.shake(0.08); break; // (no spark: there is no lock to strike)
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
         case "flash": this.snd("telegraph", e.x, 1.2); this.vfx.tell(e.x, e.y, false); this.vfx.parry(e.x, e.y, e.y + 30); this.shake(0.15); break;
@@ -761,7 +765,16 @@ export class Presenter {
     if (!b) return;
     // the old chest in the hold (an heirloom chest, burst open once struck), and the log on its lectern at the stern
     const c = w.hub!.chest, k = w.hub!.book;
-    drawSprite(ctx, this.sprites.chest!, c.open ? 1 : 0, c.x + (c.shake > 4 ? (c.shake % 2 ? 1 : -1) : 0), c.y, 1);
+    drawSprite(ctx, this.sprites.chest!, c.open ? 1 : 0, c.x + (c.shake > 4 && !c.shut ? (c.shake % 2 ? 1 : -1) : 0), c.y - (c.shut && c.shake > 4 ? 1 : 0), 1);
+    // a voyage kept: the chest barred with an iron band and padlock (struck, its lid lifts a pixel and drops), and his
+    // little chart boat hung on the bell's bracket (the bell carries on that voyage)
+    if (c.shut) {
+      ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, c.y - 8, 17, 3); ctx.fillStyle = C.steel1; ctx.fillRect(c.x - 8, c.y - 7, 17, 1);
+      ctx.fillStyle = C.ink; ctx.fillRect(c.x - 2, c.y - 9, 5, 6); ctx.fillStyle = C.steel2; ctx.fillRect(c.x - 1, c.y - 8, 3, 4); ctx.fillStyle = C.ink; ctx.fillRect(c.x, c.y - 7, 1, 2);
+      ctx.fillStyle = C.wood1; ctx.fillRect(b.x + 6, b.y + 1, 1, 6);
+      ctx.fillStyle = C.ink; ctx.fillRect(b.x + 1, b.y + 10, 11, 3); ctx.fillRect(b.x + 6, b.y + 4, 1, 6);
+      ctx.fillStyle = C.wood3; ctx.fillRect(b.x + 2, b.y + 10, 9, 2); ctx.fillStyle = C.red2; ctx.fillRect(b.x + 7, b.y + 4, 4, 3);
+    }
     ctx.fillStyle = C.wood0; ctx.fillRect(k.x - 1, k.y - 16, 3, 16); ctx.fillRect(k.x - 5, k.y - 2, 11, 2); // its post and foot
     ctx.fillStyle = C.wood1; ctx.fillRect(k.x - 7, k.y - 20, 15, 4); // the desk
     ctx.fillStyle = C.red0; ctx.fillRect(k.x - 6, k.y - 23, 13, 3); ctx.fillStyle = C.gold3; ctx.fillRect(k.x - 5, k.y - 23, 11, 2); // the log, open

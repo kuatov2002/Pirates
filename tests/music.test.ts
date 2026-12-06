@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { SONGS, battleLayer, BATTLE_ROOT, INST, FIGHT_SONG, type SongId, type Song } from "../src/data/music.ts";
-import { renderSong, noteHz, tokens, songSteps, stepSeconds, SAMPLE_RATE, MUSIC_BASE, DUCK, duckDepth, panFrom } from "../src/audio/music.ts";
+import { renderSong, renderForGame, noteHz, tokens, songSteps, stepSeconds, SAMPLE_RATE, SONG_RATE, MUSIC_BASE, DUCK, duckDepth, panFrom } from "../src/audio/music.ts";
 import { SFX } from "../src/data/sfx.ts";
 import { startRun, musicFor } from "../src/ui/runflow.ts";
 import { createHub } from "../src/sim/hub.ts";
@@ -18,7 +18,8 @@ const ZZFX = new Function(`${zsrc}; return ZZFX;`)() as { buildSamples(...p: num
 const build = (...p: number[]) => ZZFX.buildSamples(...p);
 const ids = Object.keys(SONGS) as SongId[];
 const RENDERED = new Map<string, [Float32Array, Float32Array]>();
-const rendered = (key: string, s: Song) => { let r = RENDERED.get(key); if (!r) { r = renderSong(s, build); RENDERED.set(key, r); } return r; };
+/** A song as the game plays it (renderForGame: built at the full rate, halved): every check of the sound is on this. */
+const rendered = (key: string, s: Song) => { let r = RENDERED.get(key); if (!r) { r = renderForGame(s, build); RENDERED.set(key, r); } return r; };
 /** 50 ms windows of a signal's level (the louder channel's RMS). */
 const windows = (ch: ArrayLike<number>[], rate = SAMPLE_RATE) => {
   const n = Math.round(rate * 0.05), out: number[] = [];
@@ -43,9 +44,21 @@ describe("the music", () => {
   it("each song is long enough not to wear thin: a sea's and home's at least a minute, the quay's at least 40 s", () => {
     for (const id of ids) expect(songSteps(SONGS[id]) * stepSeconds(SONGS[id]), id).toBeGreaterThanOrEqual(id === "port" ? 40 : 60);
   });
+  it("every song and battle layer, as the game plays it, is finite and never near clipping", () => {
+    for (const id of ids) for (const [key, song] of [[id, SONGS[id]], ...(BATTLE_ROOT[id] !== undefined ? [[`${id}:battle`, battleLayer(id)]] : [])] as [string, Song][]) {
+      let peak = 0, bad = 0; for (const c of rendered(key, song)) for (const v of c) { if (!Number.isFinite(v)) bad++; else peak = Math.max(peak, Math.abs(v)); }
+      expect(bad, key).toBe(0); expect(peak, key).toBeLessThan(1.2);
+    }
+  });
+  it("refuses an instrument whose filter would be unstable at the rate it is built at", () => {
+    const hat: Song = { bpm: 96, voices: [{ inst: INST.hat, gain: 1, pan: 0, notes: "x . . . . . . ." }] };
+    expect(() => renderSong(hat, build, 22050)).toThrow(/unstable/);
+    expect(() => renderSong(hat, build, SAMPLE_RATE)).not.toThrow();
+  });
   it("renders the same every time, one loop long", () => {
-    const a = renderSong(SONGS.strait, build), b = rendered("strait", SONGS.strait);
+    const a = renderSong(SONGS.strait, build), b = renderSong(SONGS.strait, build);
     expect(a[0].length).toBe(songSteps(SONGS.strait) * Math.round(stepSeconds(SONGS.strait) * SAMPLE_RATE));
+    expect(rendered("strait", SONGS.strait)[0].length).toBe(Math.floor(a[0].length / 2));
     expect(Array.from(a[0].subarray(0, 4000))).toEqual(Array.from(b[0].subarray(0, 4000)));
   });
   it("a held note sounds for as long as it is written (a bowed, blown or squeezed one); a plucked one rings its own way", () => {
@@ -69,7 +82,7 @@ describe("the music", () => {
     const hits = (["hit", "hitHeavy", "hurt", "block", "parry", "finisher", "guardbreak", "shot"] as const).map((n) => [n, Math.max(...windows([build(...(SFX[n] as unknown as number[]))])) * Math.SQRT1_2] as const); // (the effects' centre pan: -3 dB)
     for (const id of ["baltic", "skerries", "strait"] as const) {
       const song = rendered(id, SONGS[id]), layer = rendered(`${id}:battle`, battleLayer(id));
-      const w = windows([0, 1].map((c) => song[c]!.map((v, i) => v * FIGHT_SONG + layer[c]![i]!))).sort((a, b) => b - a), loud = w[Math.floor(w.length * 0.05)]! * MUSIC_BASE;
+      const w = windows([0, 1].map((c) => song[c]!.map((v, i) => v * FIGHT_SONG + layer[c]![i]!)), SONG_RATE).sort((a, b) => b - a), loud = w[Math.floor(w.length * 0.05)]! * MUSIC_BASE;
       for (const [n, level] of hits) expect(db(level / loud), `${n} over ${id}`).toBeGreaterThan(9);
     }
   });

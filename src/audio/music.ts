@@ -27,6 +27,8 @@ export const stepSeconds = (s: Song) => 60 / s.bpm / 2;
  * the loop is seamless). An instrument that swells in holds its note for the eighths written after it ("."), less
  * half its release. `build` makes one ZzFX sound's samples at `rate` (ZZFX.buildSamples, in the worker and in tests). */
 export function renderSong(song: Song, build: (...p: number[]) => ArrayLike<number>, rate = SAMPLE_RATE): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  // (a ZzFX filter past a quarter of the rate is unstable: it rings up without bound, so refuse it outright)
+  for (const v of song.voices) if (Math.abs(v.inst[20] ?? 0) >= rate / 4) throw new Error(`a filter at ${v.inst[20]} Hz is unstable at ${rate} Hz`);
   const steps = songSteps(song), step = stepSeconds(song), stepLen = Math.round(step * rate), len = steps * stepLen;
   const L = new Float32Array(len), R = new Float32Array(len), cache = new Map<string, ArrayLike<number>>();
   for (const voice of song.voices) {
@@ -48,6 +50,17 @@ export function renderSong(song: Song, build: (...p: number[]) => ArrayLike<numb
     }
   }
   return [L, R];
+}
+
+/** A song as the game plays it: rendered at the full rate (where every instrument's filter is stable and nothing
+ * folds back), then halved to SONG_RATE through a smoothing filter (half the memory). */
+export function renderForGame(song: Song, build: (...p: number[]) => ArrayLike<number>): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  return renderSong(song, build, SAMPLE_RATE).map((c) => {
+    const n = Math.floor(c.length / 2), out = new Float32Array(n);
+    // a 1-2-1 average round each kept sample: it takes away what would fold back above the new half-rate (the loop wraps)
+    for (let i = 0; i < n; i++) out[i] = 0.25 * c[(2 * i - 1 + c.length) % c.length]! + 0.5 * c[2 * i]! + 0.25 * c[2 * i + 1]!;
+    return out;
+  }) as [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
 }
 
 /** The master limiter's threshold (dB): above it the mix is held down hard, so it never clips. */
@@ -108,6 +121,17 @@ type Rendered = { key: string; left: Float32Array<ArrayBuffer>; right: Float32Ar
  * Songs are rendered by a worker as they are first wanted; only the place's own (and its layer) are kept. */
 export class Music {
   private buffers = new Map<string, AudioBuffer>();
+  // rendered songs on their way into the game: copied in a second of sound per frame (all at once was a stutter)
+  private arriving: (Rendered & { buf: AudioBuffer | null; at: number })[] = [];
+  private copyIn(): void {
+    const job = this.arriving[0];
+    if (!job) return;
+    job.buf ??= this.mixer.ctx.createBuffer(2, job.left.length, job.rate);
+    const end = Math.min(job.left.length, job.at + job.rate);
+    job.buf.copyToChannel(job.left.subarray(job.at, end), 0, job.at); job.buf.copyToChannel(job.right.subarray(job.at, end), 1, job.at);
+    job.at = end;
+    if (end === job.left.length) { this.arriving.shift(); if (job.key === this.want || job.key === `${this.want}:battle`) this.buffers.set(job.key, job.buf); }
+  }
   private asked = new Set<string>();
   private want: SongId | null = null;
   private now: { id: SongId; song: Loop; battle: Loop | null } | null = null;
@@ -116,9 +140,8 @@ export class Music {
   constructor(mixer: Mixer, worker: Worker | null) {
     this.mixer = mixer; this.worker = worker;
     worker?.addEventListener("message", (e: MessageEvent<Rendered>) => {
-      const { key, left, right, rate } = e.data, b = mixer.ctx.createBuffer(2, left.length, rate);
-      b.copyToChannel(left, 0); b.copyToChannel(right, 1);
-      this.buffers.set(key, b); this.asked.delete(key);
+      const r = e.data; this.asked.delete(r.key);
+      if (r.key === this.want || r.key === `${this.want}:battle`) this.arriving.push({ ...r, buf: null, at: 0 }); // (a place left meanwhile: dropped)
     });
     worker?.addEventListener("error", (e) => console.error("the music could not be rendered", e)); // (the game plays on without it)
   }
@@ -144,11 +167,13 @@ export class Music {
   set(id: SongId | null, fighting: boolean): void {
     const ctx = this.mixer.ctx;
     if (ctx.state !== "running") return;
+    this.copyIn();
     if (id !== this.want) {
       this.want = id;
       if (this.now) { this.fadeOut(this.now.song, 1); if (this.now.battle) this.fadeOut(this.now.battle, 1); this.now = null; }
       this.fighting = false;
       for (const k of [...this.buffers.keys()]) if (k !== id && k !== `${id}:battle`) this.buffers.delete(k); // (only the place's own are kept)
+      this.arriving = this.arriving.filter((j) => j.key === id || j.key === `${id}:battle`);
     }
     if (id && !this.now && this.has(id)) {
       const at = ctx.currentTime + 0.05, layer = this.buffers.get(`${id}:battle`);

@@ -2753,7 +2753,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.music-baltic",
@@ -2763,7 +2763,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.music-skerries",
@@ -2773,7 +2773,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.music-strait",
@@ -2783,7 +2783,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.music-battle",
@@ -2803,7 +2803,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.music-hub",
@@ -2813,7 +2813,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.mix",
@@ -2823,7 +2823,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.gate",
@@ -2972,7 +2972,7 @@
     "steps": [
       "file exists, every chapter covered"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g10.fixes",

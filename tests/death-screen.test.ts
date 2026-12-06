@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { startRun, stepFlow, musicFor, DEATH_END, SAIL_FRAMES } from "../src/ui/runflow.ts";
 import { createHub } from "../src/sim/hub.ts";
+import { saveVoyage, loadVoyage } from "../src/ui/save.ts";
 import { step } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
 
@@ -60,14 +61,18 @@ describe("the end of a lost voyage", () => {
     expect(musicFor(fl, fl.world!)[0]).not.toBe(null);
     fl.world!.phase = "dead"; expect(musicFor(fl, fl.world!)).toEqual([null, false]);
   });
-  it("with a voyage kept, the chest rattles shut and offers nothing (an heirloom waits for a new voyage)", () => {
-    for (const kept of [true, false]) {
+  it("with a voyage kept (saved as the game saves it), the chest is barred: it knocks and offers nothing; with none, it bursts open", () => {
+    const m = new Map<string, string>(), store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    const fl = startRun(4); stepFlow(fl, A.light); stepFlow(fl, 0); saveVoyage(store, fl);
+    for (const kept of [loadVoyage(store) !== null, false]) {
       const w = createHub(false, kept), c = w.hub!.chest;
       w.player.x = c.x - 14; w.player.y = c.y; w.player.facing = 1; w.player.onGround = true;
       const seen: string[] = [];
-      for (let i = 0; i < 30; i++) { step(w, i === 0 ? A.light : 0); seen.push(...w.events.map((e) => e.t)); }
-      expect(seen).toContain("chestHit");
+      let stuck = 0;
+      for (let i = 0; i < 30; i++) { step(w, i === 0 ? A.light : 0); seen.push(...w.events.map((e) => e.t)); if (seen.length) stuck = Math.max(stuck, w.player.freeze); }
+      expect(seen).toContain(kept ? "chestShut" : "chestHit");
       expect(seen.includes("chestOpen"), `kept ${kept}`).toBe(!kept);
+      expect(stuck, `kept ${kept}: the blade sticks a moment`).toBeGreaterThan(0);
     }
   });
   it("home from a won voyage (or at the start) he comes up the side as before, not at the bell", () => {

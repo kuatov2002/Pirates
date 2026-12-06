@@ -252,6 +252,7 @@ export type SimEvent =
   | { t: "uiMove"; index: number }
   | { t: "trip"; x: number; y: number }
   | { t: "chestHit"; x: number; y: number; blows: number }
+  | { t: "chestShut"; x: number; y: number } // the heirloom chest struck while a voyage is kept: barred, it only knocks
   | { t: "chestOpen"; x: number; y: number }
   | { t: "splinters"; x: number; y: number } // the planks cut along: splinters fly («Палубный срез»)
   | { t: "mortar"; x: number; y: number; tx: number; ty: number }

@@ -59,3 +59,13 @@ New:
 
 ## Resolution (lead, D119)
 The seven features that passed are marked. M1 and m1, m2, m3 (the hold), m4, m5 and m6 are fixed; g9.menu goes back for review. Left: rebinding a line's second slot; tests that read source text where main.ts cannot run outside a browser.
+
+## Pass 3, g9.menu (feel-critic, 2026-12-06): FAIL
+
+Every pass-2 fix works (M1 the chest, m1–m6). Rubric: Responsiveness 4, Readability 4, Cause-and-effect 3, Want-another-run 4.
+
+- **M1 (major):** the barred chest gives no reason: it clangs like a locked hold chest that needs more blows and never opens; nothing on deck shows a voyage is kept.
+- m1: the log sounds like a menu. m2: no hitstop on the hub chest. m3: the death capture films the bot's second voyage. m4: tests skip the real save path. m5: after a loss the quickest restart passes the chest by. m6: the jump-ring's spark is in the air above the bell. m7: a test reads source text.
+
+## Resolution (lead, D121)
+M1: the barred chest has its own event and sound (a dull knock, no spark), an iron band and a padlock, its lid lifts a pixel; his little chart boat hangs on the bell's bracket while a voyage is kept. m1 (a page sound at the lectern), m2, m3, m4 (a test through saveVoyage and loadVoyage) and m5 (after a loss the heirlooms are laid out as he comes home) fixed. New capture `hub-kept`. m6 and m7 left.

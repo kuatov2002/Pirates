@@ -8,6 +8,7 @@ import { createFoe } from "./foe.ts";
 import { groundBelow } from "./body.ts";
 import { A } from "./actions.ts";
 import type { World } from "./types.ts";
+import { CHEST } from "../data/combat.ts";
 
 export const HUB = {
   seed: 15, // the hull: a merchant with one yard on ratlines, one hatch and its stair, no deck gun
@@ -33,8 +34,10 @@ function strikeHeirlooms(w: World, p: World["player"], d: { reach: readonly [num
   const rel = (c.x - p.x) * p.facing;
   if (rel < d.reach[0] - 9 || rel > d.reach[1] + 9 || p.y + d.height[0] > c.y || p.y + d.height[1] < c.y - 14) return;
   c.swing = p.swings; c.shake = 8;
+  p.freeze = Math.max(p.freeze, CHEST.hitstop); // (the blade sticks a moment, as in any chest)
+  // barred while a voyage is kept: a dull knock on the iron band, no lock to spring; else it bursts open
+  if (c.shut) { w.events.push({ t: "chestShut", x: c.x, y: c.y - 8 }); return; }
   w.events.push({ t: "chestHit", x: c.x, y: c.y - 8, blows: 0 });
-  if (c.shut) return; // (it rattles, and stays shut)
   c.open = true; w.events.push({ t: "chestOpen", x: c.x, y: c.y - 10 });
 }
 
