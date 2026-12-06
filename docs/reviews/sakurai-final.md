@@ -129,3 +129,39 @@ How it was checked:
 
 ## Resolution (lead)
 Pending: see DECISIONS from D120.
+
+## Pass 2 (feel-critic, 2026-12-06): FAIL, one critical finding remains (S10)
+
+Checked live (keys and mouse in real time, the first launch with webdriver masked, the hub, the quay and the strongroom, voyages to death and to a flagship), and in Node (every modifier's preview against a baseline, 1000 first-column boardings, 30 voyages each at 4 and 6 hearts).
+
+### Rubric
+| Item | Score |
+|---|---|
+| Responsiveness | 4 |
+| Readability of threats | 4 |
+| Weight of hits | 4 |
+| Parry satisfaction | 4 |
+| Cause-and-effect clarity | 3 |
+| Want-another-run | 3 |
+
+### Pass-1 findings
+- Fixed: S1, S3, S4, S6, S7, S11, S14, S15, S21, S24, S25, S28.
+- Partly: S5 (no longer critical: the assist is hard to find, the heal has no feedback), S13 (the hero at the end is a block, not his sprite), S19, S20 (three non-threats still on the glint).
+- Not fixed, critical: **S10**: the preview played one generic duel for every ware; 84 of 102 came out identical to no modifier; chain wares sat in a slot the bot never reached; the test only checked that it ran.
+- Deferred: S12 (its reason half sound: deeds that open already-free modifiers could ship now; no feature holds it), S27 and S33 (need people; S33 more urgent: the newbie bot cannot finish a voyage).
+- Minors untouched: S2, S8, S9, S16, S18, S22, S23, S26, S29–S32, S34–S36.
+
+### New
+| # | Finding | Severity |
+|---|---|---|
+| P2-1 | The hearts assist cannot be found after the first launch. | important |
+| P2-2 | Two hearts back after a flagship: no sound, no animation. | important |
+| P2-3 | (S10's detail) the preview must play each modifier's own scene, and a test must check it differs from the no-modifier baseline. | critical |
+| P2-4 | The press closing the first-launch articles also acts. | minor |
+| P2-5 | «Маяк»'s flash, appear and guardUp still on the telegraph glint. | minor |
+| P2-6 | The quay's HUD over the preview, the preview's own HUD under it. | minor |
+| P2-7 | The preview stepped per frame drawn, not on the fixed step. | minor |
+| P2-8 | The newbie bot never finishes a voyage: newbie balance numbers are void. | minor |
+
+## Resolution (lead, D125)
+S10/P2-3: the preview plays the modifier's own scene (src/ui/scene.ts, shared with the modifier tests), a 1× crop round the hero, no HUD of its own, on the fixed step; a test checks every modifier's scene comes out differently with it than without. P2-1: on the death chart of a first-sea loss on four hearts, six hearts with four lit and a gold arrow; up opens the articles at the hearts line. P2-2: the hearts given back fill one after the other in gold, with their own sound. P2-4 (fixed in D122's follow-up), P2-5 (flash and appear), P2-6, P2-7 fixed. P2-8 left.

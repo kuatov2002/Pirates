@@ -3,7 +3,8 @@
 // gives two hearts back; a cog met in the Baltic carries Baltic men; the very first ship always carries a man whose
 // blows can be parried; up close the deckhand mostly pokes (parryable) rather than sweeps.
 import { describe, it, expect } from "vitest";
-import { startRun, boardingWorld, stepFlow, AFTER_WIN, crewOnChart } from "../src/ui/runflow.ts";
+import { startRun, boardingWorld, stepFlow, AFTER_WIN, MEND_FRAMES, crewOnChart } from "../src/ui/runflow.ts";
+import { A } from "../src/sim/actions.ts";
 import { saveVoyage, loadVoyage, SAVE_KEY } from "../src/ui/save.ts";
 import { RUN } from "../src/data/seas.ts";
 import { ENEMIES } from "../src/data/enemies.ts";
@@ -58,6 +59,9 @@ describe("the first sea", () => {
       fl.world = w; w.phase = "won"; w.phaseT = AFTER_WIN; w.player.hp = left;
       stepFlow(fl, 0);
       expect(run.hp, `${left} of ${most}`).toBe(after);
+      expect(fl.mended).toBe(after - left);
+      for (let i = 0; i < 200 && fl.reward; i++) stepFlow(fl, i % 2 ? 0 : A.light); // (the strongroom chosen from)
+      if (after > left) expect(fl.mendT).toBeGreaterThan(MEND_FRAMES - 3); // (and the hearts it gave back fill on the chart)
     }
   });
 });

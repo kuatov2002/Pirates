@@ -32,6 +32,7 @@ export interface RunFlow {
   lastHeld: number;
   gained: number; gainedT: number; // stores just come aboard, and how long they still show as new
   hungerT: number; // a leg just paid in health: the hearts flash
+  mended?: number; mendT?: number; // hearts given back by a flagship's strongroom, and how long they still fill on the chart
   port: Port | null; // on the quay
   goldGained: number;
   reward: Reward | null; // a flagship taken: one of three things from her strongroom to choose before the next chart
@@ -40,10 +41,11 @@ export interface RunFlow {
   keepsake: TrophyId | null; // the last captain's blow taken on this voyage (the log keeps it as an heirloom)
   sway?: boolean; // «Бутылка рома»: the rum after the last ship: he comes aboard the next one swaying
 }
-export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry";
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry" | "mend";
 export const NEW_STORES_FRAMES = 70;
 
-export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
+export const SAIL_FRAMES = 70;
+export const MEND_FRAMES = 50; // the hearts a strongroom gave back filling on the chart // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
 // the end of a lost voyage: the world's own death beat plays out (the slow fall, then the dark round him) for `beat`
 // frames; then the chart, where his boat goes down, under the water at `under`; a press after `hold` takes him home,
@@ -212,6 +214,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   takeCharms(fl);
   if (fl.gainedT > 0) fl.gainedT--;
   if (fl.hungerT > 0) fl.hungerT--;
+  if (fl.mendT) fl.mendT--;
   if (run.state === "dead" || run.state === "won") {
     // the voyage's end plays on: a bell for each captain as he comes up, the stores' clink as his own blows do
     let s: FlowSound | null = null;
@@ -236,7 +239,12 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
     if (pressed & (A.light | A.jump)) return "home"; // back aboard his own ship
     return null;
   }
-  if (fl.reward) return stepReward(fl, fl.reward, pressed);
+  if (fl.reward) {
+    const s = stepReward(fl, fl.reward, pressed);
+    // the strongroom closed: the hearts it gave back fill on the chart, one after the other, with their own sound
+    if (!fl.reward && fl.mended) fl.mendT = MEND_FRAMES; // (its sound a beat later, after the strongroom's own: runStep)
+    return s;
+  }
   if (fl.port) {
     const s = stepPort(fl, fl.port, pressed);
     if (s === "buy") deed(fl, "port");
@@ -272,7 +280,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       // («Бутылка рома»: a pull from her stores: a heart back, and he comes aboard the next ship swaying)
       if (carried(fl, "rum-bottle")) { run.hp = Math.min(run.maxHp, run.hp + 1); fl.sway = true; }
       // a flagship's strongroom taken: two hearts back (the next sea is not begun on his last one)
-      if (node.kind === "flagship") run.hp = Math.min(run.maxHp, run.hp + RUN.flagshipHeal);
+      if (node.kind === "flagship") { const was = run.hp; run.hp = Math.min(run.maxHp, run.hp + RUN.flagshipHeal); fl.mended = run.hp - was; }
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });

@@ -3,7 +3,7 @@
 // the wind is pale streaks drifting across the whole chart; the hero's boat sits where he is and sails the leg he
 // chose. The stores are a row of barrels, his health the hearts, both top left.
 import type { RunFlow } from "../ui/runflow.ts";
-import { SAIL_FRAMES, DEATH_END, crewOnChart } from "../ui/runflow.ts";
+import { SAIL_FRAMES, DEATH_END, MEND_FRAMES, crewOnChart } from "../ui/runflow.ts";
 import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
@@ -164,7 +164,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   for (let i = 0; i < run.maxHp; i++) {
     const x = 10 + i * 10, y = 10, full = i < run.hp;
     ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
-    ctx.fillStyle = fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
+    // (hearts a strongroom gave back fill one after the other, gold, then red)
+    const mendAt = fl.mendT && fl.mended ? i - (run.hp - fl.mended) : -1, mending = mendAt >= 0 && fl.mendT! > 0, filled = !mending || MEND_FRAMES - fl.mendT! > mendAt * 14;
+    ctx.fillStyle = mending && filled && MEND_FRAMES - fl.mendT! < mendAt * 14 + 10 ? C.gold3 : fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : full && filled ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
   }
   // which sea: one, two or three anchors top right
   for (let s = 0; s <= run.sea; s++) { const x = W - 16 - s * 12, y = 8; ctx.fillStyle = C.gold1; ctx.fillRect(x, y, 1, 8); ctx.fillRect(x - 3, y + 6, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1); ctx.fillRect(x - 3, y + 5, 1, 1); ctx.fillRect(x + 3, y + 5, 1, 1); }

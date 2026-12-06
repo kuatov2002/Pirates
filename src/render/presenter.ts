@@ -105,6 +105,10 @@ export class Presenter {
   settings: Settings = { shake: 1, flash: 1 };
   lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
+  /** Where the hero stood on screen in the last frame drawn (a preview crops round him). */
+  heroAt = { x: W / 2, y: H / 2 };
+  /** The HUD drawn over the world (a ware's preview draws none: it sits under the quay's own). */
+  hud = true;
   /** sfx: its sound (a silent one for a ware's preview, which must not sound over the quay). */
   constructor(sfx?: Sfx) {
     this.sfx = sfx ?? new Sfx();
@@ -116,7 +120,7 @@ export class Presenter {
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
   /** (won: the way home after a won voyage has its own bell; after a death it is the restart) */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry", won = false): void {
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry" | "mend", won = false): void {
     if (name === "uiMove" || name === "uiPick" || name === "buy" || name === "refuse") { this.sfx.play(name, 0, 1, "ui"); return; } // (the chart's and the quay's choices are the menus' own sounds)
     this.sndScreen(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2);
   }
@@ -264,7 +268,7 @@ export class Presenter {
         case "chestShut": this.snd("chestShut", e.x); this.vfx.dust(e.x, e.y + 8, 0, 2); this.shake(0.08); break; // (no spark: there is no lock to strike)
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.pop(e.x, e.y - 4, "spark"); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.pop(e.x, e.y - 4, "spark"); break;
-        case "flash": this.snd("telegraph", e.x, 1.2); this.vfx.tell(e.x, e.y, false); this.vfx.parry(e.x, e.y, e.y + 30); this.shake(0.15); break;
+        case "flash": this.snd("flicker", e.x, 1.2); this.pop(e.x, e.y, "spark"); this.vfx.parry(e.x, e.y, e.y + 30); this.shake(0.15); break; // («Маяк»: his own flash, not a foe's telegraph)
         case "bleed": this.snd(e.opened ? "bleedOpen" : "bleed", e.x); this.vfx.bleeding(e.x, e.y + 24, e.opened); break;
         case "burn":
           this.snd(e.caught ? "burnCatch" : "burn", e.x, e.floor ? 0.6 : 1);
@@ -315,7 +319,7 @@ export class Presenter {
         case "overboard": this.snd("overboard", e.x); break;
         case "seaSplash": this.vfx.splash(e.x, e.y); this.snd("seaSplash", e.x); this.shake(0.25); break;
         case "toll": this.snd("toll", e.x); this.shake(0.35); this.vfx.dust(e.x, e.y, 0, 8); break;
-        case "appear": this.snd("appear", e.x); this.vfx.tell(e.x, e.y - 22, false); this.vfx.dust(e.x, e.y, 0, 6); break;
+        case "appear": this.snd("appear", e.x); this.vfx.dust(e.x, e.y, 0, 6); this.vfx.dust(e.x, e.y - 12, 0, 4); break; // (out of the fog: dust and spray, no glint)
         case "gust": this.snd("gust", e.x); this.vfx.gust(e.x, e.y, e.dir); this.shake(0.3, e.dir); break;
         case "reflect": this.snd("reflect", e.x); break;
         case "shieldRip": this.snd("shieldRip", e.x); this.vfx.parry(e.x, e.y, e.y + 24); this.shake(0.4); break;
@@ -545,7 +549,7 @@ export class Presenter {
       this.drawTelegraph(ctx, w, f, at);
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
-    this.lastDrawnX = pa.x;
+    this.lastDrawnX = pa.x; this.heroAt = { x: Math.round(pa.x + ox), y: Math.round(pa.y + oy) };
     if (w.phase === "board") { this.drawBoarding(ctx, w); this.vfx.draw(ctx, "front", -ox, -oy); ctx.setTransform(1, 0, 0, 1, 0, 0); return; }
     this.drawArrival(ctx, w, pa);
     this.drawHook(ctx, p, pa);
@@ -632,8 +636,7 @@ export class Presenter {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged; this.hudOffer = w.build.offer ?? null; this.hudChain = w.build.chain;
     if (this.trophyFlash > 0) this.trophyFlash--;
-    this.drawHud(ctx, p);
-    this.drawCaptainBar(ctx, w);
+    if (this.hud) { this.drawHud(ctx, p); this.drawCaptainBar(ctx, w); }
     if (this.deathFade > 0) {
       ctx.globalAlpha = this.deathFade * 0.55;
       ctx.fillStyle = C.sea0;
@@ -799,7 +802,7 @@ export class Presenter {
       ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, c.y - 8, 17, 3); ctx.fillStyle = C.steel1; ctx.fillRect(c.x - 8, c.y - 7, 17, 1);
       ctx.fillStyle = C.ink; ctx.fillRect(c.x - 2, c.y - 9, 5, 6); ctx.fillStyle = C.steel2; ctx.fillRect(c.x - 1, c.y - 8, 3, 4); ctx.fillStyle = C.ink; ctx.fillRect(c.x, c.y - 7, 1, 2);
       // (his chart boat, as the chart draws it, hung on a line from the yard beside the bell, sky round it)
-      const bx = b.x + 16, by = b.y + 16;
+      const bx = b.x - 16, by = b.y + 16; // (on the mast's open side: the horizon's ships lie to its right)
       ctx.fillStyle = C.wood1; ctx.fillRect(bx, b.y + 1, 1, by - b.y - 8);
       ctx.fillStyle = C.ink; ctx.fillRect(bx - 5, by, 11, 3); ctx.fillRect(bx, by - 7, 1, 7);
       ctx.fillStyle = C.wood3; ctx.fillRect(bx - 4, by, 9, 2); ctx.fillStyle = C.red2; ctx.fillRect(bx + 1, by - 7, 4, 3);

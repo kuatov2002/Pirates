@@ -9,6 +9,7 @@ import { generateShip, shipCrew } from "./sim/shipgen.ts";
 import type { ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
+import { tickPreview } from "./render/preview.ts";
 import { startRun, balticFlagship, skerriesFlagship, straitFlagship } from "./ui/runflow.ts";
 import { openPort } from "./ui/port.ts";
 import { loadVoyage } from "./ui/save.ts";
@@ -50,6 +51,7 @@ export function installDevHook(game: Game): void {
     step: (n = 1) => {
       game.paused = true;
       for (let i = 0; i < n; i++) {
+        tickPreview(); // (a ware's preview runs on the game's step, as in play)
         if (game.menu) { menuStep(game, 0, null, null); continue; } // the chain at rest holds the world still (its page's own clock runs on, as in play)
         if (voyager && !game.flow) { voyager = null; bot = null; } // (the voyage over and he is home: the voyage's bot lets go, the capture films him there)
         const input = queue.shift() ?? (voyager && game.flow && bot ? voyageInput(voyager) : bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);

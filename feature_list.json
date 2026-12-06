@@ -2843,7 +2843,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.settings-rebind-kb",

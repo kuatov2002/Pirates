@@ -6,12 +6,12 @@ import { fitCanvas } from "./render/screen.ts";
 import { A } from "./sim/actions.ts";
 import { openMenu, stepMenu, type ChainMenu } from "./ui/chainmenu.ts";
 import { drawChainMenu } from "./render/chainui.ts";
-import { startRun, stepFlow, lastFight, musicFor, AFTER_WIN, END, DEATH_END, type RunFlow } from "./ui/runflow.ts";
+import { startRun, stepFlow, lastFight, musicFor, AFTER_WIN, END, DEATH_END, MEND_FRAMES, type RunFlow } from "./ui/runflow.ts";
 import { C } from "./render/scene.ts";
 import { W, H } from "./render/screen.ts";
 import { drawChart } from "./render/chart.ts";
 import { drawPort, setPreview } from "./render/port.ts";
-import { drawPreview } from "./render/preview.ts";
+import { drawPreview, tickPreview } from "./render/preview.ts";
 import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
 import { drawReward } from "./render/reward.ts";
 import { createHub } from "./sim/hub.ts";
@@ -20,7 +20,7 @@ import { drawJournal, drawEntry } from "./render/journal.ts";
 import { ENTRIES } from "./data/journal.ts";
 import { heirloomWares, apply, type Ware } from "./ui/port.ts";
 import type { Reward } from "./ui/reward.ts";
-import { loadPrefs, savePrefs, openArticles, stepArticles, PREFS_KEY, type Prefs, type Articles } from "./ui/settings.ts";
+import { loadPrefs, savePrefs, openArticles, stepArticles, PREFS_KEY, HEARTS, HEARTS_ROW, type Prefs, type Articles } from "./ui/settings.ts";
 import { drawSettings } from "./render/settings.ts";
 
 
@@ -57,6 +57,7 @@ export interface Game {
   articles: Articles | null; // the articles open (from the chain at rest, up): they take the keys
   padLast: boolean; // the last input came from the pad
   bookOpen: boolean; // the log open at its lectern
+  chestIn: number; // frames until the burst chest's heirlooms are laid out
 }
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
@@ -65,7 +66,7 @@ const query = new URLSearchParams(location.search);
 const journal = loadJournal(localStorage);
 /** A voyage kept from an earlier session, still to be sailed on (the chest stays shut: an heirloom is for a new one). */
 const keptVoyage = (g: { journal: Journal }) => loadVoyage(localStorage, lockedBy(g.journal)) !== null;
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal), loadPrefs(localStorage).hearts) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false };
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal), loadPrefs(localStorage).hearts) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false, chestIn: 0 };
 // the very first launch (no articles kept yet): the ship's articles open once over his deck, so the keys are seen
 // before the first press; any key, button or click closes them. Kept at once, so it is only ever the first time.
 // (not for a browser driven by a script: the checks and captures start on the game itself)
@@ -78,6 +79,7 @@ export function runStep(g: Game, held: number): void {
   const fl = g.flow!;
   const s = stepFlow(fl, held);
   if (s) g.presenter.flowSound(s, g.flow?.run.state === "won");
+  if (fl.mendT === MEND_FRAMES - 8) g.presenter.flowSound("mend"); // (the hearts a strongroom gave back, filling)
   // deeds done write themselves into the ship's log at once
   if (recordDeeds(g.journal, fl.deeds, fl.keepsake)) saveJournal(localStorage, g.journal);
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
@@ -112,6 +114,8 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
     keyboard.capture = !!g.articles?.waiting; // (a line waiting: every key is the game's, even the browser's own)
     return true;
   }
+  // (on the death chart, up opens the articles at the hearts line, when they are offered there)
+  if (pressed & A.up && offerHearts(g)) { g.articles = openArticles(); g.articles.row = HEARTS_ROW; g.presenter.uiSound("uiPick"); return true; }
   if (g.heirlooms) {
     const rw = g.heirlooms, dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
     if (dir) { rw.cursor = (rw.cursor + dir + rw.wares.length) % rw.wares.length; g.presenter.uiSound("uiMove"); }
@@ -127,6 +131,8 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
   return true;
 }
 
+/** The death chart offers more hearts: lost in the first sea, on the hearts he was made with. */
+const offerHearts = (g: Game) => !!g.flow && g.flow.run.state === "dead" && g.flow.run.sea === 0 && g.flow.endT >= DEATH_END.open && g.prefs.hearts === HEARTS[0];
 /** Stood at the lectern on his own ship (and not choosing from the chest): the log is open. */
 const atBook = (g: Game) => { const b = g.world.hub?.book, p = g.world.player; return !!b && !g.heirlooms && Math.abs(p.x - b.x) < 18 && Math.abs(p.y - b.y) < 4; };
 
@@ -139,9 +145,11 @@ export function simStep(g: Game, held: number): void {
   const open = atBook(g);
   if (open !== g.bookOpen) { g.bookOpen = open; const b = g.world.hub?.book; if (b) g.presenter.soundAt("page", b.x); } // (a page turned, at the lectern; none if the deck itself is gone)
   // the old chest struck open: its heirlooms are laid out (the sim keeps still while the hero chooses)
-  if (g.world.hub?.chest.open && !g.heirlooms && !g.heirloom && g.world.events.some((e) => e.t === "chestOpen")) {
+  // (the table waits a beat after the lid bursts: the hit, its hitstop and its spark land first, then the reward)
+  if (g.world.hub?.chest.open && !g.heirlooms && !g.heirloom && g.world.events.some((e) => e.t === "chestOpen")) g.chestIn = 14;
+  if (g.chestIn > 0 && --g.chestIn === 0) {
     const wares = heirloomWares(lockedBy(g.journal), g.journal.keepsake);
-    if (wares.length) g.heirlooms = { wares, cursor: 0 };
+    if (wares.length) { g.heirlooms = { wares, cursor: 0 }; g.lastHeld = held; } // (a press still held is not a choice)
   }
   // the bell rung and heard out: the kept voyage goes on, or a new one sets out (its seed from the clock: outside the
   // sim) with the heirloom taken from the chest
@@ -170,6 +178,14 @@ export function render(g: Game, alpha: number): void {
       drawEntry(ctx, next, false, g.journal.keepsake, x, y);
       if (t < 40 && (t >> 2) % 2 === 0) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y - 1, 20, 1); ctx.fillRect(x - 1, y + 30, 20, 1); ctx.fillRect(x - 1, y, 1, 30); ctx.fillRect(x + 18, y, 1, 30); }
     }
+    // lost in the first sea on the hearts he was made with: beside it, six hearts with four lit and a gold arrow up:
+    // up opens the articles at the hearts line (an easier sea offered where the stuck player is, without shame)
+    if (offerHearts(g)) {
+      const hx = W / 2 + 20, hy = H - 30;
+      for (let k = 0; k < HEARTS[1]; k++) { const cx = hx + k * 10, full = k < g.prefs.hearts; ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(cx - (4 - Math.abs(r)), hy + r, (4 - Math.abs(r)) * 2 + 1, 1); ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(cx - (3 - Math.abs(r)), hy + r, (3 - Math.abs(r)) * 2 + 1, 1); }
+      const cy = hy - 10 - (((g.presenter.ticks() >> 4) % 2)); ctx.fillStyle = C.gold2; ctx.fillRect(hx + 25, cy, 1, 1); ctx.fillRect(hx + 24, cy + 1, 3, 1); ctx.fillRect(hx + 23, cy + 2, 2, 1); ctx.fillRect(hx + 26, cy + 2, 2, 1);
+    }
+    if (g.articles) drawSettings(ctx, g.prefs, g.articles, g.presenter.ticks()); // (opened from here, over the chart)
     return;
   }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
@@ -198,6 +214,7 @@ function frame(): void {
       const kb = keyboard.held(), pd = pad.held(), held = game.override ?? (kb | pd);
       if (pd) game.padLast = true; else if (kb) game.padLast = false; // (the articles open on the pad's column for a pad player)
       if (!menuStep(game, held)) { if (game.flow) runStep(game, held & ~A.pause); else simStep(game, held & ~A.pause); }
+      tickPreview(); // (a ware's preview runs on the game's own step)
       acc -= STEP_MS;
     }
   } else acc = 0;

@@ -69,6 +69,7 @@ export const SFX = {
   loot: [0.7, 0, 520, 0, 0.04, 0.25, 0, 1.6, 0, 0, 260, 0.06, 0, 0, 0, 0, 0.05, 0.6, 0.04],
   uiPick: [0.4, 0, 380, 0, 0.02, 0.06, 1, 1, 6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
   uiDrop: [0.45, 0, 260, 0, 0.02, 0.08, 1, 1, -6, 0, 0, 0, 0, 0.8, 0, 0, 0, 0.4, 0.01],
+  mend: [0.7, 0, 392, 0, 0.12, 0.5, 0, 1.3, 0, 0, 196, 0.1, 0.12, 0, 2, 0, 0.06, 0.6, 0.12], // hearts given back: a warm rising pair, twice
   page: [0.5, 0, 900, 0, 0.04, 0.1, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.03, 0, 1500], // a page of the ship's log turned: a short dry rustle of paper
   uiBind: [0.6, 0, 180, 0, 0.01, 0.12, 2, 1, -3, 0, 240, 0.03, 0, 1.2, 0, 0, 0, 0.5, 0.02], // a line given its new key: a seal stamped into the page, low and firm, then a tick up
   // a signature read: a clear rising two-note chime, the blade's lesson learned

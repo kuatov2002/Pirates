@@ -91,3 +91,9 @@ D122's fixes work: home after a loss steps the world from the first frame and fa
 
 ## Resolution (lead)
 M1: the sparks are drawn in the already-moved context (captures/hub 0661: the spark on the bell). m2: refilmed. m4: caption corrected. m5: the closing press is held for the world. m1 left. Back for review.
+
+## Pass 6, g9.menu (feel-critic, 2026-12-07): PASS
+
+Every non-threat spark and icon sits on its source (0 px off at camera offsets to −280): the bell rung at the start and after a loss, the chest, coins on a wide ship, a charm's icon over his head. The press that closes the first-launch articles never swings (seven ways checked). The kept voyage through a real save works. Rubric: Responsiveness 4, Readability 4, Cause-and-effect 4, Want-another-run 4.
+
+Minors, fixed before marking: the boat now hangs on the mast's open side; the heirloom table opens 14 frames after the chest bursts, so the hit and its spark play first.

@@ -79,7 +79,7 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
     });
   });
   // the ware under the cursor, tried on the spot: a short fight with it fitted, over the stalls
-  drawPreview(ctx, under.w, Math.max(6, Math.min(W - 166, under.x - 74)), 8);
+  drawPreview(ctx, under.w, Math.max(104, Math.min(W - 166, under.x - 74)), 8); // (clear of the purse and stores, top left)
   // the bell on its post, and the gangplank down to the boat
   const bx = W - 60, gx = W - 26;
   ctx.fillStyle = C.wood1; ctx.fillRect(bx, QUAY_Y - 40, 2, 40); ctx.fillRect(bx - 6, QUAY_Y - 40, 14, 2);
