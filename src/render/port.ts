@@ -7,6 +7,7 @@ import { BELL, PLANK, price, usable, type Port, type Ware } from "../ui/port.ts"
 import { ICONS, COLORS } from "./chainui.ts";
 import { TALISMAN_ICONS, TROPHY_ICONS, ICON_COLORS } from "./icons.ts";
 import { C } from "./scene.ts";
+import { Values } from "./material.ts";
 import { W, H } from "./screen.ts";
 
 const STALL_X = [70, 210, 350], QUAY_Y = 190;
@@ -53,13 +54,11 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
   const run = fl.run;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // evening sky, the harbour water, the stone quay
-  ctx.fillStyle = C.sky; ctx.fillRect(0, 0, W, 120);
-  ctx.fillStyle = C.sea4; ctx.fillRect(0, 120, W, 2);
-  ctx.fillStyle = C.sea3; ctx.fillRect(0, 122, W, QUAY_Y - 122);
-  for (let x = (tick >> 2) % 17; x < W; x += 17) { ctx.fillStyle = C.sea5; ctx.fillRect(x, 130 + ((x * 7) % 40), 5, 1); }
-  ctx.fillStyle = C.steel1; ctx.fillRect(0, QUAY_Y, W, H - QUAY_Y);
-  for (let y = QUAY_Y + 6; y < H; y += 8) for (let x = ((y >> 3) % 2) * 12; x < W; x += 24) { ctx.fillStyle = C.steel0; ctx.fillRect(x, y, 23, 1); ctx.fillRect(x, y - 7, 1, 7); }
-  ctx.fillStyle = C.steel2; ctx.fillRect(0, QUAY_Y, W, 1);
+  ctx.drawImage(paintHarbour(), 0, 0);
+  // the harbour water between: crests in 2-3 px clusters drifting, the town's light broken on it near the shore
+  ctx.fillStyle = C.sea3; ctx.fillRect(0, 121, W, QUAY_Y - 121);
+  for (let k = 0; k < 40; k++) { const row = k % 8, y = 124 + row * 8, x = ((k * 61 + Math.floor(tick * (0.05 + row * 0.02))) % (W + 10)) - 5; ctx.fillStyle = row < 2 ? C.sea4 : C.sea5; ctx.fillRect(x, y, 2 + (k % 3), 1); }
+  for (let k = 0; k < 12; k++) { ctx.fillStyle = C.sea4; ctx.fillRect(20 + k * 38 + ((tick >> 4) + k) % 3, 122 + (k % 3), 3, 1); }
   // three stalls: awning stripes, a counter, the wares on crates
   const perStall = [[0, 1, 2], [3, 4], [5, 6, 7]];
   let under: { w: Ware | null; x: number } = { w: null, x: 0 };
@@ -106,3 +105,56 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
   drawHearts(ctx, run.hp, run.maxHp, 10, 10);
   for (let i = 0; i < run.provisions && i < 20; i++) storesBarrel(ctx, 9 + i * 8, 40);
 }
+
+/** The harbour behind the stalls and the quay under them, painted once (second stage, fact 3: the quay was a ruled
+ * brick grid under a bare sky; research/pixel-environments.md): the far shore's town in the haze (gabled houses, a
+ * church spire, a lighthouse, a warehouse crane), the quay's stone blocks as material, bollards and a coil of rope. */
+let harbour: HTMLCanvasElement | null = null;
+function paintHarbour(): HTMLCanvasElement {
+  if (harbour) return harbour;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d")!, r = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  r(C.sky, 0, 0, W, 120);
+  for (let i = 0; i < 10; i++) if (i % 2 === 0 || i > 6) r(C.sea5, 0, 80 + i * 2, W, 1); // the sky paling to the horizon
+  r(C.sea5, 0, 100, W, 20);
+  // the far shore: low hills, then the town on it, all in the haze's values (lighter and bluer the farther)
+  for (let x = 0; x < W; x++) { const h = Math.round(9 + Math.sin(x / 37) * 4 + Math.sin(x / 11 + 2) * 1.5); r(C.sea4, x, 120 - h, 1, h); }
+  let x = 6;
+  for (let k = 0; x < W - 10; k++) {
+    const w = 9 + ((k * 7) % 3) * 3, h = 7 + ((k * 5) % 3) * 2, base = 118 - ((k * 3) % 2), roof = k % 3 === 0 ? C.red1 : C.wood2;
+    r(C.steel2, x, base - h, w, h); r(C.steel3, x, base - h, 1, h); // the wall, its sunlit side
+    for (let y = 0; y < Math.ceil(w / 2); y++) r(roof, x + y, base - h - y - 1, w - y * 2, 1); // a gable
+    if ((k * 11) % 4 === 0) r(C.sea2, x + 2, base - h + 2, 2, 2); // a window
+    x += w + 1 + ((k * 13) % 4);
+    if (k === 6) { r(C.steel2, x, 92, 5, 26); for (let y = 0; y < 10; y++) r(C.sea2, x + 2 - Math.floor(y / 4), 82 + y, 1 + 2 * Math.floor(y / 4), 1); x += 7; } // the church's spire
+  }
+  r(C.steel3, 452, 88, 6, 30); r(C.red1, 452, 96, 6, 3); r(C.red1, 452, 106, 6, 3); r(C.gold2, 453, 84, 4, 4); r(C.sea2, 451, 83, 8, 1); // the lighthouse
+  r(C.sea2, 300, 96, 1, 22); r(C.sea2, 300, 96, 14, 1); r(C.sea2, 313, 96, 1, 8); // a crane over a warehouse
+  r(C.sea4, 0, 119, W, 2); // the shore's foot
+  // the quay: stone blocks of varied length in courses, each a value of its own, lit along the top, chipped now and then
+  const V = new Values(W, H), rows = 10;
+  for (let row = 0; row * 8 < H - QUAY_Y; row++) {
+    let bx = -((row * 13) % 22);
+    for (let b = 0; bx < W; b++) {
+      const bw = 16 + Math.floor(hash01(row, b) * 14), shade = hash01(b, row + 40) < 0.2 ? -1 : 0;
+      for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < bw; xx++) {
+        const px = bx + xx, py = QUAY_Y + 4 + row * 8 + yy;
+        if (px < 0 || px >= W || py >= H) continue;
+        let v = 2 + shade - (row > 4 ? 1 : 0);
+        if (yy === 7 || xx === bw - 1) v = 0; // the mortar
+        else if (yy === 0) v += 1; // the top edge in the light
+        else if (hash01(px >> 1, py >> 1) < 0.05) v -= 1; // a chip
+        V.set(px, py, v);
+      }
+      bx += bw;
+    }
+  }
+  void rows;
+  for (let px = 0; px < W; px++) for (let yy = 0; yy < 4; yy++) V.set(px, QUAY_Y + yy, yy === 0 ? 4 : yy === 3 ? 0 : 3); // the capstones' lip
+  V.paint(ctx, [C.ink, C.steel0, C.steel1, C.steel2, C.steel3, C.steel3]);
+  for (const bxp of [18, 140, 282, 420]) { r(C.ink, bxp - 1, QUAY_Y - 7, 8, 8); r(C.steel0, bxp, QUAY_Y - 6, 6, 6); r(C.steel1, bxp, QUAY_Y - 6, 2, 5); r(C.ink, bxp - 2, QUAY_Y - 8, 10, 2); } // iron bollards
+  for (let k = 0; k < 3; k++) { r(C.wood1, 392 - k, QUAY_Y + 12 + k * 2, 14 + k * 2, 2); r(C.wood3, 392 - k, QUAY_Y + 12 + k * 2, 14 + k * 2, 1); } // a coil of rope
+  harbour = cv;
+  return cv;
+}
+const hash01 = (a: number, b: number) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
