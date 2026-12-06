@@ -4,7 +4,7 @@
 // chose. The stores are a row of barrels, his health the hearts, both top left.
 import type { RunFlow } from "../ui/runflow.ts";
 import { SAIL_FRAMES, DEATH_END, MEND_FRAMES, crewOnChart } from "../ui/runflow.ts";
-import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
+import { choices, legCost, legFind, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 import { drawVoyageEnd } from "./voyageend.ts";
@@ -40,6 +40,17 @@ function icon(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, 
   ctx.globalAlpha = dim ? 0.5 : 1;
   SHIP_ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = SHIP_PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 6 + i, y - 4 + j, 1, 1); } } });
   ctx.globalAlpha = 1;
+}
+
+/** What floats on a leg: stores adrift (a crate bobbing), or a wreck (a broken mast, a rag of sail, a coin's glint). */
+function find(ctx: CanvasRenderingContext2D, kind: "stores" | "wreck" | null, x: number, y: number, tick: number) {
+  if (!kind) return;
+  const bob = (tick >> 4) % 2;
+  ctx.fillStyle = C.sea4; ctx.fillRect(x - 4, y + 3, 9, 1);
+  if (kind === "stores") { ctx.fillStyle = C.ink; ctx.fillRect(x - 3, y - 3 + bob, 7, 6); ctx.fillStyle = C.wood3; ctx.fillRect(x - 2, y - 2 + bob, 5, 4); ctx.fillStyle = C.wood1; ctx.fillRect(x - 2, y + bob, 5, 1); ctx.fillStyle = C.wood4; ctx.fillRect(x - 2, y - 2 + bob, 5, 1); return; }
+  ctx.fillStyle = C.ink; for (let k = 0; k < 7; k++) ctx.fillRect(x - 3 + k, y + 2 - k, 1, 2); ctx.fillRect(x - 4, y + 1, 9, 2);
+  ctx.fillStyle = C.steel2; ctx.fillRect(x, y - 3, 3, 3);
+  if ((tick >> 3) % 3 === 0) { ctx.fillStyle = C.gold3; ctx.fillRect(x + 2, y, 1, 1); }
 }
 
 function dotted(ctx: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, c: string, step: number) {
@@ -131,6 +142,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     dotted(ctx, start, b, on ? C.gold2 : C.wood4, 2);
     const cost = legCost(run, n), mx = (start.x + b.x) / 2, my = (start.y + b.y) / 2;
     for (let k = 0; k < cost; k++) barrel(ctx, Math.round(mx - cost * 3.5 + k * 7), Math.round(my - 3), run.provisions > k);
+    find(ctx, legFind(n), Math.round(mx + cost * 3.5 + 6), Math.round(my), tick); // (what floats on that leg)
     // («Компас без стрелки»: its needle is gone, but it leans: a leg with the wind glints along its line)
     if (fair.includes(n) && (tick >> 3) % 2) { ctx.fillStyle = C.gold3; for (let k = 1; k < 4; k++) ctx.fillRect(Math.round(start.x + ((b.x - start.x) * k) / 4), Math.round(start.y + ((b.y - start.y) * k) / 4) - 1, 2, 2); }
   });
@@ -139,6 +151,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     const p = nodeXY(fl, n), open = opts.includes(n), done = run.visited.includes(n.id);
     if (run.state === "dead" && run.at === n.id) continue; // (where he went down: only his ship there, nothing over her)
     icon(ctx, n.kind === "boarding" ? n.ship! : n.kind, p.x, p.y, !open && !done && run.at !== n.id);
+    // the rival's ship (the man who killed him last voyage is aboard): his red pennant at her masthead, streaming
+    if (n.rival && !done) { const fy = p.y - 15, fl2 = (tick >> 4) % 2; ctx.fillStyle = C.ink; ctx.fillRect(p.x - 1, fy - 1, 1, 12); ctx.fillRect(p.x, fy - 1, 8, 6); ctx.fillStyle = C.red2; ctx.fillRect(p.x, fy, 7, 4 - fl2); ctx.fillRect(p.x + 7, fy + 1 + fl2, 1, 2); ctx.fillStyle = C.steel3; ctx.fillRect(p.x + 2, fy + 1, 2, 2); }
     // a ship he may sail for: her crew as little men under her, so the bigger risk (and the richer ship) is seen
     if (open && (n.kind === "boarding" || n.kind === "storm") && n.ship) { const men = crewOnChart(fl, n), x0 = Math.round(p.x - men * 2); for (let k = 0; k < men; k++) { ctx.fillStyle = C.ink; ctx.fillRect(x0 + k * 4, p.y + 7, 3, 5); ctx.fillStyle = C.red1; ctx.fillRect(x0 + k * 4 + 1, p.y + 8, 1, 1); ctx.fillStyle = C.steel2; ctx.fillRect(x0 + k * 4 + 1, p.y + 9, 1, 3); } }
     if (open && opts[fl.cursor] === n) {
@@ -150,6 +164,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   // the hero's boat: at his node, or under way along the chosen leg
   let bp = start;
   if (fl.sailing) { const b = nodeXY(fl, fl.sailing.to), t = fl.sailing.t / SAIL_FRAMES; bp = { x: start.x + (b.x - start.x) * t, y: start.y + (b.y - start.y) * t + Math.sin(tick / 5) }; }
+  if (fl.sailing && !fl.sailing.found) { const b = nodeXY(fl, fl.sailing.to); find(ctx, legFind(fl.sailing.to), Math.round((start.x + b.x) / 2), Math.round((start.y + b.y) / 2) + 6, tick); } // (still ahead of the boat, on the water)
   const bx = Math.round(bp.x), by = Math.round(bp.y) + 10;
   if (run.state !== "dead") boat(ctx, bx, by);
   // the purse, then the stores under it, drawn as on the quay; new ones blink (the stores pop in) while they are fresh

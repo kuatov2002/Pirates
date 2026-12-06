@@ -76,7 +76,7 @@ const firstLaunch = (localStorage.getItem(PREFS_KEY) === null && !navigator.webd
 if (firstLaunch) { game.articles = openArticles(0, true); savePrefs(localStorage, game.prefs); }
 // until his first ship is taken, a launch is a voyage already begun: the chart, its first course under the cursor, not
 // his own ship at anchor (a newcomer left on the home ship found no way off it in four tries: D128)
-if ((firstLaunch || !navigator.webdriver) && !journal.deeds.length && !query.has("run") && !keptVoyage({ journal })) game.flow = startRun((Date.now() >>> 3) & 0xffffff, lockedBy(journal), game.prefs.hearts * HEART);
+if ((firstLaunch || !navigator.webdriver) && !journal.deeds.length && !query.has("run") && !keptVoyage({ journal })) game.flow = startRun((Date.now() >>> 3) & 0xffffff, lockedBy(journal), game.prefs.hearts * HEART, journal.rival ?? null);
 applyPrefs(game.prefs);
 let keptAs = "";
 
@@ -93,6 +93,9 @@ export function runStep(g: Game, held: number): void {
   // (the press that took him home is still held: the new deck takes it as held, not as a fresh swing at the bell)
   if (s === "home") {
     const lost = fl.run.state === "dead";
+    // the rival: the man who ended this voyage waits on the next; beaten, or the voyage won, he is forgotten
+    const rival = lost && fl.slain ? fl.slain : fl.avenged || !lost ? null : g.journal.rival ?? null;
+    if (JSON.stringify(rival) !== JSON.stringify(g.journal.rival ?? null)) { g.journal.rival = rival; saveJournal(localStorage, g.journal); }
     g.flow = null; g.world = createHub(lost, keptVoyage(g)); g.world.prevHeld = held; g.prev.clear();
     if (lost) g.presenter.fadeIn(); // (stood by the bell, one swing from the next voyage; the chest is still his, below in the hold)
     return;
@@ -161,7 +164,7 @@ export function simStep(g: Game, held: number): void {
   // sim) with the heirloom taken from the chest
   if (g.world.hub?.sail && !g.flow) {
     const locked = lockedBy(g.journal), kept = loadVoyage(localStorage, locked);
-    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked, g.prefs.hearts * HEART);
+    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked, g.prefs.hearts * HEART, g.journal.rival ?? null);
     if (!kept && g.heirloom) apply(g.flow, g.heirloom);
     g.heirloom = null;
     g.presenter.flowSound("sail");

@@ -18,14 +18,14 @@ import { CAPTAIN_OF, type TrophyId } from "../data/trophies.ts";
 import type { SongId } from "../data/music.ts";
 import { ENTRIES, lockKey, type Entry } from "../data/journal.ts";
 import { CHAIN } from "../data/chain.ts";
-import { createRun, choices, sail, leaveNode, generateSea, type Run, type SeaNode } from "../sim/run.ts";
+import { createRun, choices, sail, leaveNode, generateSea, legFind, type Run, type SeaNode } from "../sim/run.ts";
 import { int } from "../sim/rng.ts";
 
 export interface RunFlow {
   run: Run;
   build: World["build"]; mods: World["mods"]; // the hero's build travels with him between ships
   cursor: number; // which of the chart's choices is picked
-  sailing: { to: SeaNode; t: number } | null; // the leg being sailed on the chart
+  sailing: { to: SeaNode; t: number; found?: boolean } | null; // the leg being sailed on the chart (found: what floated on it, taken)
   world: World | null; // the ship being fought on
   endT: number; // frames the won voyage's end has been playing
   pause: number; // frames left on a beat (a won ship, a port's rest, the death of the run)
@@ -39,6 +39,8 @@ export interface RunFlow {
   locked: ReadonlySet<string>; // what the ship's log has not yet opened (ship types, charms, blows)
   deeds: string[]; // deeds done on this voyage, for the log
   keepsake: TrophyId | null; // the last captain's blow taken on this voyage (the log keeps it as an heirloom)
+  slain?: Rival | null; // the man whose blow ended this voyage: the next voyage's rival (none for a fall, the sea, a captain)
+  avenged?: boolean; // the rival met aboard his ship and beaten on this voyage
   sway?: boolean; // «Бутылка рома»: the rum after the last ship: he comes aboard the next one swaying
 }
 export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry" | "mend";
@@ -104,8 +106,20 @@ export function crewOnChart(fl: RunFlow, node: SeaNode): number {
   return crewSize(fl, node, posts);
 }
 
-/** maxHp: in health units (half hearts), as the articles' hearts line gives it (hearts × HEART). */
-export function startRun(seed: number, locked: ReadonlySet<string> = new Set(), maxHp = HEALTH.player): RunFlow {
+/** The man who killed the hero last voyage, and the sea he did it in: he waits on a ship of that sea on the next. */
+export interface Rival { type: string; sea: number }
+
+/** maxHp: in health units (half hearts), as the articles' hearts line gives it (hearts × HEART). rival: the last
+ * voyage's killer: one ship of his sea, in its middle, carries him (second stage, fact 4: a death is remembered by the
+ * world, Shadow of Mordor's nemesis in small; research/research_notes/Доработка Pirates пять направлений/adventure_structure.md). */
+export function startRun(seed: number, locked: ReadonlySet<string> = new Set(), maxHp = HEALTH.player, rival: Rival | null = null): RunFlow {
+  const fl = startFlow(seed, locked, maxHp);
+  const sea = rival ? fl.run.seas[rival.sea] : undefined;
+  const ships = sea ? sea.nodes.filter((n) => n.kind === "boarding" && n.col >= 1 && n.col <= sea.cols - 3) : [];
+  if (rival && ships.length) ships[seed % ships.length]!.rival = rival.type;
+  return fl;
+}
+function startFlow(seed: number, locked: ReadonlySet<string>, maxHp: number): RunFlow {
   return { locked, deeds: [], keepsake: null, run: createRun(seed, locked, maxHp), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, endT: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
 }
 
@@ -197,6 +211,8 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // (the voyage's first ship: one man, whose blows can be parried: the first fight teaches the parry, one threat at a
   // time, before the second ship brings two; D127)
   if (opening && !RUN.parryable.includes(picked[0]!)) picked[0] = RUN.parryable[node.seed % RUN.parryable.length]!;
+  // the rival: aboard as her captain (the last post, in his gold rim), whatever her crew would have been
+  if (node.rival) picked[picked.length - 1] = node.rival + (picked.length === 1 ? "*" : "");
   const crew = picked.join(",") + (node.kind === "flagship" ? "*" : "");
   const w = createWorld(node.seed, crew, level);
   w.endless = false;
@@ -270,6 +286,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       // (his fall plays out aboard first; after its first moments a press goes straight to the chart: the fifth death
       // need not sit through what the first showed)
       if (w.phaseT < DEATH_END.beat && !(w.phaseT >= DEATH_END.skip && pressed & (A.light | A.jump))) return null;
+      const by = w.lastHurt?.by; fl.slain = by && ENEMIES[by] && (ENEMIES[by]!.marks ?? 1) <= 1 && by !== "dummy" ? { type: by, sea: run.sea } : null;
       run.hp = 0; run.state = "dead"; fl.world = null; fl.pause = DEATH_END.hold; fl.endT = 0; return null;
     }
     if (w.phase === "won") {
@@ -278,6 +295,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       run.hp = w.player.hp;
       const node = run.seas[run.sea]!.nodes[run.at]!;
       deed(fl, "first-ship");
+      if (node.rival) fl.avenged = true; // (his ship's strongbox twice over, as a flagship's)
       if (node.kind === "storm") deed(fl, "storm");
       if (node.kind === "flagship" && run.sea === 0) deed(fl, "flagship");
       if (node.kind === "flagship" && run.sea === 1) deed(fl, "skerries");
@@ -285,7 +303,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       // («Пробитая фляга»: no surgeon will see him, but he strips a ship of half again her coin)
       // (a bigger crew is a richer ship: a coin for every man beyond the sea's base, the risk the chart showed, paid)
       const extra = node.kind === "boarding" ? Math.max(0, w.foes.length - RUN.crewBase[run.sea]!) : 0;
-      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = Math.round((int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + extra + w.purse) * (carried(fl, "leaky-flask") ? RUN.flaskLoot : 1)); // and the coins he gathered from her chest
+      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = Math.round((int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" || node.rival ? 2 : 1) + extra + w.purse) * (carried(fl, "leaky-flask") ? RUN.flaskLoot : 1)); // and the coins he gathered from her chest
       // («Бутылка рома»: a pull from her stores: a heart back, and he comes aboard the next ship swaying)
       if (carried(fl, "rum-bottle")) { run.hp = Math.min(run.maxHp, run.hp + HEART); fl.sway = true; }
       // a flagship's strongroom taken: two hearts back (the next sea is not begun on his last one)
@@ -305,7 +323,14 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   }
   if (fl.sailing) {
     if (pressed & (A.light | A.jump)) fl.sailing.t = Math.max(fl.sailing.t, SAIL_FRAMES - LEG_HURRY); // (a press brings her in soon)
-    if (++fl.sailing.t < SAIL_FRAMES) return null;
+    ++fl.sailing.t;
+    // half-way, what floats on the leg comes aboard: stores adrift, or a coin from a wreck (the purse and stores blink)
+    if (!fl.sailing.found && fl.sailing.t >= SAIL_FRAMES / 2) {
+      fl.sailing.found = true;
+      const find = legFind(fl.sailing.to);
+      if (find) { if (find === "stores") run.provisions++; else run.gold++; fl.gained = find === "stores" ? 1 : 0; fl.goldGained = find === "wreck" ? 1 : 0; fl.gainedT = NEW_STORES_FRAMES; return "loot"; }
+    }
+    if (fl.sailing.t < SAIL_FRAMES) return null;
     const hp = run.hp, node = sail(run, fl.sailing.to.id);
     fl.sailing = null;
     const hungry = run.hp < hp;

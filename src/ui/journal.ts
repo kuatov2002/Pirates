@@ -5,7 +5,7 @@ import type { TrophyId } from "../data/trophies.ts";
 
 export const JOURNAL_KEY = "salt-steel.journal";
 export const JOURNAL_VERSION = 1;
-export interface Journal { v: 1; deeds: string[]; keepsake: TrophyId | null }
+export interface Journal { v: 1; deeds: string[]; keepsake: TrophyId | null; rival?: { type: string; sea: number } | null } // rival: the last voyage's killer, waiting on the next
 type KeyValue = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export const freshJournal = (): Journal => ({ v: JOURNAL_VERSION, deeds: [], keepsake: null });
@@ -17,7 +17,8 @@ export function loadJournal(store: KeyValue): Journal {
   try { data = JSON.parse(text) as Partial<Journal>; }
   catch (err) { console.warn("ship's log is not readable and starts afresh:", err); return freshJournal(); }
   if (data.v !== JOURNAL_VERSION || !Array.isArray(data.deeds)) { console.warn(`ship's log (schema ${String(data.v)}) does not read as a log and starts afresh`); return freshJournal(); }
-  return { v: JOURNAL_VERSION, deeds: data.deeds.filter((d) => ENTRIES.some((e) => e.id === d)), keepsake: data.keepsake ?? null };
+  const r = data.rival, rival = r && typeof r.type === "string" && typeof r.sea === "number" ? { type: r.type, sea: r.sea } : null;
+  return { v: JOURNAL_VERSION, deeds: data.deeds.filter((d) => ENTRIES.some((e) => e.id === d)), keepsake: data.keepsake ?? null, rival };
 }
 
 export function saveJournal(store: KeyValue, j: Journal): void { store.setItem(JOURNAL_KEY, JSON.stringify(j)); }

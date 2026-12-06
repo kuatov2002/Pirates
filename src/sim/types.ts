@@ -312,6 +312,7 @@ export interface World {
   chests: Chest[];
   coins: Coin[];
   purse: number;
+  lastHurt?: { by: string | null; tick: number }; // the last thing that cost the hero health: a foe's type, or null (a fall, a barrel, the sea)
   charms: Record<string, number>; // per fight, what a charm has counted or spent (a once-a-fight charm, parries counted)
   lastFoeAttack: number; // tick the last foe attack started (the turn rules' watchdog) // coins picked up aboard this ship: they come away with the loot
   gun: { x: number; y: number; facing: number; turn: number; reload: number; loose?: boolean; vx?: number; rolled?: number; over?: boolean } | null; // the deck gun: anyone at its breech may fire or swing it (loose: broken from its breeching, rolling with the deck)

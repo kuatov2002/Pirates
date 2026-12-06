@@ -7,7 +7,7 @@ import { SEAS, RUN, type SeaId } from "../data/seas.ts";
 import type { ShipType } from "../data/modules.ts";
 
 export type NodeKind = "boarding" | "storm" | "port" | "flagship";
-export interface SeaNode { id: number; col: number; row: number; kind: NodeKind; ship?: ShipType["id"]; seed: number; next: number[] }
+export interface SeaNode { id: number; col: number; row: number; kind: NodeKind; ship?: ShipType["id"]; seed: number; next: number[]; rival?: string }
 export interface Sea { id: SeaId; nodes: SeaNode[]; cols: number }
 export interface Run {
   seed: number; rng: Rng;
@@ -84,6 +84,14 @@ function heading(run: Run, to: SeaNode): number {
 export function upwind(run: Run, to: SeaNode): boolean {
   const d = Math.abs(heading(run, to) - run.wind) % 8;
   return Math.min(d, 8 - d) <= 1;
+}
+
+/** What floats on the leg to `to`, from her seed (second stage, fact 4: something met between the fights, seen on the
+ * chart before the course is chosen): stores adrift (a provision), a wreck (a coin), or open water. */
+export function legFind(to: SeaNode): "stores" | "wreck" | null {
+  if (to.kind === "flagship") return null;
+  const r = to.seed % 7;
+  return r < 2 ? "stores" : r === 2 ? "wreck" : null;
 }
 
 export function legCost(run: Run, to: SeaNode): number {

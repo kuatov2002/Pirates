@@ -108,11 +108,13 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
   // (in the first sea no blow costs more than one heart: two hits never end a newcomer's fight; D127)
   const dmg = Math.min(d.damage, (w.sea && TOKENS.maxHitBySea[w.sea]) || d.damage);
   hurtPlayer(w, p, dmg, dir * d.knockback, at, d.heavy || d.damage >= 2); // half the hero's health lands like a heavy
+  w.lastHurt = { by: foe.type, tick: w.tick }; // (the man who struck it: if it kills, he is the voyage's rival next time)
   freeze(foe, HURT.playerHitstop);
 }
 
 /** `hearts`: what the blow costs as written, in hearts; the hero loses it in half hearts, fewer in the first sea. */
 export function hurtPlayer(w: World, p: Player, hearts: number, push: number, at: { x: number; y: number }, heavy: boolean): void {
+  w.lastHurt = { by: null, tick: w.tick };
   p.wounds++; // (counted, not read off his health: a signature is read by coming through it untouched, whatever heals him)
   const damage = hearts <= 0 ? 0 : Math.max(1, Math.round(hearts * HEART * ((w.sea && TOKENS.hurtBySea[w.sea]) || 1))); // (a blow written harmless stays so)
   p.hp = Math.max(0, p.hp - damage);
