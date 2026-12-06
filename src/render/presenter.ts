@@ -20,7 +20,9 @@ import { groundBelow } from "../sim/body.ts";
 import { waterAt, deckDrift } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import type { TrophyId } from "../data/trophies.ts";
-import { TROPHY_ICONS } from "./icons.ts";
+import { TROPHY_ICONS, TALISMAN_ICONS, ICON_COLORS } from "./icons.ts";
+import { chainIcon } from "./chainui.ts";
+import { isChainMod, type TechId, type ChainModId } from "../data/chain.ts";
 
 // every baked actor and prop is picked up by name: assets/actors/<type>.sprite.json, assets/props/<name>.sprite.json
 const SPRITE_DOCS = import.meta.glob(["../../assets/actors/*.sprite.json", "../../assets/props/*.sprite.json"], { eager: true, import: "default" }) as Record<string, SpriteDoc>;
@@ -95,7 +97,7 @@ export class Presenter {
   /** A new level: repaint its static picture and size the camera's world. */
   setLevel(level: Level): void {
     this.level = level;
-    this.mortarSeen = false; this.smokeAt = null; this.look = null; this.deathFade = 0; // (a new ship: her first shell, her smoke, nothing looked at yet, not dark)
+    this.mortarSeen = false; this.smokeAt = null; this.look = null; this.deathFade = 0; this.pops = []; this.killer = null; // (a new ship: her first shell, her smoke, nothing looked at yet, not dark)
     this.backdrop = level.ship ? paintShip(level, level.ship) : paintBackdrop();
     this.worldSize = { w: level.w, h: level.h };
     this.cam = { x: Math.max(0, level.playerStart - W / 2), y: Math.max(0, level.h - H) };
@@ -117,6 +119,8 @@ export class Presenter {
     this.sndScreen(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2);
   }
   private lastFreeze = 0; private duckT = 0; private duckD = 1;
+  private lastBlow: { id: number; tick: number } | null = null; private killer: number | null = null;
+  private hudChain: readonly (TechId | ChainModId | null)[] = []; private chainShow = 0;
   private duckFor(frames: number, depth: number) { this.duckT = Math.max(this.duckT, frames); this.duckD = Math.min(this.duckD, depth); }
 
   /** Menu sounds, centred. */
@@ -146,7 +150,18 @@ export class Presenter {
     if (f > 0 && this.lastFreeze === 0) this.duckFor(f, duckDepth(f));
     this.lastFreeze = f;
     if (w.events.some((e) => e.t === "explosion" || e.t === "cannon" || e.t === "yardLand")) this.duckFor(6, 0.5);
+    if (this.chainShow > 0) this.chainShow--;
+    if (w.player.comboGrace > 0) this.chainShow = Math.max(this.chainShow, 20);
+    this.chainNext = w.player.state === "attack" || w.player.comboGrace > 0 ? w.player.chainIx : 0;
     if (this.duckT > 0) { this.duckT--; this.sfx.mixer.duck(this.duckD); } else { this.duckD = 1; this.sfx.mixer.duck(1); }
+    // who dealt the last blow at him (a swing or strike, or the man nearest a thrown thing or a shot): if it kills him,
+    // that man stays lit beside him as the dark comes down (why he lost, shown: sakurai #116)
+    for (const e of w.events) {
+      if ((e.t === "swing" || e.t === "strike") && e.id !== w.player.id) this.lastBlow = { id: e.id, tick: w.tick };
+      if (e.t === "throw" || (e.t === "shot" && e.by !== "player")) { const f = [...w.foes].filter((g) => g.hp > 0).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (f) this.lastBlow = { id: f.id, tick: w.tick }; }
+      if (e.t === "swing" && e.id === w.player.id) this.chainShow = 90;
+      if (e.t === "death" && e.kind === "player") this.killer = this.lastBlow && w.tick - this.lastBlow.tick < 180 ? this.lastBlow.id : null;
+    }
     // in the Skerries a monastery bell tolls far off in the fog, now and then: low, soft-edged, never a monk's toll
     if (this.fogBell > 0) this.fogBell--;
     for (const g of this.rings) g.t++; this.rings = this.rings.filter((g) => g.t < 22);
@@ -212,11 +227,11 @@ export class Presenter {
         case "swing":
           this.snd("windup", e.x, e.heavy ? 1 : 0.6);
           // a technique shaped by a chain modifier rings and glints on the blade as it winds up
-          if (e.mods?.length) { this.snd("temper", e.x, 0.6 + 0.2 * e.mods.length); this.vfx.tell(e.x - e.facing * 4, e.y - 34, false); }
+          if (e.mods?.length) { this.snd("temper", e.x, 0.6 + 0.2 * e.mods.length); this.pop(e.x - e.facing * 4, e.y - 34, "spark"); }
           break;
-        case "talisman": this.snd(TALISMAN_VOICE[e.id] ?? "talisman", e.x); this.vfx.tell(e.x, e.y, false); break;
-        case "recharge": this.snd("recharge", e.x, 0.8); this.vfx.tell(e.x, e.y, false); this.trophyFlash = Math.max(this.trophyFlash, 30); break;
-        case "read": this.snd("read", e.x); this.vfx.tell(e.x, e.y - 4, false); this.vfx.tell(e.x, e.y + 10, false); break;
+        case "talisman": this.snd(TALISMAN_VOICE[e.id] ?? "talisman", e.x); this.pop(w.player.x, w.player.y - 50, "icon", TALISMAN_ICONS[e.id]); break; // (the charm that fired, its own icon over his head)
+        case "recharge": this.snd("recharge", e.x, 0.8); this.trophyFlash = Math.max(this.trophyFlash, 30); break; // (its slot glints on the HUD)
+        case "read": this.snd("read", e.x); this.pop(e.x, e.y - 8, "icon", TROPHY_ICONS[e.trophy as TrophyId]); break; // (the blow read, its own icon where it was read)
         case "trophy": this.snd("trophy", e.x); this.vfx.finisher(e.x, e.y + 16); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.gold3; this.trophyFlash = 90; break;
         case "bellSwing": this.snd("bellCreak", e.x); break;
         case "mark": this.snd("markTaken", e.x); this.vfx.parry(e.x, e.y + 12, e.y + 40); this.shake(0.6); this.whiteout = Math.max(this.whiteout, 3); this.whiteColor = C.gold3; break;
@@ -239,14 +254,14 @@ export class Presenter {
           this.served = 16; if (!this.mortarSeen) { this.mortarSeen = true; if (!this.look) this.look = { x: e.x, y: e.y, t: LOOK - 20 }; } // (the first shell: the camera looks to who sent it)
           break;
         case "whistle": this.snd("whistle", e.x, 0.8); break;
-        case "bellHum": this.snd("bellHum", e.x); this.vfx.tell(e.x, e.y, false); break; // the bell only hums: one spark, no stun
-        case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
+        case "bellHum": this.snd("bellHum", e.x); this.pop(e.x, e.y, "spark"); break; // the bell only hums: one spark, no stun
+        case "shipBell": this.snd("shipBell", e.x); this.pop(e.x, e.y + 14, "spark"); this.pop(e.x, e.y + 6, "spark"); this.shake(0.2); break; // (on the bell itself)
         case "arc": this.snd("arcCrackle", e.x); this.shake(0.45); this.vfx.dust(e.x, e.y, 0, 6); break;
         case "horn": if ((w.battery || w.belfry || w.boss) && !this.look) this.look = { x: e.x, y: e.y, t: LOOK }; this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;
         case "chestShut": this.snd("chestShut", e.x); this.vfx.dust(e.x, e.y + 8, 0, 2); this.shake(0.08); break; // (no spark: there is no lock to strike)
-        case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
-        case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
+        case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.pop(e.x, e.y - 4, "spark"); this.shake(0.45); break;
+        case "coin": this.snd("coin", e.x, 0.7); this.pop(e.x, e.y - 4, "spark"); break;
         case "flash": this.snd("telegraph", e.x, 1.2); this.vfx.tell(e.x, e.y, false); this.vfx.parry(e.x, e.y, e.y + 30); this.shake(0.15); break;
         case "bleed": this.snd(e.opened ? "bleedOpen" : "bleed", e.x); this.vfx.bleeding(e.x, e.y + 24, e.opened); break;
         case "burn":
@@ -329,6 +344,8 @@ export class Presenter {
     this.vfx.update(frozen ? 0.5 / 60 : 1 / 60);
     for (const t of this.tracers) t.life--;
     this.tracers = this.tracers.filter((t) => t.life > 0);
+    for (const q of this.pops) q.t++;
+    this.pops = this.pops.filter((q) => q.t < (q.rows ? 30 : 14));
     if (w.phase === "dead") this.deathFade = Math.min(1, this.deathFade + 0.025);
     if (this.inkIn > 0) this.inkIn--;
   }
@@ -508,7 +525,12 @@ export class Presenter {
       }
       // incense: the abbot's censer smokes at his side while he waits, and trails smoke as it swings
       if (f.type === "abbot" && f.state !== "dead" && (f.brain.passive || f.attack === "censer" && f.state === "attack")) for (let k = 0; k < 3; k++) { const tt = (w.tick + k * 17) % 50; ctx.globalAlpha = 0.6 - tt / 90; ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(Math.round(at.x - f.facing * 9 + Math.sin((w.tick + k * 20) / 8) * 3), Math.round(at.y - 16 - tt / 2), 3, 2); ctx.globalAlpha = 1; }
+      // a man standing over the hero without striking steps back a shade: in a knot of bodies the hero and the blow
+      // coming read first (sakurai #241)
+      const crowding = f.state !== "dead" && f.state !== "attack" && Math.abs(f.x - w.player.x) < 16 && Math.abs(f.y - w.player.y) < 30;
+      if (crowding) ctx.globalAlpha = 0.85;
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
+      ctx.globalAlpha = 1;
       // the steel stance up: a steel rim round him, and a gleam running up the blade held across his chest, over and
       // over, from the moment the guard is up (exactly the window a blow is turned in: do not strike into it)
       if (vd?.counter && f.stateT >= STANCE.up && f.stateT < vd.startup + vd.active) {
@@ -602,10 +624,11 @@ export class Presenter {
       for (let y = y0; y <= y1; y += 4) ctx.fillRect(x0, y, x1 - x0 + 1, 1);
     }
     this.vfx.draw(ctx, "front", -ox, -oy);
+    this.drawPops(ctx, ox, oy);
     for (const f of w.foes) if (!((enemyType(f.type).marks ?? 1) > 1 && !f.brain.passive)) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist); // (a captain drawn has his bar across the top)
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged; this.hudOffer = w.build.offer ?? null;
+    this.hudTrophies = w.build.trophies; this.hudCharged = w.build.charged; this.hudOffer = w.build.offer ?? null; this.hudChain = w.build.chain;
     if (this.trophyFlash > 0) this.trophyFlash--;
     this.drawHud(ctx, p);
     this.drawCaptainBar(ctx, w);
@@ -616,6 +639,8 @@ export class Presenter {
       ctx.globalAlpha = 1;
       const [tag, t] = this.playerTag(w, p);
       this.drawFighter(ctx, this.sprites.player!, tag, t, pa.x + ox, pa.y + oy, p); // (lit where his body lies: in screen space, as the rest)
+      const k = this.deathFade < 0.5 ? w.foes.find((f) => f.id === this.killer) : undefined;
+      if (k) { const ka = lerp(k), [kt, kn] = this.foeTag(w, k); this.drawFighter(ctx, this.sprites[k.type]!, kt, kn, ka.x + ox, ka.y + oy, k); } // (and the man who did it, for the first moments)
     }
     if (this.inkout > 0 && s.flash > 0) {
       // (the player's flash level: under half, the black falls short of black, a dimming rather than a cut)
@@ -771,9 +796,11 @@ export class Presenter {
     if (c.shut) {
       ctx.fillStyle = C.ink; ctx.fillRect(c.x - 8, c.y - 8, 17, 3); ctx.fillStyle = C.steel1; ctx.fillRect(c.x - 8, c.y - 7, 17, 1);
       ctx.fillStyle = C.ink; ctx.fillRect(c.x - 2, c.y - 9, 5, 6); ctx.fillStyle = C.steel2; ctx.fillRect(c.x - 1, c.y - 8, 3, 4); ctx.fillStyle = C.ink; ctx.fillRect(c.x, c.y - 7, 1, 2);
-      ctx.fillStyle = C.wood1; ctx.fillRect(b.x + 6, b.y + 1, 1, 6);
-      ctx.fillStyle = C.ink; ctx.fillRect(b.x + 1, b.y + 10, 11, 3); ctx.fillRect(b.x + 6, b.y + 4, 1, 6);
-      ctx.fillStyle = C.wood3; ctx.fillRect(b.x + 2, b.y + 10, 9, 2); ctx.fillStyle = C.red2; ctx.fillRect(b.x + 7, b.y + 4, 4, 3);
+      // (his chart boat, as the chart draws it, hung on a line from the yard beside the bell, sky round it)
+      const bx = b.x + 16, by = b.y + 16;
+      ctx.fillStyle = C.wood1; ctx.fillRect(bx, b.y + 1, 1, by - b.y - 8);
+      ctx.fillStyle = C.ink; ctx.fillRect(bx - 5, by, 11, 3); ctx.fillRect(bx, by - 7, 1, 7);
+      ctx.fillStyle = C.wood3; ctx.fillRect(bx - 4, by, 9, 2); ctx.fillStyle = C.red2; ctx.fillRect(bx + 1, by - 7, 4, 3);
     }
     ctx.fillStyle = C.wood0; ctx.fillRect(k.x - 1, k.y - 16, 3, 16); ctx.fillRect(k.x - 5, k.y - 2, 11, 2); // its post and foot
     ctx.fillStyle = C.wood1; ctx.fillRect(k.x - 7, k.y - 20, 15, 4); // the desk
@@ -1050,8 +1077,46 @@ export class Presenter {
     }
   }
 
+  /** The signs that are not threats, each its own (the mint glint is the foes' telegraph only, sakurai #132): a gold
+   * twinkle for a coin, a chest, a bell, a tempered blade; a charm's or a blow's own icon, rising, for a charm that
+   * fired over his head or a blow read. */
+  private pops: { x: number; y: number; t: number; rows?: readonly string[] }[] = [];
+  private pop(x: number, y: number, kind: "spark" | "icon", rows?: readonly string[]) { this.pops.push({ x, y, t: 0, rows: kind === "icon" ? rows ?? [] : undefined }); }
+  private drawPops(ctx: CanvasRenderingContext2D, ox: number, oy: number) {
+    for (const q of this.pops) {
+      const x = Math.round(q.x + ox), y = Math.round(q.y + oy);
+      if (q.rows) {
+        const lift = Math.min(6, q.t >> 1), w = q.rows[0]?.length ?? 9, x0 = x - (w >> 1), y0 = y - lift - 5;
+        if (q.t > 24 && q.t % 2) continue; // (it blinks out)
+        ctx.fillStyle = C.ink; ctx.fillRect(x0 - 1, y0 - 1, w + 2, q.rows.length + 2);
+        q.rows.forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = ICON_COLORS[row[k]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x0 + k, y0 + j, 1, 1); } } });
+      } else {
+        const r = q.t < 4 ? q.t : Math.max(0, 7 - (q.t >> 1)); // (out to its size, then shrinking away)
+        ctx.fillStyle = C.gold3; ctx.fillRect(x, y - r, 1, r * 2 + 1); ctx.fillRect(x - r, y, r * 2 + 1, 1);
+        ctx.fillStyle = C.gold2; if (r > 1) { ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); ctx.fillRect(x - 1, y + 1, 1, 1); }
+      }
+    }
+  }
+
+  private chainNext = 0;
+  /** The chain under the hearts while a combo runs (and a moment after): its slots, the next one lit; the build's main
+   * axis seen where it is used (sakurai #252). It fades out when the blade rests. */
+  private drawChainStrip(ctx: CanvasRenderingContext2D) {
+    if (this.chainShow <= 0 || !this.hudChain.length) return;
+    ctx.globalAlpha = Math.min(1, this.chainShow / 15);
+    this.hudChain.forEach((s, i) => {
+      const x = 6 + i * 14, y = 32, next = i === this.chainNext;
+      ctx.fillStyle = next ? C.gold3 : s && isChainMod(s) ? C.gold1 : C.wood1; ctx.fillRect(x - 1, y - 1, 15, 15);
+      ctx.fillStyle = C.ink; ctx.fillRect(x, y, 13, 13);
+      if (s) chainIcon(ctx, s, x + 1, y + 1);
+    });
+    ctx.globalAlpha = 1;
+  }
+
   private drawHud(ctx: CanvasRenderingContext2D, p: Player) {
-    for (let i = 0; i < HEALTH.player; i++) {
+    this.drawChainStrip(ctx);
+    const most = p.maxHp ?? HEALTH.player;
+    for (let i = 0; i < most; i++) {
       const x = 10 + i * 10, y = 10, full = i < p.hp;
       ctx.fillStyle = C.ink;
       for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
@@ -1060,7 +1125,7 @@ export class Presenter {
       if (full) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y - 2, 1, 1); }
     }
     // the flintlock: bright when loaded, dull when it needs a reload
-    const x = 10 + HEALTH.player * 10 + 4, y = 7;
+    const x = 10 + most * 10 + 4, y = 7;
     ctx.fillStyle = C.ink;
     ctx.fillRect(x - 1, y - 1, 12, 5);
     ctx.fillRect(x - 1, y + 2, 5, 5);

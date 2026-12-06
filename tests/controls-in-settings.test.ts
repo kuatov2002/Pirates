@@ -24,7 +24,7 @@ describe("the controls are named only in the settings", () => {
     // what it may write: a key's name (keyName), a face button's letter, a shoulder or trigger's two letters
     const drawn = [...page.matchAll(/drawText\(ctx,\s*([^,]+),/g)].map((m) => m[1]!.trim());
     expect(drawn.length).toBeGreaterThan(0);
-    for (const d of drawn) expect(["name", "PAD_FACE[b]!", "n"], "drawText argument").toContain(d);
+    for (const d of drawn) expect(["name", "PAD_FACE[b]!", "n", '"+"'], "drawText argument").toContain(d); // (and "+", joining two keys held together)
     expect(page).toMatch(/const name = keyName\(code\)/);
     expect(page).toMatch(/const n = PAD_NAME\[b\] \?\? String\(b\)/);
     for (const m of page.match(/PAD_NAME[^=]*= \{([^}]*)\}/)![1]!.matchAll(/"([^"]*)"/g)) expect(m[1]).toMatch(/^[A-Z]{2}$/);

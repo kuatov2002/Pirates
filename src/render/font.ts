@@ -27,6 +27,7 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
 export function keyName(code: string): string {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
+  if (code.startsWith("Mouse")) return ["LMB", "MMB", "RMB"][Number(code.slice(5))] ?? `M${code.slice(5)}`; // (the mouse's buttons)
   if (code.startsWith("Numpad")) return `N${code.slice(6, 9).toUpperCase()}`; // (N1, NENT, NADD: the pad's keys told apart)
   if (code.startsWith("Arrow")) return ""; // (drawn as a pixel arrow by the caller)
   return ({ Space: "SPACE", ShiftLeft: "SHIFT", ShiftRight: "SHIFT", Escape: "ESC", Enter: "ENTER", Tab: "TAB", ControlLeft: "CTRL", ControlRight: "CTRL", AltLeft: "ALT", Backspace: "BKSP" } as Record<string, string>)[code] ?? code.toUpperCase().slice(0, 5);

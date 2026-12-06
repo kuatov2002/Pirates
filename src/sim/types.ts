@@ -22,6 +22,7 @@ export interface Fighter {
   dropThrough: number; // frames during which one-way platforms are ignored
   facing: 1 | -1;
   hp: number;
+  maxHp?: number; // his hearts at most (the hero's: the voyage's, which the player sets in the ship's articles)
   posture: number;
   postureIdle: number; // frames since posture last rose
   state: PlayerState | FoeState;

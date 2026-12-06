@@ -15,10 +15,11 @@ import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
 import { drawReward } from "./render/reward.ts";
 import { createHub } from "./sim/hub.ts";
 import { loadJournal, saveJournal, lockedBy, recordDeeds, type Journal } from "./ui/journal.ts";
-import { drawJournal } from "./render/journal.ts";
+import { drawJournal, drawEntry } from "./render/journal.ts";
+import { ENTRIES } from "./data/journal.ts";
 import { heirloomWares, apply, type Ware } from "./ui/port.ts";
 import type { Reward } from "./ui/reward.ts";
-import { loadPrefs, savePrefs, openArticles, stepArticles, type Prefs, type Articles } from "./ui/settings.ts";
+import { loadPrefs, savePrefs, openArticles, stepArticles, PREFS_KEY, type Prefs, type Articles } from "./ui/settings.ts";
 import { drawSettings } from "./render/settings.ts";
 
 
@@ -62,7 +63,11 @@ const query = new URLSearchParams(location.search);
 const journal = loadJournal(localStorage);
 /** A voyage kept from an earlier session, still to be sailed on (the chest stays shut: an heirloom is for a new one). */
 const keptVoyage = (g: { journal: Journal }) => loadVoyage(localStorage, lockedBy(g.journal)) !== null;
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false };
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal), loadPrefs(localStorage).hearts) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false };
+// the very first launch (no articles kept yet): the ship's articles open once over his deck, so the keys are seen
+// before the first press; any key, button or click closes them. Kept at once, so it is only ever the first time.
+// (not for a browser driven by a script: the checks and captures start on the game itself)
+if (localStorage.getItem(PREFS_KEY) === null && !navigator.webdriver) { game.articles = openArticles(0, true); savePrefs(localStorage, game.prefs); }
 applyPrefs(game.prefs);
 let keptAs = "";
 
@@ -79,13 +84,7 @@ export function runStep(g: Game, held: number): void {
   if (s === "home") {
     const lost = fl.run.state === "dead";
     g.flow = null; g.world = createHub(lost, keptVoyage(g)); g.world.prevHeld = held; g.prev.clear();
-    if (lost) {
-      g.presenter.fadeIn();
-      // home from a loss, by the bell: the old chest's heirlooms are laid out at once (the quickest way back to sea
-      // would otherwise pass it by); one press takes one, the next rings the bell
-      const wares = heirloomWares(lockedBy(g.journal), g.journal.keepsake), chest = g.world.hub!.chest;
-      if (wares.length && !chest.shut) { g.heirlooms = { wares, cursor: 0 }; chest.open = true; }
-    }
+    if (lost) g.presenter.fadeIn(); // (stood by the bell, one swing from the next voyage; the chest is still his, below in the hold)
     return;
   }
   const key = voyageKey(fl);
@@ -146,7 +145,7 @@ export function simStep(g: Game, held: number): void {
   // sim) with the heirloom taken from the chest
   if (g.world.hub?.sail && !g.flow) {
     const locked = lockedBy(g.journal), kept = loadVoyage(localStorage, locked);
-    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked);
+    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked, g.prefs.hearts);
     if (!kept && g.heirloom) apply(g.flow, g.heirloom);
     g.heirloom = null;
     g.presenter.flowSound("sail");
@@ -159,7 +158,18 @@ export function render(g: Game, alpha: number): void {
   sfx.mixer.menu(!!g.menu || !!g.articles); // (the music and the effects step back while a menu is open; the dip under hits is the presenter's)
   if (g.flow?.port) { drawPort(ctx, g.flow, g.flow.port, g.presenter.ticks()); return; }
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
-  if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
+  if (g.flow && !g.flow.world) {
+    drawChart(ctx, g.flow, g.presenter.ticks());
+    // a lost voyage: under his sinking boat, the next deed the log is waiting for, glinting a moment (the next goal
+    // in view at the moment of loss)
+    const fl = g.flow, next = fl.run.state === "dead" && fl.endT >= DEATH_END.open ? ENTRIES.find((e) => !g.journal.deeds.includes(e.id)) : undefined;
+    if (next) {
+      const x = W / 2 - 9, y = H - 44, t = fl.endT - DEATH_END.open;
+      drawEntry(ctx, next, false, g.journal.keepsake, x, y);
+      if (t < 40 && (t >> 2) % 2 === 0) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y - 1, 20, 1); ctx.fillRect(x - 1, y + 30, 20, 1); ctx.fillRect(x - 1, y, 1, 30); ctx.fillRect(x + 18, y, 1, 30); }
+    }
+    return;
+  }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
   // the last flagship taken: the fight fades out to the voyage's end, which comes up out of the same dark
   // (his death in a voyage: the dark round him closes to black over the beat's last frames, and the chart opens out of it)

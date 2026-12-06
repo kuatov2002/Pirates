@@ -2,7 +2,7 @@
 // that had it; the pause keys never given away), heavy puts a line back, the levels move in tenths and stay in 0..1,
 // and everything is kept between sessions (a page that cannot be read gives the defaults, not a broken game).
 import { describe, it, expect, vi } from "vitest";
-import { openArticles, stepArticles, defaultPrefs, loadPrefs, savePrefs, BOUND, LEVELS, PREFS_KEY, RESET_HOLD } from "../src/ui/settings.ts";
+import { openArticles, stepArticles, defaultPrefs, loadPrefs, savePrefs, BOUND, LEVELS, PREFS_KEY, RESET_HOLD, ROWS, HEARTS_ROW } from "../src/ui/settings.ts";
 import { A } from "../src/sim/actions.ts";
 
 const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
@@ -21,8 +21,8 @@ describe("the ship's articles", () => {
     const p = defaultPrefs(), m = openArticles(), d = defaultPrefs(); m.row = row("jump"); m.col = 1;
     stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, null, d.pad.heavy[0]!);
     expect(p.pad.jump).toEqual(d.pad.heavy); expect(p.pad.heavy).toEqual(d.pad.jump);
-    m.row = row("shoot"); m.col = 0; stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, d.keys.hook[0]!, null);
-    expect(p.keys.shoot[0]).toBe(d.keys.hook[0]); expect(p.keys.hook).toEqual([d.keys.shoot[0]]);
+    m.row = row("shoot"); m.col = 0; stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, "Space", null); // (jump's only key)
+    expect(p.keys.shoot[0]).toBe("Space"); expect(p.keys.jump).toEqual([d.keys.shoot[0]]);
   });
   it("a pad line takes the next button, and the pause key or button leaves the line as it was", () => {
     const p = defaultPrefs(), m = openArticles(); m.row = row("parry"); m.col = 1;
@@ -54,7 +54,7 @@ describe("the ship's articles", () => {
   });
   it("the cursor runs over every line and round", () => {
     const m = openArticles(), p = defaultPrefs();
-    for (let i = 0; i < BOUND.length + LEVELS.length; i++) stepArticles(m, p, A.down, null, null);
+    for (let i = 0; i < ROWS; i++) stepArticles(m, p, A.down, null, null);
     expect(m.row).toBe(0);
   });
   it("the key just given, still held, does nothing until it is let go (held, it would read as a press of what it now does)", () => {
@@ -101,6 +101,27 @@ describe("the ship's articles", () => {
     const p = loadPrefs(s), d = defaultPrefs();
     expect(p.keys.jump).toEqual(d.keys.jump); expect(p.keys.light).toEqual(d.keys.light); expect(p.keys.heavy).toEqual(["KeyQ"]);
     expect(p.pad.left).toEqual(d.pad.left); expect(p.pad.parry).toEqual([1]);
+  });
+  it("the keys a browser player tries first answer by default: Z X C V E, Enter, the mouse's buttons", () => {
+    const d = defaultPrefs().keys;
+    expect(d.light).toEqual(expect.arrayContaining(["KeyZ", "Enter", "Mouse0"])); expect(d.heavy).toContain("KeyX");
+    expect(d.parry).toEqual(expect.arrayContaining(["KeyC", "Mouse2"])); expect(d.shoot).toContain("KeyV"); expect(d.hook).toContain("KeyE");
+  });
+  it("opened by itself on the first launch, the page closes on any key, button or click, and changes nothing", () => {
+    for (const [pressed, key, button] of [[0, "KeyF", null], [0, null, 3], [A.light, "Mouse0", null]] as const) {
+      const p = defaultPrefs(), m = openArticles(0, true);
+      expect(stepArticles(m, p, 0, null, null)).toBe(null);
+      expect(stepArticles(m, p, pressed, key, button)).toBe("close"); expect(p).toEqual(defaultPrefs());
+    }
+  });
+  it("his hearts on a new voyage: 4 as made, 5 or 6 for an easier sea, moved like a level and kept", () => {
+    const p = defaultPrefs(), m = openArticles(); m.row = HEARTS_ROW;
+    expect(p.hearts).toBe(4);
+    expect(stepArticles(m, p, A.left, null, null)).toBe(null); expect(p.hearts).toBe(4); // (never fewer than made)
+    for (let i = 0; i < 5; i++) stepArticles(m, p, A.right, null, null);
+    expect(p.hearts).toBe(6);
+    const s = store(); savePrefs(s, p); expect(loadPrefs(s).hearts).toBe(6);
+    s.setItem(PREFS_KEY, JSON.stringify({ hearts: 9 })); expect(loadPrefs(s).hearts).toBe(4);
   });
   it("kept between sessions; a page that cannot be read gives the defaults", () => {
     const s = store(), p = defaultPrefs(); p.keys.light = ["KeyQ"]; p.flash = 0.2; savePrefs(s, p);

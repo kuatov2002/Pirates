@@ -69,3 +69,15 @@ Every pass-2 fix works (M1 the chest, m1–m6). Rubric: Responsiveness 4, Readab
 
 ## Resolution (lead, D121)
 M1: the barred chest has its own event and sound (a dull knock, no spark), an iron band and a padlock, its lid lifts a pixel; his little chart boat hangs on the bell's bracket while a voyage is kept. m1 (a page sound at the lectern), m2, m3, m4 (a test through saveVoyage and loadVoyage) and m5 (after a loss the heirlooms are laid out as he comes home) fixed. New capture `hub-kept`. m6 and m7 left.
+
+## Pass 4, g9.menu (feel-critic, 2026-12-06): FAIL
+
+Every D121 item works: the kept voyage reproduced live (barred chest, dull knock with hitstop, the bell carries on the kept voyage).
+
+- **M1 (major, from the pass-3 m5 fix):** home after a loss was a black screen with the heirloom table: the fade-in from black counts down only when the world steps, and the table stopped it. This also broke the passed death screen's homecoming.
+- m1: the chart boat on the bell's bracket read as more bracket. m2: the `hub-kept` capture sets the flag rather than a real save.
+
+Rubric: Responsiveness 4, Readability 3, Cause-and-effect 4, Want-another-run 3.
+
+## Resolution (lead, D122)
+M1: the heirlooms laid out at home after a loss are taken back (the pass-3 m5 fix is withdrawn); home after a loss is again stood by the bell, out of the black, one swing from the next voyage, the chest still his in the hold. m1: his chart boat hangs on a line beside the bell, sky round it.

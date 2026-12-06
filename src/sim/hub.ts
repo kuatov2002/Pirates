@@ -68,6 +68,7 @@ export function createHub(atBell = false, kept = false): World {
   const flat = (x: number) => [-24, -12, 0, 12, 24].every((o) => groundBelow(own, x + o, -60) === DECK_Y);
   d.x = [...Array(60).keys()].map((k) => level.playerStart + HUB.dummyAft + k * 4).find(flat) ?? level.playerStart + HUB.dummyAft;
   d.y = groundBelow(own, d.x, -60); d.onGround = true; d.facing = -1; d.brain.holdX = d.x;
+  d.elite = true; // (his practice stroke is a signature: read it with a perfect parry, take it with the finisher)
   // the old chest stands on the hold floor at its far end from the stair; the log lies on its lectern by the stern
   const hold = level.holds![0]!, hatch = level.ship!.hatches[0]!;
   const chestX = Math.abs(hold.x0 - hatch.x0) > Math.abs(hold.x1 - hatch.x1) ? hold.x0 + 16 : hold.x1 - 16;

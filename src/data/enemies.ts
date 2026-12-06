@@ -96,7 +96,7 @@ export const DUMMY_AI: EnemyAI = {
 
 export const DECKHAND_AI: EnemyAI = {
   openingDelay: 40, cooldown: [40, 90], afterHurtCooldown: 30, idealDist: [36, 46], attackDist: 52, farDist: 30, walkSpeed: 0.9,
-  weights: { poke: { near: 0.4, far: 0.8 }, sweep: { near: 0.6, far: 0.2 } }, ropeCutter: "hookcut",
+  weights: { poke: { near: 0.7, far: 0.8 }, sweep: { near: 0.3, far: 0.2 } }, ropeCutter: "hookcut", // (close in, the parryable poke mostly: the read the game is about comes up often, sakurai #006)
   guardReactDist: 40, guardChance: 0.15, guardFrames: 24, dodgeMinDist: 999, dodgeShotChance: 0, punishHits: 2, readsMash: false, riposte: null,
 };
 

@@ -2,7 +2,7 @@
 // place on screen a key is named), its pad button drawn as the button; then four levels with their pictures and a
 // bar of ten. The line the cursor is on is lit; a line waiting for its new key blinks. No words.
 import type { Prefs, Articles } from "../ui/settings.ts";
-import { BOUND, LEVELS, RESET_HOLD } from "../ui/settings.ts";
+import { BOUND, LEVELS, RESET_HOLD, ROWS, HEARTS_ROW, HEARTS } from "../ui/settings.ts";
 import type { ActionName } from "../sim/actions.ts";
 import { drawText, keyName } from "./font.ts";
 import { ICON_COLORS } from "./icons.ts";
@@ -48,16 +48,22 @@ function padButton(ctx: CanvasRenderingContext2D, b: number, x: number, y: numbe
   const n = PAD_NAME[b] ?? String(b); ctx.fillStyle = C.steel1; ctx.fillRect(x, y + 1, n.length * 4 + 3, 7); drawText(ctx, n, x + 2, y + 2, C.ink);
 }
 
+/** A heart as the HUD draws it, full or empty, centred at (x, y). */
+function heart(ctx: CanvasRenderingContext2D, x: number, y: number, full: boolean) {
+  ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
+  ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
+}
 export function drawSettings(ctx: CanvasRenderingContext2D, p: Prefs, m: Articles, tick: number): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.55; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, 270); ctx.globalAlpha = 1;
   // a level just moved is felt where it is moved: the shake shakes the page as hard as it now will the deck
   const pv = m.preview, jolt = pv?.level === "shake" && pv.t < 16 ? Math.round(SHAKE.maxPx * p.shake * (1 - pv.t / 16) * (pv.t % 4 < 2 ? 1 : -1)) : 0;
-  const x0 = W / 2 - 110 + jolt, y0 = 18, row = 15, pw = 220, ph = (BOUND.length + LEVELS.length) * row + 14;
+  // (two picture lines after the bound ones: the trophy blows, heavy with up and with down, shown not bound)
+  const x0 = W / 2 - 110 + jolt, y0 = 8, row = 14, pw = 220, ph = (ROWS + 2) * row + 14, vy = (r: number) => y0 + 7 + (r < BOUND.length ? r : r + 2) * row + (r >= BOUND.length ? 4 : 0);
   ctx.fillStyle = C.wood0; ctx.fillRect(x0 - 3, y0 - 3, pw + 6, ph + 6); ctx.fillStyle = C.gold3; ctx.fillRect(x0, y0, pw, ph);
   const blink = (tick >> 3) % 2 === 0;
   BOUND.forEach((a, i) => {
-    const y = y0 + 7 + i * row, on = m.row === i;
+    const y = vy(i), on = m.row === i;
     if (on) { ctx.fillStyle = C.wood4; ctx.fillRect(x0 + 4, y - 3, pw - 8, row - 1); }
     // heavy held on it: the line fills from the left as the reset charges
     if (on && m.resetT > 0) { ctx.fillStyle = C.red1; ctx.fillRect(x0 + 4, y + row - 5, Math.round(((pw - 8) * m.resetT) / RESET_HOLD), 2); }
@@ -73,11 +79,27 @@ export function drawSettings(ctx: CanvasRenderingContext2D, p: Prefs, m: Article
     p.pad[a].forEach((b, k) => padButton(ctx, b, px + k * 16, y));
   });
   LEVELS.forEach((lv, i) => {
-    const r = BOUND.length + i, y = y0 + 7 + r * row + 4, on = m.row === r;
+    const r = BOUND.length + i, y = vy(r), on = m.row === r;
     if (on) { ctx.fillStyle = C.wood4; ctx.fillRect(x0 + 4, y - 3, pw - 8, row - 1); }
     ctx.fillStyle = C.ink; ctx.fillRect(x0 + 8, y - 1, 11, 11); pic(ctx, PICTURE[lv], x0 + 9, y);
     for (let k = 0; k < 10; k++) { const lit = k < Math.round(p[lv] * 10); ctx.fillStyle = C.wood1; ctx.fillRect(x0 + 30 + k * 12, y, 10, 9); ctx.fillStyle = lit ? C.gold2 : C.gold3; ctx.fillRect(x0 + 31 + k * 12, y + 1, 8, 7); }
   });
+  // his hearts on a new voyage: six hearts, lit to the number chosen (four as made)
+  // the trophy blows: the heavy blow's key with up's (and down's), and the pad's the same, as the hands find them
+  (["up", "down"] as const).forEach((dir, i) => {
+    const y = y0 + 7 + (BOUND.length + i) * row;
+    ctx.fillStyle = C.ink; ctx.fillRect(x0 + 8, y - 1, 11, 11); pic(ctx, PICTURE.heavy, x0 + 9, y);
+    let kx = x0 + 30;
+    kx += keycap(ctx, p.keys.heavy[0] ?? "", kx, y) + 2; drawText(ctx, "+", kx, y + 2, C.ink); kx += 6; keycap(ctx, p.keys[dir][0] ?? "", kx, y);
+    const px = x0 + 140;
+    if (p.pad.heavy[0] !== undefined) padButton(ctx, p.pad.heavy[0], px, y);
+    drawText(ctx, "+", px + 11, y + 2, C.ink);
+    if (p.pad[dir][0] !== undefined) padButton(ctx, p.pad[dir][0]!, px + 17, y);
+  });
+  { const y = vy(HEARTS_ROW), on = m.row === HEARTS_ROW;
+    if (on) { ctx.fillStyle = C.wood4; ctx.fillRect(x0 + 4, y - 3, pw - 8, row - 1); }
+    ctx.fillStyle = C.ink; ctx.fillRect(x0 + 8, y - 1, 11, 11); heart(ctx, x0 + 13, y + 4, true);
+    for (let k = 0; k < HEARTS[1]; k++) heart(ctx, x0 + 36 + k * 12, y + 4, k < p.hearts); }
   // and the flash flashes the page as bright as it now will the deck (nothing at none)
   if (pv?.level === "flash" && pv.t < 3 && p.flash > 0) { ctx.globalAlpha = Math.min(1, 0.35 * p.flash * 1.5); ctx.fillStyle = C.steel3; ctx.fillRect(0, 0, W, 270); ctx.globalAlpha = 1; }
 }

@@ -17,6 +17,7 @@ export interface Run {
   provisions: number;
   gold: number; // coins taken from boarded ships, spent in port
   hp: number;
+  maxHp: number; // his hearts at most on this voyage (4, or 5 or 6 as the ship's articles give)
   state: "chart" | "node" | "dead" | "won";
   charms?: string[]; // the voyage's charms the chart and the legs answer to (kept by the flow: «Карта мели», «Сломанный компас», «Компас без стрелки»)
 }
@@ -59,10 +60,10 @@ export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> =
   return { id: def.id, nodes, cols: cols.length };
 }
 
-export function createRun(seed: number, locked: ReadonlySet<string> = new Set()): Run {
+export function createRun(seed: number, locked: ReadonlySet<string> = new Set(), maxHp = 4): Run {
   const rng = makeRng(seed ^ 0x9e3779b9);
   const seas = SEAS.map((_, i) => generateSea(rng, i, locked));
-  return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, gold: RUN.gold, hp: 4, state: "chart" };
+  return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, gold: RUN.gold, hp: maxHp, maxHp, state: "chart" };
 }
 
 /** The nodes the hero may sail to from where he is. */

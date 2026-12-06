@@ -66,6 +66,8 @@ export const COLORS: Record<string, string> = { "#": C.ink, s: C.steel3, b: C.st
 
 const SLOT = 19, GAP = 5;
 
+/** A chain slot's icon at 1x (11×11), as the chain at rest and the fight's chain strip draw it. */
+export function chainIcon(ctx: CanvasRenderingContext2D, id: TechId | ChainModId, x: number, y: number) { icon(ctx, id, x, y); }
 function icon(ctx: CanvasRenderingContext2D, id: TechId | ChainModId, x: number, y: number) {
   ICONS[id].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = COLORS[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i, y + j, 1, 1); } } });
 }

@@ -36,7 +36,7 @@ export function loadVoyage(store: KeyValue, locked: ReadonlySet<string> = new Se
   }
   const fl = startRun(data.run.seed, locked);
   // (a charm kept under its id from before D073 is read under its own)
-  fl.run = data.run; fl.build = data.build!; fl.mods = data.mods.map((m) => (m.id === "fuse-in-teeth" ? { ...m, id: "fuse-teeth" } : m)); fl.reward = data.reward ?? null; // a strongroom left unchosen is still open
+  fl.run = { ...data.run, maxHp: data.run.maxHp ?? 4 }; fl.build = data.build!; fl.mods = data.mods.map((m) => (m.id === "fuse-in-teeth" ? { ...m, id: "fuse-teeth" } : m)); fl.reward = data.reward ?? null; // a strongroom left unchosen is still open
   if (fl.run.state === "node") {
     const node = fl.run.seas[fl.run.sea]!.nodes[fl.run.at]!;
     if (node.kind === "port") fl.port = openPort(fl);

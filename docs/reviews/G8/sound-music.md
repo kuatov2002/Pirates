@@ -37,3 +37,18 @@ Node renders at both rates, and four headless Chromium runs with the buses, the 
 
 ## Resolution (lead, D120)
 B1: songs are built at the full rate and halved through a smoothing filter (no unstable filter, no aliasing); renderSong refuses a filter past a quarter of its rate; tests, the gate and the WAVs run on the render the game plays. In a Baltic fight in the browser the limiter now sits at 0 dB of reduction. m1, m2, m3 and m5 fixed. The seven features that passed are marked; music-battle and the gate go back for review.
+
+## Pass 3 (feel-critic, 2026-12-06)
+
+| Feature | Verdict |
+|---|---|
+| g8.gate | PASS |
+| g8.music-battle | FAIL (M1) |
+
+B1 is fixed: every render finite, the limiter idle between hits in all three seas (median 0 dB, worst −2.7), loud effects 10–16 dB over the music, nothing at full scale.
+
+- **M1 (major):** a render arriving left "asked" before it was copied in, so it was asked for again every frame: 25–48 full renders per sea change, up to 0.9 GB held, the music starting 2.5–4 s late.
+- m1: one long frame per sea change (perhaps the duplicates' garbage). m2: the 1-2-1 halving takes about 3–5 dB off 8–10 kHz.
+
+## Resolution (lead, D122)
+M1: a render stays asked until copied in (two renders a sea change, measured); the song starts as soon as it is in and its layer joins at the song's place in the loop; the copy runs 8 s of sound a frame. The music now starts 0.37 s after a sea change. g8.gate is marked.

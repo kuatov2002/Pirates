@@ -80,8 +80,22 @@ const SEA_SONGS: readonly SongId[] = ["baltic", "skerries", "strait"];
 /** The fight on the voyage's last flagship: winning it ends the voyage, and the fight fades out to its end. */
 export const lastFight = (fl: RunFlow) => fl.run.at >= 0 && fl.run.sea === fl.run.seas.length - 1 && fl.run.seas[fl.run.sea]!.nodes[fl.run.at]!.kind === "flagship";
 
-export function startRun(seed: number, locked: ReadonlySet<string> = new Set()): RunFlow {
-  return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, endT: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
+/** How many men a ship carries: a flagship her full crew; another, her sea's base and one more for every crewEvery
+ * columns sailed, as many as she has posts for. */
+export function crewSize(fl: RunFlow, node: SeaNode, posts: number): number {
+  return node.kind === "flagship" ? posts : Math.min(posts, RUN.crewBase[fl.run.sea]! + Math.floor(node.col / RUN.crewEvery));
+}
+const POSTS = new Map<string, number>();
+/** The same, for the chart (her posts counted once per ship). */
+export function crewOnChart(fl: RunFlow, node: SeaNode): number {
+  const type = node.ship ?? "merchant", key = `${node.seed}:${type}`;
+  let posts = POSTS.get(key);
+  if (posts === undefined) { posts = generateShip(node.seed % 100000, type).level.spawns?.length ?? 2; POSTS.set(key, posts); }
+  return crewSize(fl, node, posts);
+}
+
+export function startRun(seed: number, locked: ReadonlySet<string> = new Set(), maxHp = 4): RunFlow {
+  return { locked, deeds: [], keepsake: null, run: createRun(seed, locked, maxHp), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, endT: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
 }
 
 const carried = (fl: RunFlow, id: string) => fl.mods.some((m) => m.id === id);
@@ -139,7 +153,7 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // the Baltic flagship is her own fight: mortar, heel, admiral
   if (node.kind === "flagship" && fl.run.sea === 0) {
     const w = balticFlagship(node.seed);
-    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp;
+    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.player.maxHp = fl.run.maxHp;
     w.sea = "baltic";
     beginBoarding(w);
     return w;
@@ -147,7 +161,7 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // the Strait flagship: the battery, the loose gun, the commodore
   if (node.kind === "flagship" && fl.run.sea === 2) {
     const w = straitFlagship(node.seed);
-    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.wind = fl.run.wind;
+    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.player.maxHp = fl.run.maxHp; w.wind = fl.run.wind;
     boardIn(w, "strait");
     beginBoarding(w);
     return w;
@@ -155,19 +169,26 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // the Skerries flagship: the great bell, the drowned, the abbot
   if (node.kind === "flagship" && fl.run.sea === 1) {
     const w = skerriesFlagship(node.seed);
-    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.wind = fl.run.wind;
+    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.player.maxHp = fl.run.maxHp; w.wind = fl.run.wind;
     boardIn(w, "skerries");
     beginBoarding(w);
     return w;
   }
   const type = node.kind === "flagship" ? (fl.run.sea === 2 ? "warship" : fl.run.sea === 1 ? "cog" : "merchant") : node.ship ?? "merchant";
   const { level } = generateShip(node.seed % 100000, type);
-  const posts = level.spawns?.length ?? 2, men = node.kind === "flagship" ? posts : Math.min(posts, RUN.crewBase[fl.run.sea]! + Math.floor(node.col / RUN.crewEvery));
-  const crew = shipCrew(node.seed, type, posts).slice(0, men).join(",") + (node.kind === "flagship" ? "*" : "");
+  const men = crewSize(fl, node, level.spawns?.length ?? 2);
+  // the first sea is gentle and its own (sakurai #240): a cog met there is crewed by Baltic men, not the monasteries';
+  // and the very first ship always carries a man whose blows can be parried (the core, taught by the first fight, not
+  // punished by a musket and a kettle)
+  const first = fl.run.sea === 0 && node.kind !== "flagship", opening = first && node.col === 0;
+  const posts = level.spawns?.length ?? 2;
+  const picked = shipCrew(node.seed, first && type === "cog" ? "merchant" : type, posts).slice(0, men);
+  if (opening && !picked.some((f) => RUN.parryable.includes(f))) picked[0] = RUN.parryable[node.seed % RUN.parryable.length]!;
+  const crew = picked.join(",") + (node.kind === "flagship" ? "*" : "");
   const w = createWorld(node.seed, crew, level);
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;
-  w.player.hp = fl.run.hp;
+  w.player.hp = fl.run.hp; w.player.maxHp = fl.run.maxHp;
   if (fl.sway) { w.charms.rum = 1; fl.sway = false; } // he will sway as he comes aboard
   // («Долг ганзе»: a merchant's crew knows the debtor: they strike as he comes over the rail)
   if (carried(fl, "hansa-debt") && type === "merchant") w.charms.debt = 1;
@@ -240,9 +261,13 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       if (node.kind === "flagship" && run.sea === 1) deed(fl, "skerries");
       if (node.kind === "flagship" && run.sea === 2) deed(fl, "voyage");
       // («Пробитая фляга»: no surgeon will see him, but he strips a ship of half again her coin)
-      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = Math.round((int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse) * (carried(fl, "leaky-flask") ? RUN.flaskLoot : 1)); // and the coins he gathered from her chest
+      // (a bigger crew is a richer ship: a coin for every man beyond the sea's base, the risk the chart showed, paid)
+      const extra = node.kind === "boarding" ? Math.max(0, w.foes.length - RUN.crewBase[run.sea]!) : 0;
+      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = Math.round((int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + extra + w.purse) * (carried(fl, "leaky-flask") ? RUN.flaskLoot : 1)); // and the coins he gathered from her chest
       // («Бутылка рома»: a pull from her stores: a heart back, and he comes aboard the next ship swaying)
-      if (carried(fl, "rum-bottle")) { run.hp = Math.min(4, run.hp + 1); fl.sway = true; }
+      if (carried(fl, "rum-bottle")) { run.hp = Math.min(run.maxHp, run.hp + 1); fl.sway = true; }
+      // a flagship's strongroom taken: two hearts back (the next sea is not begun on his last one)
+      if (node.kind === "flagship") run.hp = Math.min(run.maxHp, run.hp + RUN.flagshipHeal);
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });

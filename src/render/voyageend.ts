@@ -57,6 +57,30 @@ function bounds(u: Unlock, keepsake: RunFlow["keepsake"]) {
   drawUnlock(rec as unknown as CanvasRenderingContext2D, u, keepsake, 0, 0);
   return { x0, y0, w: x1 - x0, h: y1 - y0 };
 }
+/** His ship at 2× (each of her pixels two of the scene's), her waterline at y: hull strakes, mast and yard, sail (white
+ * by day, grey by night), pennant; the hero on her bow, his blade raised (lowered and raised again as she rocks in). */
+function drawHomeShip(ctx: CanvasRenderingContext2D, x: number, y: number, day: boolean, arrived: boolean, tick: number) {
+  const P = (dx: number, dy: number, col: string, w = 1, h = 1) => { ctx.fillStyle = col; ctx.fillRect(x + dx * 2, y + dy * 2, w * 2, h * 2); };
+  for (let dx = -12; dx <= 12; dx++) P(dx, -1, C.ink);
+  for (let r = 0; r < 3; r++) { const half = 12 - r * 2; P(-half, r, C.ink); P(half, r, C.ink); P(-half + 1, r, r === 0 ? C.wood3 : C.wood2, half * 2 - 1); }
+  P(-5, 3, C.ink, 11);
+  P(0, -18, C.ink, 1, 17); P(-7, -15, C.ink, 15);
+  P(-7, -14, C.ink, 14, 9); P(-6, -14, day ? C.wood4 : C.steel1, 12, 8); P(-6, -14, C.wood3, 12);
+  P(1, -19, C.red2, 4, 1); P(1, -18, C.red1, 3, 1); // his pennant
+  // the hero on the bow: red cap, coat, legs braced; his blade up, and up again as she comes in
+  const raised = arrived || (tick >> 4) % 3 !== 0;
+  P(8, -7, C.red2, 2); P(8, -6, C.ink, 2); P(7, -5, C.sea4, 3, 3); P(7, -2, C.ink, 1); P(9, -2, C.ink, 1);
+  if (raised) { P(10, -6, C.steel2); P(11, -8, C.steel3, 1, 2); P(12, -11, C.steel3, 1, 3); P(11, -7, C.gold2); }
+  else { P(10, -4, C.steel2); P(11, -4, C.steel3, 3); }
+  if (!arrived) { ctx.fillStyle = C.sea4; ctx.fillRect(x - 36, y + 3, 10, 1); ctx.fillRect(x - 48, y + 5, 8, 1); } // her wake
+}
+/** Gulls over the harbour once it is light: three wheeling over the headland. */
+function gulls(ctx: CanvasRenderingContext2D, tick: number) {
+  for (let k = 0; k < 3; k++) {
+    const a = tick / (40 + k * 9) + k * 2.1, gx = Math.round(LIGHT_X - 30 + Math.cos(a) * (26 + k * 8)), gy = Math.round(HORIZON - 70 + Math.sin(a * 1.3) * 10 + k * 6), up = (tick >> 3) % 2 === k % 2;
+    ctx.fillStyle = C.steel3; ctx.fillRect(gx - 2, gy + (up ? 0 : 1), 2, 1); ctx.fillRect(gx + 1, gy + (up ? 0 : 1), 2, 1); ctx.fillStyle = C.ink; ctx.fillRect(gx, gy + 1, 1, 1);
+  }
+}
 /** Where his ship is at end-frame t: from just off the left edge, easing in under the light (null before she sails). */
 export function shipAt(t: number): number | null {
   if (t < END.ship) return null;
@@ -87,6 +111,7 @@ export function drawVoyageEnd(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: 
   ctx.fillStyle = C.ink; ctx.fillRect(LIGHT_X - 22, HORIZON - 8, W - LIGHT_X + 22, 10); ctx.fillRect(LIGHT_X - 3, HORIZON - 30, 6, 22);
   const answer = arrived && t - inAt < 40;
   ctx.fillStyle = answer ? C.steel3 : (tick >> 4) % 2 ? C.gold3 : C.gold2; ctx.fillRect(LIGHT_X - 2, HORIZON - 34, 4, 4);
+  if (answer) for (let k = 0; k < 6; k++) { const g = t - inAt, ang = k * 1.05 + g * 0.05, r = 4 + g * 0.6; if (g < 30) { ctx.fillStyle = k % 2 ? C.gold3 : C.gold2; ctx.fillRect(Math.round(LIGHT_X + Math.cos(ang) * r), Math.round(HORIZON - 32 + Math.sin(ang) * r * 0.6), 1, 1); } } // (sparks off the light as it answers)
   if (answer && (t - inAt) % 8 < 5) { ctx.fillStyle = C.gold3; ctx.fillRect(LIGHT_X - 14, HORIZON - 32, 10, 1); ctx.fillRect(LIGHT_X + 4, HORIZON - 32, 10, 1); ctx.fillRect(LIGHT_X - 9, HORIZON - 36, 5, 1); ctx.fillRect(LIGHT_X + 4, HORIZON - 36, 5, 1); }
   // the captains he felled, one by one: each frame arrives, then his emblem snaps in with his voice
   CAPTAINS.forEach((id, i) => {
@@ -117,19 +142,14 @@ export function drawVoyageEnd(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: 
     if (t >= lands) { pixels(ctx, TROPHY_ICONS[id], b.x, y, ICON); land(ctx, b.x, y, t - lands); }
     else if (own !== undefined && t >= END.carried) { const c = captainBox(own); star(ctx, c.x + 13, c.y + 28, b.x + 13, b.y + 13, (t - END.carried) / END.glint); }
   }
-  // his ship: in from the edge, easing in under the light; drawn at the scene's own scale, her masthead clear of the frames
+  // his ship: in from the edge, easing in under the light, in the hull and sail of his ship on the chart at twice the
+  // scene's pixel, and the hero on her bow with his blade up (the voyage's last picture is his: sakurai #095)
   const sx = shipAt(t);
   if (sx !== null) {
     const y = HORIZON + 2 + Math.round(Math.sin(tick / 18)), x = sx;
-    ctx.fillStyle = C.ink; ctx.fillRect(x - 16, y - 5, 34, 6); ctx.fillRect(x - 13, y - 8, 7, 3); ctx.fillRect(x + 12, y - 7, 6, 2);
-    ctx.fillStyle = C.wood1; ctx.fillRect(x - 15, y - 4, 32, 2);
-    ctx.fillStyle = C.ink; ctx.fillRect(x, y - 34, 1, 29); ctx.fillRect(x - 10, y - 28, 21, 1);
-    ctx.fillStyle = C.ink; ctx.fillRect(x - 10, y - 28, 20, 13); ctx.fillRect(x - 8, y - 16, 16, 10); // the sails' edge: they never melt into the sun
-    ctx.fillStyle = dawn > 0.3 ? C.wood4 : C.steel1; ctx.fillRect(x - 9, y - 27, 18, 11); ctx.fillRect(x - 7, y - 15, 14, 8);
-    ctx.fillStyle = C.wood3; ctx.fillRect(x - 9, y - 27, 18, 1);
-    ctx.fillStyle = C.red2; ctx.fillRect(x + 1, y - 37, 5, 2); // his pennant
-    if (!arrived) { ctx.fillStyle = C.sea4; ctx.fillRect(x - 26, y + 1, 9, 1); ctx.fillRect(x - 36, y + 2, 7, 1); } // her wake
+    drawHomeShip(ctx, x, y, dawn > 0.3, arrived, tick);
   }
+  if (dawn > 0.3) gulls(ctx, tick);
   // what the voyage opened in his log: the log's own cells (wood rim, as on its page) rise as she comes in; each one's
   // glint comes from where it was won (a flagship's captain, or his ship) and the thing snaps in with the log's sound
   const opened = endUnlocks(fl), cellsAt = inAt + END.rise;

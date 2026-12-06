@@ -46,7 +46,7 @@ export function price(w: Ware, fl?: RunFlow): number { const c = PORT.price[w.ki
 export function usable(fl: RunFlow, w: Ware): boolean {
   if (w.kind === "tech" || w.kind === "chainMod") return fl.build.chain.some((s) => s === null);
   if (w.kind === "talisman") return !fl.mods.some((m) => m.id === w.id);
-  if (w.kind === "surgeon") return fl.run.hp < 4 && !fl.mods.some((m) => m.id === "leaky-flask"); // («Пробитая фляга»: no surgeon will see him)
+  if (w.kind === "surgeon") return fl.run.hp < fl.run.maxHp && !fl.mods.some((m) => m.id === "leaky-flask"); // («Пробитая фляга»: no surgeon will see him)
   if (w.kind === "tattoo") return fl.build.tattoos.length < fl.build.chain.length;
   return true;
 }
@@ -57,7 +57,7 @@ export function apply(fl: RunFlow, w: Ware): void {
   if (w.kind === "slot") chain.push(null);
   if (w.kind === "talisman") fl.mods.push({ id: w.id, stacks: 1 });
   if (w.kind === "stores") fl.run.provisions += PORT.stores;
-  if (w.kind === "surgeon") fl.run.hp = 4;
+  if (w.kind === "surgeon") fl.run.hp = fl.run.maxHp;
   if (w.kind === "coins") fl.run.gold += HEIRLOOM.purse;
   if (w.kind === "trophy" && !fl.build.trophies.includes(w.id)) { fl.build.trophies.push(w.id); fl.build.charged[fl.build.trophies.length - 1] = true; }
 }

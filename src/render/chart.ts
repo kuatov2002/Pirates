@@ -3,7 +3,7 @@
 // the wind is pale streaks drifting across the whole chart; the hero's boat sits where he is and sails the leg he
 // chose. The stores are a row of barrels, his health the hearts, both top left.
 import type { RunFlow } from "../ui/runflow.ts";
-import { SAIL_FRAMES, DEATH_END } from "../ui/runflow.ts";
+import { SAIL_FRAMES, DEATH_END, crewOnChart } from "../ui/runflow.ts";
 import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
@@ -137,6 +137,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     const p = nodeXY(fl, n), open = opts.includes(n), done = run.visited.includes(n.id);
     if (run.state === "dead" && run.at === n.id) continue; // (where he went down: only his ship there, nothing over her)
     icon(ctx, n.kind === "boarding" ? n.ship! : n.kind, p.x, p.y, !open && !done && run.at !== n.id);
+    // a ship he may sail for: her crew as little men under her, so the bigger risk (and the richer ship) is seen
+    if (open && (n.kind === "boarding" || n.kind === "storm") && n.ship) { const men = crewOnChart(fl, n), x0 = Math.round(p.x - men * 2); for (let k = 0; k < men; k++) { ctx.fillStyle = C.ink; ctx.fillRect(x0 + k * 4, p.y + 7, 3, 5); ctx.fillStyle = C.red1; ctx.fillRect(x0 + k * 4 + 1, p.y + 8, 1, 1); ctx.fillStyle = C.steel2; ctx.fillRect(x0 + k * 4 + 1, p.y + 9, 1, 3); } }
     if (open && opts[fl.cursor] === n) {
       const pulse = (tick >> 3) % 2;
       ctx.fillStyle = C.gold2;
@@ -159,7 +161,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
     storesBarrel(ctx, 9 + i * 8, 40 - (fresh ? Math.round(fl.gainedT / 20) : 0));
   }
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < run.maxHp; i++) {
     const x = 10 + i * 10, y = 10, full = i < run.hp;
     ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
     ctx.fillStyle = fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);

@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { DEFAULT_KEYS } from "../src/input/keyboard.ts";
 
 const md = readFileSync("README.md", "utf8"), pkg = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
-const KEY_NAME: Record<string, string> = { KeyA: "A", KeyD: "D", KeyW: "W", KeyS: "S", Space: "Пробел", KeyJ: "J", KeyK: "K", KeyL: "L", ShiftLeft: "Shift", KeyI: "I", KeyO: "O", Escape: "Esc", KeyP: "P" };
+const KEY_NAME: Record<string, string> = { KeyA: "A", KeyD: "D", KeyW: "W", KeyS: "S", Space: "Пробел", KeyJ: "J", KeyK: "K", KeyL: "L", ShiftLeft: "Shift", KeyI: "I", KeyO: "O", Escape: "Esc", KeyP: "P", KeyZ: "Z", KeyX: "X", KeyC: "C", KeyV: "V", KeyE: "E", Enter: "Enter", Mouse0: "левая кнопка мыши", Mouse2: "правая кнопка мыши" };
 
 describe("README", () => {
   it("describes the game and how to run it", () => {

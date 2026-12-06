@@ -1,17 +1,19 @@
 import { A, type ActionName } from "../sim/actions.ts";
 
-// Default bindings. Remapping UI arrives in G9; this table is what it edits.
+// Default bindings (the ship's articles edit them). Besides the home row (J K L I O), the keys a browser player tries
+// first answer too: Z X C V E, Enter, and the mouse buttons ("Mouse0" left, "Mouse2" right): a first press never does
+// nothing (sakurai #104).
 export const DEFAULT_KEYS: Record<ActionName, string[]> = {
   left: ["KeyA", "ArrowLeft"],
   right: ["KeyD", "ArrowRight"],
   up: ["KeyW", "ArrowUp"],
   down: ["KeyS", "ArrowDown"],
   jump: ["Space"],
-  light: ["KeyJ"],
-  heavy: ["KeyK"],
-  parry: ["KeyL", "ShiftLeft"],
-  shoot: ["KeyI"],
-  hook: ["KeyO"],
+  light: ["KeyJ", "KeyZ", "Enter", "Mouse0"],
+  heavy: ["KeyK", "KeyX"],
+  parry: ["KeyL", "ShiftLeft", "KeyC", "Mouse2"],
+  shoot: ["KeyI", "KeyV"],
+  hook: ["KeyO", "KeyE"],
   pause: ["Escape", "KeyP"],
 };
 
@@ -30,6 +32,10 @@ export class Keyboard {
     });
     target.addEventListener("keyup", (e) => this.down.delete(e.code));
     target.addEventListener("blur", () => this.down.clear());
+    // the mouse's buttons as keys of their own (Mouse0 left, Mouse2 right); the right one opens no menu over the game
+    target.addEventListener("mousedown", (e) => { const c = `Mouse${e.button}`; this.last = c; this.down.add(c); });
+    target.addEventListener("mouseup", (e) => this.down.delete(`Mouse${e.button}`));
+    target.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
   /** Put the actions on these keys (the settings' rebinding). */

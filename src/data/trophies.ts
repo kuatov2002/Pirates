@@ -37,7 +37,11 @@ export const TROPHY_SLOTS = 2;
 export const TROPHY_TOLL_IMMUNE = 90; // frames a foe the hero's toll has knocked stands firm against the next one
 
 /** The trophy taught by this enemy type's attack (a captain may have more than one). */
-export const trophyFor = (type: string, attack: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type && TROPHIES[k].from.attack === attack);
+/** Blows that teach another's: at home the sparring dummy's slow practice stroke reads as the merchant guard's cleave,
+ * so the read and the taking (perfect parry, then the finisher) are learned on his own deck before the first voyage
+ * (sakurai #233: the hook in the first minutes). What is taken at home stays at home: a voyage sets out with its own. */
+export const TAUGHT: Readonly<Record<string, TrophyId>> = { "dummy:pell": "cleave" };
+export const trophyFor = (type: string, attack: string): TrophyId | undefined => TAUGHT[`${type}:${attack}`] ?? (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type && TROPHIES[k].from.attack === attack);
 
 /** The (first) trophy an enemy type can teach, and the attack of his that must be perfect-parried to read it. */
 export const trophyOf = (type: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type);

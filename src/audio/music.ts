@@ -121,27 +121,28 @@ type Rendered = { key: string; left: Float32Array<ArrayBuffer>; right: Float32Ar
  * Songs are rendered by a worker as they are first wanted; only the place's own (and its layer) are kept. */
 export class Music {
   private buffers = new Map<string, AudioBuffer>();
-  // rendered songs on their way into the game: copied in a second of sound per frame (all at once was a stutter)
+  // rendered songs on their way into the game: copied in 8 s of sound per frame (all at once was a stutter)
   private arriving: (Rendered & { buf: AudioBuffer | null; at: number })[] = [];
   private copyIn(): void {
     const job = this.arriving[0];
     if (!job) return;
     job.buf ??= this.mixer.ctx.createBuffer(2, job.left.length, job.rate);
-    const end = Math.min(job.left.length, job.at + job.rate);
+    const end = Math.min(job.left.length, job.at + job.rate * 8); // (8 s of sound a frame: a fraction of a millisecond, done in a few frames)
     job.buf.copyToChannel(job.left.subarray(job.at, end), 0, job.at); job.buf.copyToChannel(job.right.subarray(job.at, end), 1, job.at);
     job.at = end;
-    if (end === job.left.length) { this.arriving.shift(); if (job.key === this.want || job.key === `${this.want}:battle`) this.buffers.set(job.key, job.buf); }
+    if (end === job.left.length) { this.arriving.shift(); this.asked.delete(job.key); if (job.key === this.want || job.key === `${this.want}:battle`) this.buffers.set(job.key, job.buf); }
   }
   private asked = new Set<string>();
   private want: SongId | null = null;
-  private now: { id: SongId; song: Loop; battle: Loop | null } | null = null;
+  private now: { id: SongId; song: Loop; battle: Loop | null; from: number } | null = null; // (from: when her loop began)
   private fighting = false;
   private mixer: Mixer; private worker: Worker | null;
   constructor(mixer: Mixer, worker: Worker | null) {
     this.mixer = mixer; this.worker = worker;
     worker?.addEventListener("message", (e: MessageEvent<Rendered>) => {
-      const r = e.data; this.asked.delete(r.key);
-      if (r.key === this.want || r.key === `${this.want}:battle`) this.arriving.push({ ...r, buf: null, at: 0 }); // (a place left meanwhile: dropped)
+      // (still "asked" until it is copied in: else it would be asked for again every frame meanwhile)
+      const r = e.data;
+      if (r.key === this.want || r.key === `${this.want}:battle`) this.arriving.push({ ...r, buf: null, at: 0 }); else this.asked.delete(r.key); // (a place left meanwhile: dropped)
     });
     worker?.addEventListener("error", (e) => console.error("the music could not be rendered", e)); // (the game plays on without it)
   }
@@ -150,10 +151,10 @@ export class Music {
     for (const k of keys) if (!this.buffers.has(k) && !this.asked.has(k)) { this.asked.add(k); this.worker?.postMessage(k); }
     return keys.every((k) => this.buffers.has(k));
   }
-  private loop(buf: AudioBuffer, level: number, at: number, fadeIn: boolean): Loop {
+  private loop(buf: AudioBuffer, level: number, at: number, fadeIn: boolean, offset = 0): Loop {
     const ctx = this.mixer.ctx, gain = ctx.createGain(), src = ctx.createBufferSource();
     gain.gain.value = fadeIn ? 0 : level; if (fadeIn) gain.gain.setTargetAtTime(level, at, 0.15);
-    src.buffer = buf; src.loop = true; src.connect(gain); gain.connect(this.mixer.music); src.start(at);
+    src.buffer = buf; src.loop = true; src.connect(gain); gain.connect(this.mixer.music); src.start(at, offset);
     return { src, gain };
   }
   private fadeOut(l: Loop, t: number) {
@@ -173,11 +174,18 @@ export class Music {
       if (this.now) { this.fadeOut(this.now.song, 1); if (this.now.battle) this.fadeOut(this.now.battle, 1); this.now = null; }
       this.fighting = false;
       for (const k of [...this.buffers.keys()]) if (k !== id && k !== `${id}:battle`) this.buffers.delete(k); // (only the place's own are kept)
+      for (const j of this.arriving) if (j.key !== id && j.key !== `${id}:battle`) this.asked.delete(j.key);
       this.arriving = this.arriving.filter((j) => j.key === id || j.key === `${id}:battle`);
     }
-    if (id && !this.now && this.has(id)) {
-      const at = ctx.currentTime + 0.05, layer = this.buffers.get(`${id}:battle`);
-      this.now = { id, song: this.loop(this.buffers.get(id)!, 1, at, true), battle: layer ? this.loop(layer, 0, at, false) : null };
+    // the song starts as soon as it is in; its battle layer joins when it lands, at the song's place in the loop (the
+    // two are the same length, so they stay in step)
+    if (id) this.has(id);
+    if (id && !this.now && this.buffers.has(id)) this.now = { id, song: this.loop(this.buffers.get(id)!, 1, ctx.currentTime + 0.05, true), battle: null, from: ctx.currentTime + 0.05 };
+    const layer = id && this.now && !this.now.battle ? this.buffers.get(`${id}:battle`) : undefined;
+    if (layer && this.now) {
+      const at = ctx.currentTime + 0.05;
+      this.now.battle = this.loop(layer, 0, at, false, (at - this.now.from) % layer.duration);
+      this.fighting = false; // (its level is set below, to the fight as it is now)
     }
     if (this.now?.battle && fighting !== this.fighting) {
       this.fighting = fighting;

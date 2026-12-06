@@ -30,4 +30,8 @@ export const RUN = {
   flaskLoot: 1.5, // «Пробитая фляга»: a ship's coins ×this
   rumSway: 60, // «Бутылка рома»: frames he sways as he comes aboard the next ship
   crewEvery: 2,
+  // hearts back when a flagship's strongroom is taken (the next sea is not begun on his last heart: sakurai #211)
+  flagshipHeal: 2,
+  // the very first ship of a voyage always carries one of these (men whose blows can be parried)
+  parryable: ["deckhand", "merchant-guard"] as readonly string[],
 };
