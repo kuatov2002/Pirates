@@ -34,6 +34,7 @@ export interface RunFlow {
   hungerT: number; // a leg just paid in health: the hearts flash
   mended?: number; mendT?: number; // hearts given back by a flagship's strongroom, and how long they still fill on the chart
   port: Port | null; // on the quay
+  hulk?: { cursor: number; t: number } | null; // alongside a derelict: her strongbox (a heart) or her stores, chosen (D140)
   goldGained: number;
   reward: Reward | null; // a flagship taken: one of three things from her strongroom to choose before the next chart
   locked: ReadonlySet<string>; // what the ship's log has not yet opened (ship types, charms, blows)
@@ -270,6 +271,19 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
     if (!fl.reward && fl.mended) fl.mendT = MEND_FRAMES; // (its sound a beat later, after the strongroom's own: runStep)
     return s;
   }
+  if (fl.hulk) {
+    const h = fl.hulk; h.t++;
+    const dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
+    if (dir) { h.cursor = (h.cursor + dir + 2) % 2; return "uiMove"; }
+    if (!(pressed & (A.light | A.jump)) || h.t < 20) return null; // (a beat to see her before a press counts)
+    // her strongbox: the coins, and a heart paid diving for it (never the last); or her stores, without a scratch
+    const gold = h.cursor === 0 ? RUN.hulkGold[run.sea]! : 0, stores = h.cursor === 1 ? RUN.hulkStores : 0;
+    if (h.cursor === 0) run.hp = Math.max(1, run.hp - HEART);
+    fl.hulk = null; leaveNode(run, { provisions: stores, gold }); fl.cursor = 0;
+    fl.gained = stores; fl.goldGained = gold; fl.gainedT = NEW_STORES_FRAMES;
+    if (h.cursor === 0) fl.hungerT = 60; // (the hearts flash: the price paid)
+    return "loot";
+  }
   if (fl.port) {
     const s = stepPort(fl, fl.port, pressed);
     if (s === "buy") deed(fl, "port");
@@ -339,6 +353,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
     if (hungry) fl.hungerT = 60;
     if ((run.state as Run["state"]) === "dead") { fl.pause = 60; return null; }
     if (node.kind === "port") { fl.port = openPort(fl); return "bell"; } // the quay, its stalls, the harbour bell
+    if (node.kind === "hulk") { fl.hulk = { cursor: 0, t: 0 }; return hungry ? "hunger" : "uiPick"; } // alongside the derelict
     fl.world = boardingWorld(fl, node); // a boarding, the storm's ship or the flagship: aboard her
     return hungry ? "hunger" : null;
   }

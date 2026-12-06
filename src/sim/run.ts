@@ -6,7 +6,7 @@ import { HEALTH, HEART } from "../data/combat.ts";
 import { SEAS, RUN, type SeaId } from "../data/seas.ts";
 import type { ShipType } from "../data/modules.ts";
 
-export type NodeKind = "boarding" | "storm" | "port" | "flagship";
+export type NodeKind = "boarding" | "storm" | "port" | "flagship" | "hulk"; // hulk: a derelict adrift, no crew: a choice, not a fight (D140)
 export interface SeaNode { id: number; col: number; row: number; kind: NodeKind; ship?: ShipType["id"]; seed: number; next: number[]; rival?: string }
 export interface Sea { id: SeaId; nodes: SeaNode[]; cols: number }
 export interface Run {
@@ -42,7 +42,9 @@ export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> =
     const n = c === 0 ? 2 : int(r, 2, 3), lanes = [...Array(ROWS).keys()];
     for (let i = lanes.length - 1; i > 0; i--) { const j = int(r, 0, i); [lanes[i], lanes[j]] = [lanes[j]!, lanes[i]!]; } // Fisher-Yates: same order on every engine
     const rows = lanes.slice(0, n).sort((a, b) => a - b);
-    rows.forEach((row, i) => add(c, row, c === stormCol && i === 0 ? "storm" : "boarding"));
+    // a column away from the storm's, its lowest lane: a derelict adrift (no draw of its own: the chart's draws stay as they were)
+    const hulkCol = stormCol + 1 <= boardings - 1 ? stormCol + 1 : stormCol - 1;
+    rows.forEach((row, i) => add(c, row, c === stormCol && i === 0 ? "storm" : c === hulkCol && c > 0 && rows.length > 1 && i === rows.length - 1 ? "hulk" : "boarding"));
   }
   add(boardings, 1, "port");
   add(boardings + 1, 1, "flagship");

@@ -22,6 +22,7 @@ export const SHIP_ICONS: Record<string, readonly string[]> = {
   ghost: [".....#.......", "....#g.#.....", "...#g.g#.....", "...#.gg#.....", "....#w#......", "#w.wwww.www.#", ".#ww.wwwww#..", "..##.###.##..", "............."],
   storm: ["...#####.....", "..#kkkkk##...", ".#kkkkkkkk#..", "#kkkkkkkkkk#.", ".##########..", "....#o#......", "...#o#.......", "....#o#......", ".....#......."],
   port: [".....###.....", ".....#l#.....", "....#####....", ".....#w#.....", ".....#w#.....", "....#www#....", "#####www#####", "#sssssssssss#", "#############"],
+  hulk: [".....#.......", "....#w#......", "....#w#..#...", "...#.w#.#k#..", "#w.#ww##wkw#.", ".#ww.wwwww.#.", "..#w#ww.w#w#.", "...##.#####..", "............."], // a derelict: a snapped mast, a rag, holes
   flagship: ["..o#..o#..o#.", ".#s#.#s#.#s#.", "#sss#sss#sss#", "#sss#sss#sss#", ".#w#.#w#.#w#.", "#wwwwwwwwwww#", "#o#w#o#w#o#w#", ".#wwwwwwwww#.", "..#########.."],
 };
 export const SHIP_PAL: Record<string, string> = { "#": C.ink, w: C.wood2, s: C.steel3, r: C.red2, o: C.gold2, g: C.sea5, k: C.steel1, l: C.gold3 };

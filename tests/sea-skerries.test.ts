@@ -10,7 +10,7 @@ function crews(sea: number, seeds = 30) {
   const out: { kind: string; ship?: string; sea?: string; foes: string[] }[] = [];
   for (let seed = 1; seed <= seeds; seed++) {
     const fl = startRun(seed); fl.run.sea = sea;
-    for (const n of fl.run.seas[sea]!.nodes) if (n.kind !== "port") { const w = boardingWorld(fl, n); out.push({ kind: n.kind, ship: n.ship, sea: w.sea, foes: w.foes.map((f) => enemyType(f.type).sea) }); }
+    for (const n of fl.run.seas[sea]!.nodes) if (n.kind !== "port" && n.kind !== "hulk") { /* (a derelict is not boarded: D140) */ const w = boardingWorld(fl, n); out.push({ kind: n.kind, ship: n.ship, sea: w.sea, foes: w.foes.map((f) => enemyType(f.type).sea) }); }
   }
   return out;
 }

@@ -35,6 +35,9 @@ export const RUN = {
   // hearts back when an ordinary ship is taken, by sea: in the first sea the prize's surgeon binds a wound (a naive
   // first voyage lost two hearts a ship and died on the second or third, inside half a minute: D127)
   takenHeal: [1, 0, 0] as const,
+  // a derelict adrift (D140): into her flooded hold for her strongbox, at the price of a heart; or her stores, safely
+  hulkGold: [5, 7, 9] as const, // coins in her strongbox, by sea
+  hulkStores: 3, // barrels of her stores
   // the very first ship of a voyage always carries one of these (men whose blows can be parried)
   parryable: ["deckhand", "merchant-guard"] as readonly string[],
 };
