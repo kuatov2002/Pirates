@@ -24,6 +24,7 @@ export interface RunFlow {
   cursor: number; // which of the chart's choices is picked
   sailing: { to: SeaNode; t: number } | null; // the leg being sailed on the chart
   world: World | null; // the ship being fought on
+  endT: number; // frames the won voyage's end has been playing
   pause: number; // frames left on a beat (a won ship, a port's rest, the death of the run)
   lastHeld: number;
   gained: number; gainedT: number; // stores just come aboard, and how long they still show as new
@@ -36,16 +37,19 @@ export interface RunFlow {
   keepsake: TrophyId | null; // the last captain's blow taken on this voyage (the log keeps it as an heirloom)
   sway?: boolean; // «Бутылка рома»: the rum after the last ship: he comes aboard the next one swaying
 }
-export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home";
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "farStrike" | "taken";
 export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
-export const VOYAGE_WON = 180; // the won voyage's screen holds this long before a press can take him home: longer than a
+// the end of a won voyage (render/voyageend.ts): the captains' emblems from `captain`, `gap` apart, his own blows at
+// `carried`, his ship sailing in from `ship`, the sun up from `dawn`
+export const END = { captain: 40, gap: 50, carried: 200, ship: 230, sail: 240, dawn: 230, fade: 16 };
+export const VOYAGE_WON = END.ship + END.sail + 20; // (a press takes him home only once she has come in under the light) // the won voyage's screen holds this long before a press can take him home: longer than a
 // death's 60, so the attack still being mashed after the last kill does not skip it (it lasted two frames)
 
 export function startRun(seed: number, locked: ReadonlySet<string> = new Set()): RunFlow {
-  return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
+  return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, endT: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
 }
 
 const carried = (fl: RunFlow, id: string) => fl.mods.some((m) => m.id === id);
@@ -151,7 +155,16 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   if (fl.gainedT > 0) fl.gainedT--;
   if (fl.hungerT > 0) fl.hungerT--;
   if (run.state === "dead" || run.state === "won") {
-    if (fl.pause > 0) { fl.pause--; return null; }
+    // the voyage's end plays on: a bell for each captain as he comes up, the stores' clink as his own blows do
+    let s: FlowSound | null = null;
+    if (run.state === "won") {
+      const t = fl.endT++;
+      // each captain with his own voice: the admiral's horn, the abbot's great bell, the commodore's far thunder
+      if (t >= END.captain && t < END.captain + 3 * END.gap && (t - END.captain) % END.gap === 0) s = (["horn", "greatToll", "farStrike"] as const)[(t - END.captain) / END.gap]!;
+      if (t === END.carried && fl.build.trophies.length) s = "taken"; // (his own blows: a bell a fifth up; none taken, no sound)
+      if (t === END.ship + END.sail) s = "bell"; // she comes in under the light and the harbour bell answers
+    }
+    if (fl.pause > 0) { fl.pause--; return s; }
     if (pressed & (A.light | A.jump)) return "home"; // back aboard his own ship
     return null;
   }
@@ -179,6 +192,8 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       deed(fl, "first-ship");
       if (node.kind === "storm") deed(fl, "storm");
       if (node.kind === "flagship" && run.sea === 0) deed(fl, "flagship");
+      if (node.kind === "flagship" && run.sea === 1) deed(fl, "skerries");
+      if (node.kind === "flagship" && run.sea === 2) deed(fl, "voyage");
       // («Пробитая фляга»: no surgeon will see him, but he strips a ship of half again her coin)
       const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = Math.round((int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse) * (carried(fl, "leaky-flask") ? RUN.flaskLoot : 1)); // and the coins he gathered from her chest
       // («Бутылка рома»: a pull from her stores: a heart back, and he comes aboard the next ship swaying)

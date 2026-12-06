@@ -111,7 +111,7 @@ export class Presenter {
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
   /** (won: the way home after a won voyage has its own bell; after a death it is the restart) */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "farStrike" | "taken", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }

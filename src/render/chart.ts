@@ -7,6 +7,7 @@ import { SAIL_FRAMES } from "../ui/runflow.ts";
 import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
+import { drawVoyageEnd } from "./voyageend.ts";
 
 // 13x9 icons: # ink outline, w hull wood, s sail, r red, o gold, g pale ghost-green, k storm grey, l lamp
 export const SHIP_ICONS: Record<string, readonly string[]> = {
@@ -135,8 +136,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   for (let s = 0; s <= run.sea; s++) { const x = W - 16 - s * 12, y = 8; ctx.fillStyle = C.gold1; ctx.fillRect(x, y, 1, 8); ctx.fillRect(x - 3, y + 6, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1); ctx.fillRect(x - 3, y + 5, 1, 1); ctx.fillRect(x + 3, y + 5, 1, 1); }
   if (run.state === "dead" || run.state === "won") {
     ctx.globalAlpha = 0.6; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
-    // the end of a voyage: the boat sunk or the three anchors in gold; a press sets out again
-    if (run.state === "won") icon(ctx, "flagship", W / 2, H / 2, false);
+    // the end of a voyage: the boat sunk; a won one has its own sequence (render/voyageend.ts)
+    if (run.state === "won") { drawVoyageEnd(ctx, fl, tick); return; }
     else { ctx.fillStyle = C.sea4; for (let i = 0; i < 9; i++) ctx.fillRect(W / 2 - 8 + i * 2, H / 2 + (i % 2), 1, 1); }
   }
 }

@@ -14,6 +14,8 @@ export const ENTRIES: readonly Entry[] = [
   { id: "yard", deed: "a yard brought down", unlock: { kind: "talisman", id: "scorched-palms" } },
   { id: "flagship", deed: "the Baltic flagship taken", unlock: { kind: "heirloom", id: "hanger" } },
   { id: "deep", deed: "the second sea reached", unlock: { kind: "ship", id: "ghost" } },
+  { id: "skerries", deed: "the Skerries flagship taken", unlock: { kind: "talisman", id: "pilot-lantern" } },
+  { id: "voyage", deed: "the three seas sailed: the Strait flagship taken", unlock: { kind: "tech", id: "corkscrew" } }, // (shown at the quay as he comes home, D109)
 ];
 
 /** Everything an entry opens: locked until its deed is done. */

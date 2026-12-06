@@ -135,6 +135,7 @@ export const SFX = {
   guardUp: [0.7, 0, 1400, 0, 0.03, 0.4, 1, 1.6, 0, 0, 200, 0.03, 0, 0, 30, 0, 0.05, 0.6, 0.1], // steel brought up into a guard: a clear ring, no rush of air
   farStrike: [0.6, 0.15, 60, 0.02, 0.3, 1.0, 4, 0.8, -1, 0, 0, 0, 0, 3, 0, 0.2, 0.15, 0.5, 0.3], // the storm's lightning at a masthead: a darker, rolling crack, not the rod's
   layHigh: [0.9, 0, 660, 0, 0.12, 0.25, 2, 1, 0, 0, 330, 0.06, 0, 0, 0, 0, 0, 0.7, 0.05, 0.2], // the battery laid high: the danger tell a fifth up
+  taken: [0.8, 0, 784, 0, 0.15, 0.9, 1, 1.4, 0, 0, 392, 0.1, 0, 0, 3, 0, 0.12, 0.6, 0.25], // his own blows carried home: a bell a fifth above the harbour's, bright
   homecoming: [0.6, 0, 392, 0.03, 0.35, 0.8, 0, 1.4, 0, 0, 196, 0.12, 0.18, 0, 2, 0, 0.08, 0.6, 0.25], // back aboard his own ship after a won voyage: a two-note bell, warmer than the restart after a death
 } as const satisfies Record<string, readonly number[]>;
 

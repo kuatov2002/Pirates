@@ -20,7 +20,7 @@ function asWare(u: Unlock, j: Journal): Ware | null {
 
 export function drawJournal(ctx: CanvasRenderingContext2D, j: Journal, tick: number): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const cols = 4, cell = 22, pw = cols * cell + 16, ph = 2 * cell + 16, x0 = Math.round(W / 2 - pw / 2), y0 = 24;
+  const cols = 5, cell = 22, pw = cols * cell + 16, ph = 2 * cell + 16, x0 = Math.round(W / 2 - pw / 2), y0 = 24;
   // the open book: two parchment pages and a spine
   ctx.fillStyle = C.wood0; ctx.fillRect(x0 - 3, y0 - 3, pw + 6, ph + 6);
   ctx.fillStyle = C.gold3; ctx.fillRect(x0, y0, pw, ph);
