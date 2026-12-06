@@ -147,6 +147,7 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   band(ctx, C.sea4, x0, x1, 150, 1, cx, tan);
   band(ctx, C.sea2, x0, x1, 170, level.h - 170 + pad, cx, tan);
   if (sea === "skerries") { paintSkerries(ctx, level, x0, x1, tan, cx, pad, tick, bell); return; }
+  if (sea === "strait") { paintStrait(ctx, level, x0, x1, tan, cx, pad, tick, bell); return; }
   // far ships on the horizon: hull, masts and two sails in two values, a few per ship's seed, drifting at a fifth of
   // the camera's pace so they read as far off
   const seed = level.ship?.seed ?? 1, par = x0 * 0.8;
@@ -199,6 +200,48 @@ function paintSkerries(ctx: CanvasRenderingContext2D, level: Level, x0: number, 
   // and a haze lying on the water at the horizon, the whole way across
   ctx.globalAlpha = 0.45; band(ctx, C.sea5, x0, x1, 146, 8, cx, tan); ctx.globalAlpha = 0.25; band(ctx, C.sea5, x0, x1, 154, 6, cx, tan); ctx.globalAlpha = 1;
 }
+/** The Storm Strait behind the ship: a low lid of cloud scudding across, the haze gone a cold green, whitecaps
+ * breaking on the swell, men-of-war on the horizon with their rows of ports; now and then lightning far off (flash:
+ * frames left of it), the sky lit and a bolt to the sea. Behind the hull and in dark values: the fighters on the
+ * yards stay lighter than all of it. */
+function paintStrait(ctx: CanvasRenderingContext2D, level: Level, x0: number, x1: number, tan: number, cx: number, pad: number, tick: number, flash: number) {
+  ctx.globalAlpha = 0.4; ctx.fillStyle = C.steel1; ctx.fillRect(x0, -pad, x1 - x0, 150 + pad); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.35; band(ctx, C.sea3, x0, x1, 112, 38, cx, tan); ctx.globalAlpha = 1;
+  const seed = level.ship?.seed ?? 1, span = x1 - x0;
+  // the cloud: ragged dark rows driven across, the lower ones faster
+  // (the lid itself heavy at the top, where nobody climbs; thinning down towards the yards and the horizon)
+  for (let y = 0; y < 34; y += 2) { ctx.globalAlpha = 0.5 * (1 - y / 34); ctx.fillStyle = C.sea0; ctx.fillRect(x0, y - pad, span, 2 + (y === 0 ? pad : 0)); }
+  ctx.globalAlpha = 1;
+  for (let k = 0; k < 12; k++) {
+    const y = 2 + k * 7 + ((seed + k * 5) % 5), w = 100 + ((seed * 7 + k * 31) % 6) * 20, speed = 0.25 + (k % 3) * 0.15;
+    const x = x0 + ((((seed * 41 + k * 113) % 520) + tick * speed) % (span + w * 2)) - w;
+    ctx.globalAlpha = k < 5 ? 0.6 : 0.4;
+    for (let r = 0; r < 6; r++) { const inset = Math.abs(r - 2.5) * 10 + ((k + r) % 2) * 4; rect(ctx, r < 2 ? C.steel0 : C.sea0, x + inset, y + r, w - inset * 2, 1); }
+    ctx.globalAlpha = 1;
+  }
+  // men-of-war on the horizon: a long hull with a row of ports, three masts, close-reefed
+  const par = x0 * 0.8;
+  for (let k = 0; k < 2; k++) {
+    const sx = Math.round(par + ((seed * 89 + k * 233) % 500) - 10);
+    if (sx + 30 < x0 || sx - 30 > x1) continue;
+    const sy = 150 + Math.round(-(sx - cx) * tan) - 2;
+    rect(ctx, C.sea0, sx - 26, sy - 6, 52, 7); rect(ctx, C.sea0, sx - 22, sy - 9, 14, 3); rect(ctx, C.sea0, sx + 14, sy - 8, 10, 2);
+    for (let i = 0; i < 8; i++) rect(ctx, C.steel1, sx - 21 + i * 6, sy - 4, 2, 1);
+    for (const [mx, mh] of [[-12, 30], [2, 36], [15, 26]] as const) { rect(ctx, C.sea0, sx + mx, sy - 6 - mh, 1, mh); rect(ctx, C.sea1, sx + mx - 5, sy - 2 - mh, 11, 3); }
+  }
+  // whitecaps on the swell: short bright dashes that break and fade
+  for (let k = 0; k < 28; k++) {
+    const life = (tick + k * 23) % 90; if (life > 40) continue;
+    const x = x0 + ((k * 67 + Math.floor((tick + k * 23) / 90) * 151) % Math.max(1, span)), y = 152 + ((k * 13) % 16) + Math.round(-(x - cx) * tan);
+    ctx.globalAlpha = life < 10 ? 0.9 : 0.9 - (life - 10) / 34; rect(ctx, C.sea5, x, y, 3 + (k % 3), 1); ctx.globalAlpha = 1;
+  }
+  if (flash > 0) {
+    // the far strike: the sky lit for a moment, a thin bolt from the cloud to the sea at a fixed spot of the horizon
+    ctx.globalAlpha = Math.min(0.5, flash / 12); ctx.fillStyle = C.steel3; ctx.fillRect(x0, -pad, span, 150 + pad); ctx.globalAlpha = 1;
+    if (flash > 4) { let x = x0 + span * 0.72, y = 40; ctx.fillStyle = C.steel3; while (y < 148) { const nx = x + ((Math.round(y) * 7 + seed) % 9) - 4; for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(x + ((nx - x) * i) / 6), Math.round(y + i), 1, 1); x = nx; y += 6; } }
+  }
+}
+
 /** Where the monastery's islet stands, past the camera's left edge at a fifth of its pace (on screen at any camera). */
 const SKERRY_MONASTERY = 120;
 

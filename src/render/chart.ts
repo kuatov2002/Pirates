@@ -74,6 +74,13 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     for (let r = 0; r < 6; r++) { const inset = Math.abs(r - 2.5) * 10; ctx.fillStyle = r % 2 ? C.steel2 : C.sea5; ctx.fillRect(Math.round(x + inset), y + r, Math.round(w - inset * 2), 1); }
     ctx.globalAlpha = 1;
   }
+  // the Storm Strait: squalls of slanting rain sweep across the chart, under the legs and the ships
+  if (run.sea === 2) for (let k = 0; k < 5; k++) {
+    const w = 60 + (k % 2) * 30, y0 = 36 + ((k * 53) % (H - 80)), x = ((k * 149 + tick * (0.3 + (k % 3) * 0.1)) % (W + w)) - w;
+    ctx.globalAlpha = 0.25; ctx.fillStyle = C.sea5;
+    for (let i = 0; i < w; i += 5) for (let j = 0; j < 28; j += 7) ctx.fillRect(Math.round(x + i + ((j + tick) % 7) - j / 2), y0 + j + ((i * 3) % 5), 1, 4);
+    ctx.globalAlpha = 1;
+  }
   // legs: visited path solid, the legs open now dotted and bright with their cost in barrel pips, the rest faint
   const opts = run.state === "chart" && !fl.sailing ? choices(run) : [];
   const fair = run.charms?.includes("needleless-compass") ? fairLegs(run) : [];

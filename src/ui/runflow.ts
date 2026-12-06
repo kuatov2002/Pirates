@@ -5,6 +5,7 @@ import { A } from "../sim/actions.ts";
 import { createWorld, beginBoarding, type World } from "../sim/world.ts";
 import { generateShip, shipCrew } from "../sim/shipgen.ts";
 import { startStorm } from "../sim/storm.ts";
+import { boardIn } from "../sim/props.ts";
 import { rigFlagship } from "../sim/boss.ts";
 import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
@@ -93,7 +94,7 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // («Долг ганзе»: a merchant's crew knows the debtor: they strike as he comes over the rail)
   if (carried(fl, "hansa-debt") && type === "merchant") w.charms.debt = 1;
   w.wind = fl.run.wind; // the voyage's wind blows across her deck too («По ветру»)
-  w.sea = SEAS[fl.run.sea]!.id;
+  boardIn(w, SEAS[fl.run.sea]!.id); // her sea: its sky, and in the Strait the spray on her powder
   if (node.kind === "storm") startStorm(w); // the storm node: the same boarding, in a gale
   beginBoarding(w);
   return w;

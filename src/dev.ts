@@ -1,3 +1,4 @@
+import { boardIn } from "./sim/props.ts";
 import { createWorld, beginBoarding } from "./sim/world.ts";
 import { A, type ActionName } from "./sim/actions.ts";
 import { SCENARIOS, type Scenario } from "./data/scenarios.ts";
@@ -174,7 +175,7 @@ export function installDevHook(game: Game): void {
         const seed = Number(seedStr ?? 1), { level } = generateShip(seed, type as ShipType["id"]);
         const types = shipCrew(seed, type as ShipType["id"], level.spawns?.length ?? 2).join(",");
         game.world = createWorld(seed, types, level);
-        if (sea === "baltic" || sea === "skerries" || sea === "strait") game.world.sea = sea;
+        if (sea === "baltic" || sea === "skerries" || sea === "strait") boardIn(game.world, sea);
         if (id.startsWith("board:")) beginBoarding(game.world);
         if (id.startsWith("storm:")) startStorm(game.world);
         game.prev.clear(); queue.length = 0; bot = null; voyager = null; game.paused = true;

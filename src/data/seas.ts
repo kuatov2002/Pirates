@@ -10,6 +10,9 @@ export const SEAS: { id: SeaId; name_ru: string; ships: ShipType["id"][]; boardi
   { id: "strait", name_ru: "Штормовой пролив", ships: ["warship", "fireship", "warship"], boardings: [5, 6] }, // iron, wet powder
 ];
 
+// the Storm Strait's sea rule: the share of the powder on a warship's open decks the spray has soaked (D096)
+export const STRAIT = { soaked: 0.5 };
+
 export const RUN = {
   provisions: 10, // the hold's stores at the start of a run
   legCost: 1, // provisions a leg of sailing costs

@@ -31,6 +31,7 @@ export interface Settings { shake: number; flash: number }
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 // each talisman rings with its family's voice
+const FAR_STORM = 600, THUNDER_LAG = 24; // the Strait: frames between far strikes, and how long after the flash the thunder comes
 const FOG_BELL = 720; // frames between the far bell's tolls in the Skerries
 const TALISMAN_VOICE: Record<string, SfxName> = { "salt-compass": "talismanRail", "sea-salt": "talismanRail", "fuse-teeth": "talismanPowder", "scorched-palms": "talismanPowder", "witch-knot": "talismanRope", recoil: "talismanPistol" };
 
@@ -56,7 +57,7 @@ export class Presenter {
   private landedAt = new Map<number, number>();
   private telegraphs = new Map<number, Telegraph>();
   private trophyFlash = 0;
-  private fogBell = 0; // frames the far monastery bell has left to ring (its belfry glints)
+  private fogBell = 0; // frames left of the far thing behind the ship: the Skerries' bell ringing (its belfry glints), the Strait's far strike
   private flickerX = 0; private flickerT = 0; private boltX = 0; private boltY = 0; private boltT = 0;
   private hudTrophies: readonly TrophyId[] = [];
   private hudCharged: readonly boolean[] = [];
@@ -115,6 +116,8 @@ export class Presenter {
     // in the Skerries a monastery bell tolls far off in the fog, now and then: low, soft-edged, never a monk's toll
     if (this.fogBell > 0) this.fogBell--;
     if (w.sea === "skerries" && (w.tick + w.seed * 37) % FOG_BELL === FOG_BELL - 1) { this.snd("fogBell", W * 0.2, 0.8); this.fogBell = 90; }
+    // in the Strait lightning strikes far off now and then: the light first, the thunder a long beat after it
+    if (w.sea === "strait") { const t = (w.tick + w.seed * 53) % FAR_STORM; if (t === FAR_STORM - 1) this.fogBell = 12; if (t === THUNDER_LAG) this.snd("thunderFar", W * 0.72, 0.9); }
     for (const e of w.events) {
       switch (e.t) {
         case "step": this.snd("step", e.x, e.kind === "player" ? 1 : 0.6); break;
@@ -386,7 +389,7 @@ export class Presenter {
       if (Math.abs(b.vx) > 0.2) { this.drawRollingBarrel(ctx, b, w.tick); continue; }
       drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
       if (b.wet) { // soaked powder: the staves run dark and drip (lit, it only fizzles)
-        ctx.globalAlpha = 0.45; ctx.fillStyle = C.sea1; ctx.fillRect(b.x - 5, b.y - 12, 10, 11); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.6; ctx.fillStyle = C.sea1; ctx.fillRect(b.x - 6, b.y - 14, 12, 13); ctx.globalAlpha = 0.8; ctx.fillStyle = C.sea4; ctx.fillRect(b.x - 4, b.y - 13, 1, 10); ctx.globalAlpha = 1;
         ctx.fillStyle = C.sea4; ctx.fillRect(b.x - 3 + ((b.id * 3) % 6), b.y - 1 + ((w.tick + b.id * 7) % 40 >> 3), 1, 1);
       }
     }

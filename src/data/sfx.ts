@@ -123,6 +123,7 @@ export const SFX = {
   brace: [0.7, 0.1, 160, 0, 0.12, 0.2, 4, 1, -2, 0, 0, 0, 0, 10, 0, 0, 0, 0.5, 0.05],
   restart: [0.5, 0, 300, 0.02, 0.1, 0.2, 0, 1, 8],
   fogBell: [0.5, 0, 196, 0.08, 0.3, 1.6, 0, 1.2, 0, 0, 98, 0.25, 0, 0, 2, 0, 0.25, 0.4, 0.3], // a monastery bell far off in the fog: low, a soft swell instead of a strike, a long echo
+  thunderFar: [0.7, 0.1, 50, 0.12, 0.5, 1.6, 4, 1, -0.5, 0, 0, 0, 0, 2.5, 0, 0, 0.15, 0.5, 0.4], // thunder far off in the Strait: a soft-edged low rumble, rolling on
   homecoming: [0.6, 0, 392, 0.03, 0.35, 0.8, 0, 1.4, 0, 0, 196, 0.12, 0.18, 0, 2, 0, 0.08, 0.6, 0.25], // back aboard his own ship after a won voyage: a two-note bell, warmer than the restart after a death
 } as const satisfies Record<string, readonly number[]>;
 

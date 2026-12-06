@@ -8,9 +8,20 @@ import { hurtPlayer, hurtFoe } from "./combat.ts";
 import { carries, charmFired } from "./mods.ts";
 import type { World, Barrel, Cargo, Yard, Chest, Player } from "./types.ts";
 import { next, int } from "./rng.ts";
+import { DECK_Y } from "./shipgen.ts";
+import { STRAIT, type SeaId } from "../data/seas.ts";
 
 export function createBarrels(level: Level): Barrel[] {
   return level.barrels.map((b, i) => ({ id: 100 + i, x: b.x, y: b.y, alive: true, fuse: 0, vx: 0, vy: 0, roll: 0 }));
+}
+
+/** What a ship carries from the sea she is boarded in. In the Storm Strait the spray soaks part of the powder on
+ * her open decks: those barrels fizzle when lit (a fireship keeps hers under tarpaulin; a hold's stays dry). Drawn
+ * from her seed and each barrel's id, never from the fight's PRNG. */
+export function boardIn(w: World, sea: SeaId): void {
+  w.sea = sea;
+  if (sea !== "strait" || w.level.ship?.type === "fireship") return;
+  for (const b of w.barrels) if (b.y <= DECK_Y + 0.5 && ((Math.imul(w.seed ^ 0x5bd1e995, 31) + Math.imul(b.id, 2654435761)) >>> 0) % 1000 < STRAIT.soaked * 1000) b.wet = true;
 }
 
 export function ignite(b: Barrel, frames: number): void {
