@@ -40,6 +40,11 @@ export interface AttackDef {
   bleed?: boolean; // the wound keeps bleeding (chain modifier «Ржавчина»)
   lift?: boolean; // a clean hit throws him up off his feet (chain modifier «Подъём»)
   stun?: boolean; // a clean hit sets him reeling a moment («Удар рукоятью»)
+  plunge?: boolean; // thrown in the air, the hero drops onto it and it lands with him («Нисходящий рез»)
+  dirk?: boolean; // instead of a blade, a dirk thrown from the off hand on the first live frame («Бросок кортика»)
+  disarm?: boolean; // a clean hit takes his weapon a while: he cannot strike («Зацеп гардой»)
+  through?: boolean; // the rush carries the hero through the man, bodies not parted («Толчок плечом»)
+  splinter?: boolean; // along the planks: splinters fly, a barrel in reach is split and lit («Палубный срез»)
   pierce?: boolean; // goes on through the man struck to the next in line, once each («Штопор»)
   pull?: boolean; // a clean hit drags him in to the hero (chain modifier «Крюк в клинке»)
   refund?: boolean; // a clean hit loads an empty pistol (chain modifier «Возврат»)
@@ -72,6 +77,12 @@ export const PLAYER_ATTACKS = {
   spincut: a({ trail: "sweep", id: "spincut", startup: 8, active: 6, recovery: 14, reach: [2, 30], height: [-38, -8], damage: 9, posture: 10, blockPosture: 10, knockback: 1.6, hitstop: 4, trauma: 0.26, parryable: true, step: 0.3, heavy: false, mirror: true }), // «Разворотный рез»: all the way round
   bootkick: a({ trail: "none", id: "bootkick", startup: 7, active: 3, recovery: 14, reach: [4, 26], height: [-26, -4], damage: 3, posture: 16, blockPosture: 24, knockback: 3.6, hitstop: 5, trauma: 0.3, parryable: true, step: 0.6, heavy: false }), // «Пинок сапогом»: a shove with the boot, hard enough to send a man over a low rail
   hiltstrike: a({ trail: "none", id: "hiltstrike", startup: 4, active: 2, recovery: 12, reach: [2, 20], height: [-40, -24], damage: 4, posture: 14, blockPosture: 18, knockback: 0.8, hitstop: 6, trauma: 0.26, parryable: true, step: 0.4, heavy: false, stun: true }), // «Удар рукоятью»: to the face: he reels a moment
+  fallcut: a({ trail: "heavy", id: "fallcut", startup: 8, active: 4, recovery: 16, reach: [0, 28], height: [-30, 6], damage: 14, posture: 18, blockPosture: 18, knockback: 1.4, hitstop: 7, trauma: 0.4, parryable: true, step: 0, heavy: true, stove: true, plunge: true }), // «Нисходящий рез»: from a jump, straight down; it stoves in the planks over a hold
+  dirk: a({ trail: "none", id: "dirk", startup: 6, active: 1, recovery: 14, reach: [0, 0], height: [0, 0], damage: 8, posture: 6, blockPosture: 4, knockback: 1.2, hitstop: 3, trauma: 0.18, parryable: true, step: 0, heavy: false, dirk: true }), // «Бросок кортика»: thrown from the off hand; it parts a halyard on its way
+  disarm: a({ trail: "light", id: "disarm", startup: 6, active: 3, recovery: 14, reach: [4, 28], height: [-36, -16], damage: 2, posture: 10, blockPosture: 30, knockback: 0.6, hitstop: 6, trauma: 0.28, parryable: true, step: 0.5, heavy: false, disarm: true }), // «Зацеп гардой»: the guard hooks his blade out of his hand
+  ram: a({ trail: "none", id: "ram", startup: 6, active: 6, recovery: 14, reach: [0, 22], height: [-36, -10], damage: 4, posture: 26, blockPosture: 30, knockback: 2.8, hitstop: 5, trauma: 0.34, parryable: true, step: 3.0, heavy: false, through: true }), // «Толчок плечом»: a rush with the shoulder, through him
+  whirlspin: a({ trail: "sweep", id: "whirlspin", startup: 8, active: 30, recovery: 16, reach: [2, 30], height: [-40, -10], damage: 5, posture: 6, blockPosture: 8, knockback: 1.4, hitstop: 3, trauma: 0.2, parryable: true, step: 1.3, heavy: false, rehit: 10, mirror: true }), // «Вертушка»: turn after turn, walking on
+  deckslash: a({ trail: "low", id: "deckslash", startup: 9, active: 3, recovery: 16, reach: [4, 40], height: [-14, 0], damage: 7, posture: 14, blockPosture: 12, knockback: 1.2, hitstop: 5, trauma: 0.32, parryable: true, step: 0.8, heavy: false, splinter: true }), // «Палубный срез»: along the planks: splinters fly, barrels split
   corkscrew: a({ trail: "thrust", id: "corkscrew", startup: 10, active: 4, recovery: 16, reach: [6, 52], height: [-34, -16], damage: 11, posture: 10, blockPosture: 12, knockback: 1.4, hitstop: 4, trauma: 0.3, parryable: true, step: 2.0, heavy: false, pierce: true }), // «Штопор»: a twisting point through every man in its line
   pommel: a({ trail: "none", id: "pommel", startup: 4, active: 2, recovery: 12, reach: [2, 22], height: [-40, -20], damage: 2, posture: 34, blockPosture: 40, knockback: 2.4, hitstop: 5, trauma: 0.28, parryable: true, step: 0.5, heavy: false }),
   // trophy techniques (src/data/trophies.ts): a foe's signature, read with a perfect parry and taken with a finisher

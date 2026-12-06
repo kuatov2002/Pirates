@@ -4,7 +4,7 @@
 import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
 import { OVERBOARD } from "./combat.ts";
 
-export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop" | "risecut" | "dthrust" | "spincut" | "bootkick" | "hiltstrike" | "corkscrew";
+export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop" | "risecut" | "dthrust" | "spincut" | "bootkick" | "hiltstrike" | "corkscrew" | "fallcut" | "dirk" | "disarm" | "ram" | "whirlspin" | "deckslash";
 export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust" | "long-reach" | "quickdraw" | "breach" | "overboard-push" | "uplift" | "hooked-blade" | "bosun-pause" | "refund" | "chain-hit" | "mirror" | "echo" | "rope-cutter" | "powder-charge" | "deflector" | "drench" | "windward";
 export type Slot = TechId | ChainModId | null;
 
@@ -22,6 +22,12 @@ export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> 
   bootkick: { name_ru: "Пинок сапогом", attack: PLAYER_ATTACKS.bootkick },
   hiltstrike: { name_ru: "Удар рукоятью", attack: PLAYER_ATTACKS.hiltstrike },
   corkscrew: { name_ru: "Штопор", attack: PLAYER_ATTACKS.corkscrew },
+  fallcut: { name_ru: "Нисходящий рез", attack: PLAYER_ATTACKS.fallcut },
+  dirk: { name_ru: "Бросок кортика", attack: PLAYER_ATTACKS.dirk },
+  disarm: { name_ru: "Зацеп гардой", attack: PLAYER_ATTACKS.disarm },
+  ram: { name_ru: "Толчок плечом", attack: PLAYER_ATTACKS.ram },
+  whirlspin: { name_ru: "Вертушка", attack: PLAYER_ATTACKS.whirlspin },
+  deckslash: { name_ru: "Палубный срез", attack: PLAYER_ATTACKS.deckslash },
 };
 
 /** Chain modifiers: each one reshapes the technique that comes after it in the row. */

@@ -4,7 +4,7 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
@@ -226,6 +226,12 @@ function throwTrophy(w: World, p: Player, held: number): void {
 }
 
 /** The hero's blade parts any sling it passes through. */
+/** «Палубный срез»: the cut along the planks throws splinters, and a barrel in reach is split open and lit. */
+function splitPlanks(w: World, p: Player, d: AttackDef): void {
+  w.events.push({ t: "splinters", x: p.x + p.facing * (d.reach[1] - 8), y: p.y });
+  for (const b of w.barrels) { const rel = (b.x - p.x) * p.facing; if (b.alive && b.fuse === 0 && rel >= d.reach[0] - 4 && rel <= d.reach[1] + 6 && Math.abs(b.y - p.y) < 20) ignite(b, BURN.barrelFuse); } // (time to step clear)
+}
+
 /** «Отражатель»: a foe's ball or bolt meeting the live blade goes back the way it came. */
 function turnBalls(w: World, p: Player, d: AttackDef): void {
   for (const b of w.bullets) {
@@ -445,10 +451,15 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
           addPosture(f, d.posture, POSTURE.enemyMax);
         }
       }
-      if (!d.waves && !d.gust) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (!d.waves && !d.gust && !d.dirk) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d.ropes ? { ...d, height: [d.height[0] - 90, d.height[1]] } : d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (d.burn && p.stateT === d.startup) lightBarrels(w, p, d);
+      // «Нисходящий рез»: thrown in the air, the windup holds while he drops onto it, and it lands with him
+      if (d.plunge && !p.onGround && p.stateT === d.startup - 1) { p.stateT--; p.vy = Math.max(p.vy, 6.5); }
+      // «Бросок кортика»: off the off hand on the first live frame, flying level
+      if (d.dirk && p.stateT === d.startup) { w.bullets.push({ x: p.x + p.facing * 10, y: p.y - 28, x0: p.x, vx: p.facing * DIRK.speed, life: DIRK.life, owner: p.id, kind: "dirk" }); w.events.push({ t: "throw", x: p.x, y: p.y - 28, kind: "dirk" }); }
+      if (d.splinter && p.stateT === d.startup && p.onGround) splitPlanks(w, p, d);
       // «Эхо»: a ringing wave runs on along the planks from where the blow lands
       if (d.echo && p.stateT === d.startup && p.onGround) { w.bullets.push({ x: p.x + p.facing * 12, y: p.y - 4, vx: p.facing * 3.6, life: 34, owner: p.id, kind: "wave" }); w.events.push({ t: "toll", x: p.x, y: p.y }); }
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { if (d.deflect) turnBalls(w, p, d); if (d.drench) soak(w, p, d); }

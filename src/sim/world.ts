@@ -3,7 +3,7 @@ import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
 import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD } from "../data/combat.ts";
-import { hurtPlayer } from "./combat.ts";
+import { hurtPlayer, attackDef } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
 import { createFoe, stepFoe } from "./foe.ts";
@@ -213,6 +213,7 @@ function separate(w: World): void {
   }
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
+    if (p.state === "attack" && attackDef(p).through && p.stateT < attackDef(p).startup + attackDef(p).active + 6) continue; // («Толчок плечом»: the rush carries him through)
     // (on different footings they may stand close, but never inside each other: a man on a crate step is no ghost)
     if (Math.abs(p.y - f.y) > (p.onGround && f.onGround && Math.abs(f.x - p.x) >= 12 ? 4 : 16)) continue;
     const min = (p.w + f.w) / 2 + 10, dx = f.x - p.x;

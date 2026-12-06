@@ -184,6 +184,7 @@ export class Presenter {
         case "whistle": this.snd("whistle", e.x, 0.8); break;
         case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
         case "horn": this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
+        case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
         case "bleed": this.snd(e.opened ? "bleedOpen" : "bleed", e.x); this.vfx.bleeding(e.x, e.y + 24, e.opened); break;
@@ -412,7 +413,12 @@ export class Presenter {
     // things in flight: thrown kettles and grenades tumble, musket balls are hot dots
     for (const b of w.bullets) {
       if (b.kind === "roundshot" || b.kind === "chainshot") drawSprite(ctx, this.sprites[b.kind]!, (w.tick >> 2) % 2, b.x, b.y, b.vx < 0 ? -1 : 1);
-      else if (b.kind === "bolt") {
+      else if (b.kind === "dirk") {
+        // a thrown dirk turning over in its flight: steel and its brass hilt
+        const x = Math.round(b.x), y = Math.round(b.y), turn = (w.tick >> 2) % 2;
+        ctx.fillStyle = C.steel3; if (turn) ctx.fillRect(x - 3, y, 6, 1); else ctx.fillRect(x, y - 3, 1, 6);
+        ctx.fillStyle = C.gold2; ctx.fillRect(x - 1, y - 1, 2, 2);
+      } else if (b.kind === "bolt") {
         // a hex bolt: a green-white mote with a short trail
         const x = Math.round(b.x), y = Math.round(b.y), back = b.vx > 0 ? -1 : 1;
         ctx.fillStyle = C.green1; ctx.fillRect(x + back * 6, y, 5 * -back, 1);

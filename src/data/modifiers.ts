@@ -346,6 +346,30 @@ export const MODS: Record<string, ModRecord> = {
     id: "corkscrew", name_ru: "Штопор", kind: "chain-technique", tags: [], rarity: "rare", archetype: "blade", slot: "corkscrew",
     desc_ru: "Пробивающий укол проходит сквозь всех врагов на линии.", stacking: "none", testScenario: "mod-corkscrew", hooks: {},
   },
+  "falling-cut": {
+    id: "falling-cut", name_ru: "Нисходящий рез", kind: "chain-technique", tags: [], rarity: "rare", archetype: "blade", slot: "fallcut",
+    desc_ru: "Удар в прыжке вниз; над трюмом пробивает доски.", stacking: "none", testScenario: "mod-falling-cut", hooks: {},
+  },
+  "dirk-throw": {
+    id: "dirk-throw", name_ru: "Бросок кортика", kind: "chain-technique", tags: ["Канат"], rarity: "common", archetype: "blade", slot: "dirk",
+    desc_ru: "Кортик летит с левой руки и режет канат на пути.", stacking: "none", testScenario: "mod-dirk-throw", hooks: {},
+  },
+  "disarm-hook": {
+    id: "disarm-hook", name_ru: "Зацеп гардой", kind: "chain-technique", tags: [], rarity: "rare", archetype: "blade", slot: "disarm",
+    desc_ru: "Выбивает оружие у врага: он не бьёт какое-то время.", stacking: "none", testScenario: "mod-disarm-hook", hooks: {},
+  },
+  "shoulder-ram": {
+    id: "shoulder-ram", name_ru: "Толчок плечом", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "ram",
+    desc_ru: "Рывок плечом сквозь врага.", stacking: "none", testScenario: "mod-shoulder-ram", hooks: {},
+  },
+  "whirl": {
+    id: "whirl", name_ru: "Вертушка", kind: "chain-technique", tags: [], rarity: "rare", archetype: "blade", slot: "whirlspin",
+    desc_ru: "Серия вращений, шаг за шагом вперёд.", stacking: "none", testScenario: "mod-whirl", hooks: {},
+  },
+  "deck-slash": {
+    id: "deck-slash", name_ru: "Палубный срез", kind: "chain-technique", tags: ["Порох"], rarity: "common", archetype: "blade", slot: "deckslash",
+    desc_ru: "Рез по палубе: летит щепа, бочка рядом раскалывается и загорается.", stacking: "none", testScenario: "mod-deck-slash", hooks: {},
+  },
   "guard-bash": {
     id: "guard-bash", name_ru: "Удар гардой", kind: "chain-technique", tags: [], rarity: "common", archetype: "blade", slot: "pommel",
     desc_ru: "Короткий удар гардой, ломает блок.", stacking: "none", testScenario: "mod-guard-bash", hooks: {},

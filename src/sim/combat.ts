@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -195,6 +195,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (reeling && foe.bleedT <= 0 && carries(w, "moray-fang")) { openWound(w, foe); charmFired(w, "moray-fang"); }
   if (d.burn) setAlight(w, foe);
   if (d.bleed) openWound(w, foe);
+  // («Зацеп гардой»: his weapon hooked out of his hand: he reels, and has nothing to strike with a while)
+  if (d.disarm) { if (foe.state === "hurt") setState(foe, "parried", 30); foe.brain.cooldown = Math.max(foe.brain.cooldown, DIRK.disarm); w.events.push({ t: "shieldRip", x: foe.x, y: foe.y - 24 }); }
   if (d.stun && foe.state === "hurt") { setState(foe, "parried", 30); foe.brain.cooldown = Math.max(foe.brain.cooldown, 30); } // reeling a moment, guard down
   if (d.lift && foe.state !== "stagger") { foe.vy = -4.6; foe.onGround = false; } // up off the planks: he comes down where he was thrown
   if (d.pull) foe.vx = -dir * 2.6; // the barb drags him in to the hero's blade
@@ -403,6 +405,7 @@ export function stepBullets(w: World): void {
               b.life = 0;
               break;
             }
+            if (b.kind === "dirk") { hurtFoe(w, foe, DIRK.damage, DIRK.posture, dir * 1.2, { x: b.x, y: b.y }, false, 3); w.events.push({ t: "bulletHit", x: b.x, y: b.y, dir, target: "foe" }); b.life = 0; break; }
             const big = b.kind === "roundshot";
             // («Подзорная труба»: a ball that has flown a long way, aimed through the glass, finds the head)
             const crit = !big && b.x0 !== undefined && Math.abs(b.x - b.x0) >= SPYGLASS.critFrom && carries(w, "spyglass") ? SPYGLASS.crit : 1;

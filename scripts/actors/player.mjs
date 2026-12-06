@@ -124,6 +124,22 @@ const FIN_WIND = { ...GUARD, crouch: 5, lean: -4, fx: -4, fy: -26, sa: 0.05, bx:
 const FIN_STAB = { ...GUARD, crouch: 8, lean: 8, fx: 24, fy: -26, sa: 0.0, bx: 14, by: -27, ffx: 15, fbx: -13, toeB: true };
 const FIN_PULL = { ...FIN_STAB, crouch: 6, lean: 2, fx: 14, fy: -24, sa: 0.5, bx: -6, by: -24 };
 
+// the falling cut: the blade over the head two-handed, then driven down into the planks; the dirk thrown off the off
+// hand; the disarm hooks with the guard and twists up; the ram a lowered shoulder; the deck slash low along the planks
+const FC_WIND = { ...H_UP };
+const FC_HIT = { ...TO_DOWN, weapon: "cutlass" };
+const FC_FOL = { ...FC_HIT, crouch: 11, lean: 5 };
+const DK_WIND = { ...GUARD, lean: -3, bx: -12, by: -33 };
+const DK_HIT = { ...GUARD, lean: 5, bx: 15, by: -30, ffx: 10, fbx: -9 };
+const DK_FOL = { ...DK_HIT, bx: 11, by: -27 };
+const DI_WIND = { ...GUARD, fx: 8, fy: -30, sa: -1.4 };
+const DI_HIT = { ...GUARD, lean: 5, fx: 20, fy: -26, sa: -0.2, ffx: 12, fbx: -9 };
+const DI_FOL = { ...DI_HIT, fx: 14, fy: -36, sa: -1.7 };
+const RA_WIND = { ...GUARD, crouch: 7, lean: -2, ffx: 6, fbx: -9 };
+const RA_HIT = { ...GUARD, crouch: 6, lean: 11, fx: 5, fy: -22, sa: 1.0, bx: 4, by: -28, ffx: 15, fbx: -13, toeB: true };
+const RA_FOL = { ...RA_HIT, lean: 7, ffx: 11 };
+const DS_HIT = { ...SW_HIT, crouch: 15, fy: -4, sa: 0.2, fx: 24 };
+
 export const anims = {
   idle: [[14, GUARD], [14, { ...GUARD, crouch: 4, fy: -20, sa: -0.8 }], [14, { ...GUARD, crouch: 5, fy: -20, sa: -0.78 }], [14, { ...GUARD, crouch: 4, fy: -21, sa: -0.82 }]],
   run,
@@ -143,6 +159,12 @@ export const anims = {
   bootkick: light(PA.bootkick, BK_WIND, BK_HIT, BK_FOL),
   hiltstrike: light(PA.hiltstrike, PO_WIND, HS_HIT, PO_FOL),
   corkscrew: light(PA.corkscrew, CS_WIND, CS_HIT, LU_FOL),
+  fallcut: light(PA.fallcut, FC_WIND, FC_HIT, FC_FOL),
+  dirk: light(PA.dirk, DK_WIND, DK_HIT, DK_FOL),
+  disarm: light(PA.disarm, DI_WIND, DI_HIT, DI_FOL),
+  ram: light(PA.ram, RA_WIND, RA_HIT, RA_FOL),
+  whirlspin: [[PA.whirlspin.startup, L3_WIND], ...Array.from({ length: PA.whirlspin.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.whirlspin.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
+  deckslash: light(PA.deckslash, SW_WIND, DS_HIT, SW_FOL),
   t_thrust: [[PA.t_thrust.startup, TT_WIND], [PA.t_thrust.active, { ...LU_HIT, fx: 30 }], [PA.t_thrust.recovery - 6, LU_FOL], [6, { ...GUARD, crouch: 5 }]],
   t_whirl: [[PA.t_whirl.startup, L3_WIND], ...Array.from({ length: PA.t_whirl.active / 5 }, (_, i) => [5, i % 2 ? TW_B : TW_A]), [PA.t_whirl.recovery, { ...GUARD, crouch: 6, lean: 2 }]],
   t_toll: [[6, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_toll.startup - 6, TO_UP], [PA.t_toll.active + 8, TO_DOWN], [PA.t_toll.recovery - 8, { ...TO_DOWN, crouch: 10, lean: 4 }]],

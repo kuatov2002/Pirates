@@ -134,7 +134,7 @@ export interface Bullet {
   vy?: number; g?: number; // thrown things fall in an arc
   x0?: number; // where the hero's ball left the muzzle («Подзорная труба»: a long shot finds the head)
   slope?: number; // a ball fired up or down at another deck: px of rise per px travelled, from the muzzle to the aim
-  kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt" | "roundshot" | "chainshot";
+  kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt" | "roundshot" | "chainshot" | "dirk";
   fuse?: number; // grenades lie on the deck this long, then blow
   dud?: boolean; // wet powder: the fuse fizzles out
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
@@ -206,6 +206,7 @@ export type SimEvent =
   | { t: "trip"; x: number; y: number }
   | { t: "chestHit"; x: number; y: number; blows: number }
   | { t: "chestOpen"; x: number; y: number }
+  | { t: "splinters"; x: number; y: number } // the planks cut along: splinters fly («Палубный срез»)
   | { t: "mortar"; x: number; y: number; tx: number; ty: number }
   | { t: "horn"; x: number; y: number }
   | { t: "whistle"; x: number; y: number }
@@ -230,7 +231,7 @@ export type SimEvent =
   | { t: "yardCut"; x: number; y: number; x0: number; x1: number }
   | { t: "yardLand"; x: number; y: number; x0: number; x1: number }
   | { t: "splash"; x: number; y: number }
-  | { t: "throw"; x: number; y: number; kind: "kettle" | "grenade" }
+  | { t: "throw"; x: number; y: number; kind: "kettle" | "grenade" | "dirk" }
   | { t: "fizzle"; x: number; y: number }
   | { t: "restart" };
 
