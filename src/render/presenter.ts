@@ -380,6 +380,10 @@ export class Presenter {
       // a rolling barrel lies on its side, its staves and hoops turning with the distance it has rolled
       if (Math.abs(b.vx) > 0.2) { this.drawRollingBarrel(ctx, b, w.tick); continue; }
       drawSprite(ctx, this.sprites.barrel!, b.fuse > 0 && Math.floor(b.fuse / 2) % 2 === 0 ? 1 : 0, b.x, b.y, 1);
+      if (b.wet) { // soaked powder: the staves run dark and drip (lit, it only fizzles)
+        ctx.globalAlpha = 0.45; ctx.fillStyle = C.sea1; ctx.fillRect(b.x - 5, b.y - 12, 10, 11); ctx.globalAlpha = 1;
+        ctx.fillStyle = C.sea4; ctx.fillRect(b.x - 3 + ((b.id * 3) % 6), b.y - 1 + ((w.tick + b.id * 7) % 40 >> 3), 1, 1);
+      }
     }
 
     const lerp = (f: Fighter) => {

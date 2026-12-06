@@ -40,11 +40,14 @@ const clashAt = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - 33 }
 /** Foe swing against the player: perfect parry, block, or hurt. */
 export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): void {
   if (foe.swingHit || !isActive(foe, d) || !overlaps(foe, d, p)) return;
-  if (p.state === "dead" || p.invuln > 0) return;
+  if (p.state === "dead") return;
+  const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
+  // a swing that meets him still reeling passes through him: it is spent, never held to land late on a parry
+  // that met it in time (his guard turns it all the same)
+  if (p.invuln > 0 && !(d.parryable && guarding)) { foe.swingHit = true; return; }
   if (d.rehit && !p.onGround) return; // a whirl sweeps the deck: a hero in the air over it is not touched (landing in it is)
   foe.swingHit = true;
   const dir = Math.sign(p.x - foe.x) || 1;
-  const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
   const at = d.parryable && guarding ? clashAt(foe, p) : contact(foe, p);
   if (d.parryable && guarding) {
     const sincePress = w.tick - p.lastParryPress;
@@ -396,6 +399,8 @@ export function stepBullets(w: World): void {
       }
       if (b.kind === "chainshot") for (const c of w.cargo) if (c.state === "hanging" && Math.abs(c.x - b.x) < 6) cutRope(w, c);
       const barrel = w.barrels.find((r) => r.alive && Math.abs(b.x - r.x) <= BARREL.w / 2 && b.y >= r.y - BARREL.h && b.y <= r.y);
+      // a kettle of boiling water bursts on a barrel and soaks its powder: it never lights it
+      if (barrel && b.kind === "kettle") { barrel.wet = true; barrel.fuse = 0; w.events.push({ t: "splash", x: b.x, y: b.y }); b.life = 0; break; }
       if (barrel) {
         // «Пороховой рог»: the hero's ball into a barrel: it bursts twice, now and a frame after (twice the reach of a blast)
         if (mine && (b.kind ?? "ball") === "ball" && carries(w, "powder-horn")) { explodeAt(w, barrel.x, barrel.y - 9); charmFired(w, "powder-horn"); }

@@ -8,7 +8,7 @@ import type { World } from "./types.ts";
 import { nextInChain, techniqueDef } from "../data/chain.ts";
 import { navGraph, surfaceOf, firstMove, takeoff, hopAim, type NavEdge } from "./nav.ts";
 import { wetDepth, swimming } from "./water.ts";
-import { FLOOD } from "../data/combat.ts";
+import { FLOOD, THROWN } from "../data/combat.ts";
 
 export type Policy = "newbie" | "skilled" | "expert";
 
@@ -76,13 +76,20 @@ function decide(b: Bot, w: World): number {
     const to = o.x > p.x ? A.right : A.left, from = o.x > p.x ? A.left : A.right;
     if (!d.parryable) {
       const right = next(b.rng) < pr.jumpThrust; // how often this player reads the answer correctly
-      const ans = right ? (d.answer ?? "jump") : "jump";
+      // backing off a long reach only works with room behind: another man, the hull or the rail there, and he jumps it
+      const shut = (side: number, room: number) => alive.some((q) => q !== o && Math.sign(q.x - p.x) === side && Math.abs(q.x - p.x) < room && Math.abs(q.y - p.y) < 20) ||
+        (side < 0 ? p.x - w.level.left : w.level.right - p.x) < room ||
+        w.level.solids.some((q) => q.y0 < p.y - 10 && q.y1 > p.y - 10 && (side < 0 ? q.x1 <= p.x && q.x1 > p.x - room : q.x0 >= p.x && q.x0 < p.x + room));
+      const side = o.x > p.x ? -1 : 1, boxed = shut(side, d.reach[1] + 8);
+      const ans = right && !(d.answer === "back" && boxed) ? (d.answer ?? "jump") : "jump";
+      // a lob is stepped under, towards the thrower; with a man or a wall that way, out the other side of its splash
+      const under = d.thrown && shut(-side, 2 * THROWN.splash) ? from : to;
       if (ans === "jump") hold(b, Math.max(react, arrive - int(b.rng, pr.jumpLead[0], pr.jumpLead[1])), A.jump | (Math.abs(o.x - p.x) < 40 ? to : 0), 16);
       // keep clear until the thing has actually arrived, or the next step walks you back into it
       else if (ans === "back") hold(b, react, from, Math.max(20, arrive + 6 - react));
       // a lob only hurts where it lands: step in under its arc (towards the thrower) rather than back into a corner
       // the throw is aimed at the release, so step only once it has left the hand
-      else if (ans === "move") hold(b, d.thrown ? d.startup + Math.ceil(react / 2) : react, d.thrown ? to : from, d.thrown ? 16 : Math.max(20, arrive + 6 - react));
+      else if (ans === "move") hold(b, d.thrown ? d.startup + Math.ceil(react / 2) : react, d.thrown ? under : from, d.thrown ? 16 : Math.max(20, arrive + 6 - react));
       else if (ans === "brace") hold(b, Math.max(react, arrive - 10), A.parry, 16);
       else if (ans === "stay" && p.loaded && next(b.rng) < pr.usePistol) hold(b, react, A.shoot, 1);
     } else {
