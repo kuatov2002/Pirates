@@ -250,6 +250,7 @@ export interface World {
   chests: Chest[];
   coins: Coin[];
   purse: number;
+  charms: Record<string, number>; // per fight, what a charm has counted or spent (a once-a-fight charm, parries counted)
   lastFoeAttack: number; // tick the last foe attack started (the turn rules' watchdog) // coins picked up aboard this ship: they come away with the loot
   gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
   cargo: Cargo[];

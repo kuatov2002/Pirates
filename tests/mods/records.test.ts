@@ -6,6 +6,7 @@ import { MODS, TALISMANS, grantMod } from "../../src/data/modifiers.ts";
 import { TECHNIQUES, CHAIN_MODS, isTech } from "../../src/data/chain.ts";
 import { TROPHIES } from "../../src/data/trophies.ts";
 import { EVENT_SOUND } from "../../src/data/sfx.ts";
+import { TALISMAN_ICONS } from "../../src/render/icons.ts";
 import { createWorld } from "../../src/sim/world.ts";
 import { CAPTURES } from "../../scripts/capture-scripts.mjs";
 import { playScene } from "./scene.ts";
@@ -20,6 +21,8 @@ describe("modifier records", () => {
     expect(existsSync(`docs/mods/${id}.gif`), `${id}: docs/mods/${id}.gif`).toBe(true);
     if (m.slot) expect(isTech(m.slot) ? !!TECHNIQUES[m.slot] : m.slot in CHAIN_MODS).toBe(true);
     if (m.trophy) expect(TROPHIES[m.trophy]).toBeDefined();
+    // a charm is seen on the belt and on the stall: its own 9x9 icon
+    if (m.kind === "talisman" || m.kind === "cursed") expect(TALISMAN_ICONS[id]?.length, `${id}: icon`).toBe(9);
     // the blow it swings has its own animation
     if (m.slot && isTech(m.slot)) expect(playerTags.has(TECHNIQUES[m.slot].attack.id), `${id}: player tag ${TECHNIQUES[m.slot].attack.id}`).toBe(true);
     if (m.trophy) expect(playerTags.has(TROPHIES[m.trophy].attack), `${id}: player tag ${TROPHIES[m.trophy].attack}`).toBe(true);

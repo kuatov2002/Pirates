@@ -6,7 +6,8 @@ import type { ModHooks, HookCtx } from "../sim/mods.ts";
 import type { Foe, World } from "../sim/types.ts";
 import { setState, addPosture } from "../sim/body.ts";
 import { ignite } from "../sim/props.ts";
-import { POSTURE } from "./combat.ts";
+import { next, int } from "../sim/rng.ts";
+import { POSTURE, HEALTH } from "./combat.ts";
 import type { Slot } from "./chain.ts";
 import type { TrophyId } from "./trophies.ts";
 import type { World as W } from "../sim/types.ts";
@@ -100,6 +101,109 @@ export const MODS: Record<string, ModRecord> = {
     id: "cat-paw", name_ru: "Кошачья лапа", kind: "talisman", tags: ["Канат"], rarity: "common", archetype: "rigging",
     desc_ru: "Крюк притягивает не только врага, но и бочку: она катится к ногам героя.", stacking: "none", testScenario: "mod-cat-paw",
     hooks: {}, readBySim: "src/sim/player.ts", // where the hook meets a barrel
+  },
+  "brass-earring": {
+    id: "brass-earring", name_ru: "Медная серьга", kind: "talisman", tags: ["Парирование"], rarity: "rare", archetype: "parry",
+    desc_ru: "Каждое третье идеальное парирование в бою возвращает сердце.", stacking: "none", testScenario: "mod-brass-earring",
+    hooks: {
+      onParryPerfect: (c) => {
+        const w = c.w, n = (w.charms["brass-earring"] = (w.charms["brass-earring"] ?? 0) + 1);
+        if (n % 3 !== 0 || w.player.hp >= HEALTH.player) return; // (every perfect parry healing made the parry a fountain)
+        w.player.hp++;
+        fired(c, "brass-earring");
+      },
+    },
+  },
+  "bosun-pipe": {
+    id: "bosun-pipe", name_ru: "Боцманская дудка", kind: "talisman", tags: ["Добивание"], rarity: "rare", archetype: "finisher",
+    desc_ru: "Добивание оглушает врагов рядом.", stacking: "none", testScenario: "mod-bosun-pipe",
+    hooks: {
+      onFinisher: (c) => {
+        const w = c.w, p = w.player;
+        let any = false;
+        for (const f of w.foes) if (f.state !== "dead" && f.state !== "stagger" && !f.over && Math.abs(f.x - p.x) < 90 && Math.abs(f.y - p.y) < 30) { setState(f, "parried", 40); f.brain.cooldown = Math.max(f.brain.cooldown, 40); any = true; }
+        if (any) fired(c, "bosun-pipe");
+      },
+    },
+  },
+  "salt-pinch": {
+    id: "salt-pinch", name_ru: "Горсть соли", kind: "talisman", tags: ["Добивание"], rarity: "common", archetype: "finisher",
+    desc_ru: "Добивание возвращает герою равновесие.", stacking: "none", testScenario: "mod-salt-pinch",
+    hooks: {
+      onFinisher: (c) => { const p = c.w.player; if (p.posture === 0) return; p.posture = 0; fired(c, "salt-pinch"); },
+    },
+  },
+  "ship-bell": {
+    id: "ship-bell", name_ru: "Корабельный колокольчик", kind: "talisman", tags: ["Парирование"], rarity: "rare", archetype: "parry",
+    desc_ru: "Идеальное парирование звенит и оглушает врагов рядом.", stacking: "none", testScenario: "mod-ship-bell",
+    hooks: {
+      onParryPerfect: (c) => {
+        const w = c.w, p = w.player;
+        let any = false;
+        for (const f of w.foes) if (f.state !== "dead" && f.state !== "parried" && f.state !== "stagger" && !f.over && Math.abs(f.x - p.x) < 70 && Math.abs(f.y - p.y) < 30) { setState(f, "parried", 30); any = true; }
+        w.events.push({ t: "shipBell", x: p.x, y: p.y - 40 });
+        if (any) fired(c, "ship-bell");
+      },
+    },
+  },
+  "lucky-coin": {
+    id: "lucky-coin", name_ru: "Счастливая монета", kind: "talisman", tags: [], rarity: "rare", archetype: "luck",
+    desc_ru: "Иногда удар не стоит сердца. Ещё монета — шанс выше, но никогда наверняка.", stacking: "hyperbolic", testScenario: "mod-lucky-coin",
+    hooks: {
+      onHurt: (c) => {
+        const w = c.w, e = c.e as { damage?: number };
+        if (!e.damage || w.player.state === "dead" || !c.roll(0.25)) return; // 20% with one coin, 33% with two, 43% with three
+        w.player.hp = Math.min(HEALTH.player, w.player.hp + e.damage);
+        w.events.push({ t: "coin", x: w.player.x, y: w.player.y - 30 });
+        fired(c, "lucky-coin");
+      },
+    },
+  },
+  "rope-knife": {
+    id: "rope-knife", name_ru: "Канатный нож", kind: "talisman", tags: ["Канат"], rarity: "common", archetype: "rigging",
+    desc_ru: "Перерубленный канат заряжает пистоль.", stacking: "none", testScenario: "mod-rope-knife",
+    hooks: {
+      onRopeCut: (c) => { const p = c.w.player; if (p.loaded) return; p.loaded = true; c.w.events.push({ t: "reloaded", x: p.x, y: p.y }); fired(c, "rope-knife"); },
+    },
+  },
+  snuffbox: {
+    id: "snuffbox", name_ru: "Табакерка", kind: "talisman", tags: ["Пистоль"], rarity: "common", archetype: "pistol",
+    desc_ru: "Каждое идеальное парирование заряжает пустой пистоль на треть.", stacking: "none", testScenario: "mod-snuffbox",
+    hooks: {
+      onParryPerfect: (c) => {
+        const w = c.w, p = w.player;
+        if (p.loaded) return;
+        const n = (w.charms.snuffbox = (w.charms.snuffbox ?? 0) + 1);
+        fired(c, "snuffbox");
+        if (n % 3 === 0) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); }
+      },
+    },
+  },
+  "shark-tooth": {
+    id: "shark-tooth", name_ru: "Зуб акулы", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
+    desc_ru: "Враг, ушедший за борт, роняет на палубу монеты.", stacking: "none", testScenario: "mod-shark-tooth",
+    hooks: {
+      onOverboard: (c) => {
+        // (they spring up on the hero's own planks, a stride to the side he threw him over: seen, and his to pick up)
+        const w = c.w, e = c.e as { x: number }, p = w.player, side = Math.sign(e.x - p.x) || p.facing;
+        for (let i = 0; i < 2; i++) w.coins.push({ x: p.x + side * (18 + i * 10), y: p.y - 6, vx: side * next(w.rng) * 0.4, vy: -2.2 - next(w.rng), taken: false, t: 0, spin: int(w.rng, 0, 3) });
+        fired(c, "shark-tooth");
+      },
+    },
+  },
+  "bullet-charm": {
+    id: "bullet-charm", name_ru: "Пуля на шнурке", kind: "talisman", tags: ["Пистоль"], rarity: "rare", archetype: "pistol",
+    desc_ru: "Первый выстрел в бою не разряжает пистоль.", stacking: "none", testScenario: "mod-bullet-charm",
+    hooks: {
+      onShot: (c) => {
+        const w = c.w;
+        if (w.charms["bullet-charm"]) return;
+        w.charms["bullet-charm"] = 1;
+        w.player.loaded = true;
+        w.events.push({ t: "reloaded", x: w.player.x, y: w.player.y });
+        fired(c, "bullet-charm");
+      },
+    },
   },
   "sea-salt": {
     id: "sea-salt", name_ru: "Морская соль", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
