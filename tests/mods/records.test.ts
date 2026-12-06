@@ -46,6 +46,13 @@ describe("modifier records", () => {
     for (const [id, t] of Object.entries(TROPHIES)) expect(ENEMIES[t.from.type]?.attacks[t.from.attack], `${id} from ${t.from.type}.${t.from.attack}`).toBeDefined();
   });
 
+  it("every modifier of the feature list has its record, its scene and its GIF (g6.gifs)", () => {
+    const list = JSON.parse(readFileSync("feature_list.json", "utf8")) as { id: string }[] | { features: { id: string }[] };
+    const ids = (Array.isArray(list) ? list : list.features).filter((x) => x.id.startsWith("mod.")).map((x) => x.id.slice(4));
+    expect(ids.length).toBe(100);
+    for (const id of ids) { expect(MODS[id], id).toBeDefined(); expect(existsSync(`docs/mods/${id}.gif`), `${id}.gif`).toBe(true); }
+  });
+
   it("only charms are sold as charms", () => {
     for (const id of TALISMANS) expect(["talisman", "cursed"]).toContain(MODS[id]!.kind);
   });
