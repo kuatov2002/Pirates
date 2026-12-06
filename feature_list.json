@@ -1322,7 +1322,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.syn-fireship",
@@ -1333,7 +1333,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.syn-juggler",
@@ -1344,7 +1344,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.syn-mirror",
@@ -1355,7 +1355,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.mast-counter",
@@ -1366,7 +1366,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.lunge",

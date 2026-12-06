@@ -21,7 +21,7 @@ export function stepStorm(w: World): void {
   if (s.boltIn === 0) {
     const x = s.boltX, top = w.yards.find((y) => y.mastX === x && y.state === "up");
     w.events.push({ t: "lightning", x, y: top ? top.mastTop : 40 });
-    if (top && next(w.rng) < STORM.dropsYard) cutYard(w, top, STORM.yardWarn); // the struck mast's yard comes down
+    if (top && next(w.rng) < STORM.dropsYard) cutYard(w, top, STORM.yardWarn, "storm"); // the struck mast's yard comes down
     else { const b = w.barrels.find((r) => r.alive && r.fuse === 0 && Math.abs(r.x - x) < 90); if (b) ignite(b, STORM.fuse); }
     s.boltIn = int(w.rng, STORM.boltEvery[0], STORM.boltEvery[1]);
   }

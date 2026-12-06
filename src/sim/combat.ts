@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, CURSED } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD, DIRK, TROPHY_G6, CURSED, SYNERGY } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -197,6 +197,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (misfire > 1) p.misfireUntil = -1;
   const recoil = (d.recoil && w.tick < p.recoilUntil ? 3 : 1) * withWind;
   const reeling = foe.state === "stagger" || foe.state === "parried"; // («Клык мурены» bites a man who cannot ward it)
+  const wasAir = !foe.onGround;
   hurtFoe(w, foe, Math.round(d.damage * misfire * sick), Math.round(d.posture * sick), dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
   if (reeling && foe.bleedT <= 0 && carries(w, "moray-fang")) { openWound(w, foe); charmFired(w, "moray-fang"); }
@@ -206,6 +207,8 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (d.disarm) { if (foe.state === "hurt") setState(foe, "parried", 30); foe.brain.cooldown = Math.max(foe.brain.cooldown, DIRK.disarm); w.events.push({ t: "shieldRip", x: foe.x, y: foe.y - 24 }); }
   if (d.stun && foe.state === "hurt") { setState(foe, "parried", 30); foe.brain.cooldown = Math.max(foe.brain.cooldown, 30); } // reeling a moment, guard down
   if (d.lift && foe.state !== "stagger") { foe.vy = -4.6; foe.onGround = false; } // up off the planks: he comes down where he was thrown
+  // «Жонглёр»: a man caught in the air by a blow is thrown up again: lift him first in the row and the cuts after keep him there
+  if (!d.lift && wasAir && foe.state === "hurt" && !foe.brain.tripped) { foe.vy = Math.min(foe.vy, SYNERGY.juggle); foe.onGround = false; }
   if (d.pull) foe.vx = -dir * 2.6; // the barb drags him in to the hero's blade
   if (d.refund && !p.loaded) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); }
   if (d.drench) { foe.burnT = 0; w.events.push({ t: "splash", x: foe.x, y: foe.y - 20 }); }
@@ -354,7 +357,7 @@ export function stepBullets(w: World): void {
       if (b.slope) b.y += Math.abs(dx) * b.slope;
       // the hero's ball or a gun's shot crossing a halyard parts it; a foe's musket or hex does not, so a yard never
       // comes down by a stray nobody meant
-      if (mine || b.kind === "roundshot" || b.kind === "chainshot") for (const yd of w.yards) if (yd.state === "up" && halyardDist(yd, b.x, b.y) <= 2.5) cutYard(w, yd);
+      if (mine || b.kind === "roundshot" || b.kind === "chainshot") for (const yd of w.yards) if (yd.state === "up" && halyardDist(yd, b.x, b.y) <= 2.5) cutYard(w, yd, undefined, b.kind === "roundshot" || b.kind === "chainshot" ? "gun" : "ball");
       if (b.climbTo !== undefined && b.y !== b.climbTo) b.y += Math.max(-0.75, Math.min(0.75, b.climbTo - b.y));
       if (b.g !== undefined) {
         b.vy = (b.vy ?? 0) + b.g / steps;
@@ -445,7 +448,7 @@ export function stepBullets(w: World): void {
         // «Ржавая мера»: a musket ball met with a perfect parry, facing it, goes back the way it came (a gun's shot does not)
         const turned = !big && b.kind !== "kettle" && w.mods.some((m) => m.id === "rusty-measure") && (p.state === "parry" || p.state === "block") && Math.sign(b.x - p.x || -b.vx) === p.facing && w.tick - p.lastParryPress < p.parryWindow;
         if (turned) {
-          b.owner = p.id; b.vx = -b.vx * 1.2; b.x = p.x + p.facing * (p.w / 2 + 2); p.parryWindow = PARRY.perfectWindow;
+          b.owner = p.id; b.vx = -b.vx * 1.2; b.x = p.x + p.facing * (p.w / 2 + 2); b.x0 = b.x; p.parryWindow = PARRY.perfectWindow;
           w.events.push({ t: "reflect", x: b.x, y: b.y }, { t: "parry", x: b.x, y: b.y, dir: Math.sign(b.vx), target: "player" }, { t: "talisman", id: "rusty-measure", x: p.x, y: p.y - 44 });
           p.freeze = Math.max(p.freeze, PARRY.perfectHitstop - 3);
           continue;

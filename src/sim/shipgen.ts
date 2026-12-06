@@ -197,6 +197,8 @@ export function generateShip(seed: number, typeId: ShipType["id"]): Ship {
     w: right + MARGIN, h: DECK_Y + HOLD_FLOOR + 40, left: MARGIN, right, floorY: DECK_Y + HOLD_FLOOR, seaY: DECK_Y + WATERLINE,
     platforms, solids, anchors, barrels: barrels.filter(clearOfMuzzle), cargo, yards, shrouds: L.shrouds, holds, chests, cannon: gun ? { x: gun.x, y: gun.y, facing: gun.facing } : null,
     rails: { left: kinds[0] === "castle" ? "high" : "low", right: kinds[kinds.length - 1] === "castle" ? "high" : "low" },
+    // (D090) a warship's yards hang on chain, and some of them on iron masts: the counter to «мачта на палубу»
+    rigging: typeId === "warship" ? (next(r) < 0.4 ? "iron" : "chain") : "rope",
     playerStart: start.x, foeStart: right - 60, startProbeY: start.y - 1, // boards over the bow rail
     // four enemy posts spread along the ship (deck, yards and holds alike)
     spawns: posts(L.foeSlots, solids),

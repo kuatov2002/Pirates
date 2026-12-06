@@ -295,7 +295,7 @@ function turnBalls(w: World, p: Player, d: AttackDef): void {
     if (b.owner === p.id || (b.kind !== undefined && b.kind !== "ball" && b.kind !== "bolt") || b.g !== undefined) continue;
     const rel = (b.x - p.x) * p.facing;
     if (rel < d.reach[0] - 6 || rel > d.reach[1] + 10 || b.y < p.y + d.height[0] - 6 || b.y > p.y + d.height[1] + 6) continue;
-    b.owner = p.id; b.vx = -b.vx * 1.2; b.kind = "ball";
+    b.owner = p.id; b.vx = -b.vx * 1.2; b.kind = "ball"; b.x0 = b.x; // («Зеркальный стрелок»: his own shot from here on: a long flight back finds the head)
     w.events.push({ t: "reflect", x: b.x, y: b.y });
   }
 }

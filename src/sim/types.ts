@@ -142,7 +142,7 @@ export interface Bullet {
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
   hitIds?: number[]; // a wave that rolls on through: whom it has already struck
 }
-export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
+export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[]; clangAt?: number } // clangAt: tick a blow last rang off chain or iron
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
 export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number; roll: number; wet?: boolean } // wet: «Мокрый» soaked its powder: lit, it fizzles // roll: px rolled (turns its staves)
 /** A chest in the hold: `blows` left on its lock; once sprung it lies open. `shake` frames of a struck lid. */

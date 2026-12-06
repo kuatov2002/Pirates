@@ -692,7 +692,14 @@ export class Presenter {
       // the halyard is bright, tarred rope against the dark shrouds: the line you can cut reads first
       ctx.strokeStyle = C.wood4; ctx.lineWidth = 1;
       const bx = yd.mastX, by = yd.mastTop + 6;
-      if (yd.state === "up") {
+      const rig = w.level.rigging ?? "rope";
+      if (yd.state === "up" && rig !== "rope") {
+        // chain: grey links; iron: a dark rod and a band on the mast (the blade will ring off either)
+        ctx.strokeStyle = rig === "iron" ? C.steel0 : C.steel1;
+        ctx.beginPath(); ctx.moveTo(bx + 0.5, by + 0.5); ctx.lineTo(yd.pinX + 0.5, yd.pinY + 0.5); ctx.stroke();
+        ctx.fillStyle = rig === "iron" ? C.steel1 : C.steel3; for (let k = 1; k < 16; k += rig === "iron" ? 4 : 2) ctx.fillRect(Math.round(bx + (yd.pinX - bx) * k / 16), Math.round(by + (yd.pinY - by) * k / 16), 1, 1);
+        if (rig === "iron") { ctx.fillStyle = C.steel0; ctx.fillRect(bx - 2, by + 4, 5, 3); }
+      } else if (yd.state === "up") {
         ctx.beginPath(); ctx.moveTo(bx + 0.5, by + 0.5); ctx.lineTo(yd.pinX + 0.5, yd.pinY + 0.5); ctx.stroke();
         ctx.fillStyle = C.wood1; for (let k = 1; k < 12; k++) ctx.fillRect(Math.round(bx + (yd.pinX - bx) * k / 12), Math.round(by + (yd.pinY - by) * k / 12), 1, 1); // the lay of the rope
       }

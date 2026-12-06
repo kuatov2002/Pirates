@@ -2,7 +2,7 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD, HURT, SYNERGY } from "../data/combat.ts";
 import { hurtPlayer, attackDef, setAlight } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
@@ -200,6 +200,22 @@ function dropBeside(w: World, f: Fighter, out: number): boolean {
   return groundBelow(L, x, f.y - 1) > f.y + 0.5;
 }
 
+/** «Кегельбан»: a man thrown helpless and fast along the planks bowls over the man standing in his path; the pin goes
+ * down for the long count and flies on with most of the ball's speed, the ball keeps the rest. */
+function bowl(w: World): void {
+  for (const b of w.foes) {
+    if (b.state === "dead" || b.over || !HELPLESS.has(b.state) || Math.abs(b.vx) < SYNERGY.bowl) continue;
+    for (const pin of w.foes) {
+      if (pin === b || pin.state === "dead" || pin.over || !pin.onGround || HELPLESS.has(pin.state) || pin.state === "hop") continue;
+      if (Math.abs(pin.y - b.y) > 16 || Math.abs(pin.x - b.x) > Math.max((pin.w + b.w) / 2 + 2, 26) || Math.sign(pin.x - b.x) !== Math.sign(b.vx)) continue; // (at a crowd's spacing: men keep a body apart)
+      // (the pin takes most of the ball's speed and flies on down the line himself: pins knock pins)
+      setState(pin, "hurt", HURT.heavyHitstun + HURT.tripExtra); pin.brain.tripped = true; pin.vx = b.vx * 0.85; pin.vy = -1.2; pin.onGround = false;
+      b.vx *= 0.4;
+      w.events.push({ t: "trip", x: pin.x, y: pin.y }, { t: "barrelThud", x: pin.x, y: pin.y });
+    }
+  }
+}
+
 /** Keep grounded bodies from walking through each other: hero against foes, and foes against each other. */
 function separate(w: World): void {
   const p = w.player;
@@ -320,6 +336,7 @@ export function step(w: World, held: number): void {
   // hitstop counts down after everyone has stepped, so attacker and target freeze for exactly the same frames
   for (const f of frozen) if (f.freeze > 0) f.freeze--;
   overboard(w);
+  bowl(w); // (before the bodies are parted: the crowd's spacing would push the pin clear of the ball)
   separate(w);
   dispatchHooks(w, MODS); // the carried modifiers answer what happened this step
   if (w.phase === "fight" && !w.hub && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) { // (the hub's dummy falling is no victory)

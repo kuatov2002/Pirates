@@ -27,6 +27,7 @@ export interface Level {
   shrouds?: readonly { x0: number; y0: number; x1: number; y1: number }[]; // climbable ratlines: (x0, y0) on the deck, (x1, y1) at the yard
   playerStart: number;
   foeStart: number;
+  rigging?: "rope" | "chain" | "iron"; // how her yards hang (D090): rope parts to a blade; chain only to a gun's shot (or lightning); iron masts never let a yard down
   rails?: { left: "low" | "high"; right: "low" | "high" }; // a low rail lets a thrown fighter go over the side; a high one stops him (default low)
   startProbeY?: number; // the hero starts on the first surface below this height at playerStart (default: top of the level)
   spawns?: readonly { x: number; y: number }[]; // where the enemies of this level stand (generated ships)

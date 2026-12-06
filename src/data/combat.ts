@@ -253,6 +253,11 @@ export const CURSED = {
   slip: 0.25, hookPull: 1.5, // «Ржавый крюк»: the hook slips this often; when it bites it pulls ×this
   sickDrift: 2, heelBlow: 1.5, heelFrom: 0.02, // «Морская болезнь»: the heel drags him ×2; on a heel past this (rad), blows ×1.5
 };
+/** Synergies (D089): rules that make two things meet. */
+export const SYNERGY = {
+  bowl: 4.5, // «Кегельбан»: a helpless body thrown at least this fast knocks down a man standing in its path (a thrown man, not one reeling from a heavy blow)
+  juggle: -2.6, // «Жонглёр»: a blow on a man in the air (reeling, not floored) throws him up again at this
+};
 export const DIRK = { speed: 9, life: 34, damage: 8, posture: 6, disarm: 150 }; // «Бросок кортика»; disarm: frames «Зацеп гардой» keeps his weapon from him // «По ветру»: knockback with the wind at his back
 
 export const HITSTOP = {

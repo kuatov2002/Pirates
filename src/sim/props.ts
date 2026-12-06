@@ -124,8 +124,14 @@ export function halyardDist(yd: Yard, x: number, y: number): number {
 }
 
 /** Part the halyard: the yard sags on its lifts for a moment, its shadow on the deck darkening, then drops. */
-export function cutYard(w: World, yd: Yard, warn: number = YARD.warn): void {
+/** `by`: what parts it. Chain rigging gives only to a gun's shot or lightning; iron masts to nothing: the blow rings off. */
+export function cutYard(w: World, yd: Yard, warn: number = YARD.warn, by: "blade" | "ball" | "gun" | "storm" = "blade"): void {
   if (yd.state !== "up") return;
+  const rig = w.level.rigging ?? "rope";
+  if (rig === "iron" || (rig === "chain" && by !== "gun" && by !== "storm")) {
+    if (by !== "storm" && w.tick - (yd.clangAt ?? -1e9) >= 20) { yd.clangAt = w.tick; w.events.push({ t: "block", x: yd.pinX, y: yd.pinY - 6, dir: 1, heavy: true, target: "foe" }); }
+    return;
+  }
   yd.state = "cut";
   yd.t = 0;
   yd.warn = warn;
