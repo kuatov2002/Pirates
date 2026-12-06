@@ -60,7 +60,7 @@ export const seaAt = (w: World, x: number) => (w.level.seaY ?? 1e9) - (x - (w.le
 export function stepFloods(w: World): void {
   for (const fl of w.floods) {
     // the sea comes in only up to its own level outside (at the breach), and higher as she settles by that end
-    const cap = Math.max(fl.top, seaAt(w, fl.breachX));
+    const cap = fl.capTo ?? Math.max(fl.top, seaAt(w, fl.breachX));
     if (fl.rate === 0 || fl.level <= cap) continue;
     fl.level = Math.max(cap, fl.level - fl.rate);
     if (++fl.t % FLOOD.gurgleEvery === 0) w.events.push({ t: "flood", x: fl.breachX, y: fl.level });

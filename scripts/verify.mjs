@@ -9,7 +9,9 @@ const steps = [
   ["asset check", "node", ["scripts/check-assets.mjs"]],
   ["no-stub grep", "node", ["scripts/check-stubs.mjs"]],
   ["prod build", "npx", ["vite", "build", "--logLevel", "error"]],
+  ["dist from a static server", "node", ["scripts/deploy-check.mjs"]],
   ["smoke (Playwright)", "node", ["scripts/smoke.mjs"]],
+  ["bosses through the renderer", "node", ["scripts/boss-render-check.mjs"]],
   ["real-time loop", "node", ["scripts/loop-check.mjs"]],
 ];
 steps.splice(3, 0, ["shipgen pathability (1000 ships)", "node", ["scripts/check-ships.ts", "--count", "1000"]]);

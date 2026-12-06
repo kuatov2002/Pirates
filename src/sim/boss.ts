@@ -9,6 +9,7 @@ import { groundBelow } from "./body.ts";
 import { explodeAt } from "./props.ts";
 import { breachAt } from "./water.ts";
 import { upThroughHatch } from "./battery.ts";
+import { DECK_Y } from "./shipgen.ts";
 import { enemyType } from "../data/enemies.ts";
 import type { World, Boss } from "./types.ts";
 
@@ -68,6 +69,14 @@ export function stepBoss(w: World): void {
       const hold = [...w.floods].sort((a, c) => Math.abs((a.x0 + a.x1) / 2 - b.powder.x) - Math.abs((c.x0 + c.x1) / 2 - b.powder.x))[0];
       if (hold) breachAt(w, Math.max(hold.x0 + 4, Math.min(hold.x1 - 4, b.powder.x)), hold.floor - 8, true);
       b.phase = 2;
+      // she settles by the stern and the sea comes in over her waist at that end, against the quarterdeck: it rises on
+      // a clock, wading-deep then deeper, and the fight is pushed up her slope (the lesson: keep to the high side)
+      const dir = Math.sign(b.powder.x - (w.level.left + w.level.right) / 2) || 1;
+      let step = b.powder.x;
+      for (let k = 0; k < 120 && Math.abs(groundBelow(w.level, step, -60) - DECK_Y) > 1; k++) step -= dir * 4;
+      const x0 = dir > 0 ? Math.max(w.level.left + 40, step - BOSS.seaReach) : step, x1 = dir > 0 ? step : Math.min(w.level.right - 40, step + BOSS.seaReach);
+      w.floods.push({ x0, x1, top: DECK_Y - 70, floor: DECK_Y, level: DECK_Y, rate: BOSS.seaRate, breachX: step, t: 0, capTo: DECK_Y - BOSS.seaDepth });
+      w.events.push({ t: "seaSplash", x: step, y: DECK_Y - 4, kind: "foe" });
       // her crew below come up out of the holed ship to fight on her slope (the lesson of the heeling deck)
       for (let i = 0; i < BOSS.crew; i++) upThroughHatch(w, i % 2 ? "merchant-guard" : "deckhand", i, b.powder.x);
     }
@@ -76,7 +85,8 @@ export function stepBoss(w: World): void {
   if (admiral && admiral.state !== "dead" && admiral.brain.passive) {
     const alone = w.foes.every((f) => f === admiral || f.state === "dead"), hurt = admiral.hp < enemyType(admiral.type).hp;
     if ((b.phase === 2 && alone) || hurt) {
-      admiral.brain.passive = false; admiral.brain.rope = false; admiral.brain.holdX = -1; admiral.brain.script = [...(enemyType(admiral.type).shows ?? [])]; // he shows his hand: the anchor, then the squall admiral.brain.cooldown = Math.max(admiral.brain.cooldown, BOSS.drawBeat);
+      admiral.brain.passive = false; admiral.brain.rope = false; admiral.brain.holdX = -1; admiral.brain.cooldown = Math.max(admiral.brain.cooldown, BOSS.drawBeat);
+      admiral.brain.script = [...(enemyType(admiral.type).shows ?? [])]; // he shows his hand: the anchor, then the squall
       b.phase = 3;
       w.events.push({ t: "horn", x: admiral.x, y: admiral.y - 40 });
     }

@@ -33,7 +33,7 @@ interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 // each talisman rings with its family's voice
 /** The ringer hauling on the great bell's rope: the first one standing at his place there (one pair of fists on it). */
-const hauler = (w: World) => w.foes.find((f) => f.brain.rope && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10);
+const hauler = (w: World) => w.foes.find((f) => w.belfry?.ringers.includes(f.id) && f.brain.rope && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10); // (a ringer only: a captain held aloof is held by the same flag)
 const LOOK = 70; // frames the camera looks to a captain as he draws
 const T_REFILL = 2; // health a frame the captain's bar refills by after a mark
 const FAR_STORM = 600, THUNDER_LAG = 24; // the Strait: frames between far strikes, and how long after the flash the thunder comes
@@ -63,6 +63,9 @@ export class Presenter {
   private telegraphs = new Map<number, Telegraph>();
   private trophyFlash = 0;
   private look: { x: number; y: number; t: number } | null = null; // where the camera looks a moment instead of at the hero
+  private served = 0; // frames left of the linstock at the mortar's touch-hole
+  private mortarSeen = false;
+  private smokeAt: { x: number; y: number; t: number } | null = null; // the column rising off a blown powder room
   private captainHp = 0; // the health the captain's bar shows
   private rings: { x: number; y: number; t: number }[] = []; // a great toll's rings spreading out from the bell
   private fogBell = 0; // frames left of the far thing behind the ship: the Skerries' bell ringing (its belfry glints), the Strait's far strike
@@ -91,6 +94,7 @@ export class Presenter {
   /** A new level: repaint its static picture and size the camera's world. */
   setLevel(level: Level): void {
     this.level = level;
+    this.mortarSeen = false; this.smokeAt = null; this.look = null; // (a new ship: her first shell, her smoke, nothing looked at yet)
     this.backdrop = level.ship ? paintShip(level, level.ship) : paintBackdrop();
     this.worldSize = { w: level.w, h: level.h };
     this.cam = { x: Math.max(0, level.playerStart - W / 2), y: Math.max(0, level.h - H) };
@@ -203,12 +207,15 @@ export class Presenter {
         case "guardUp": this.snd("guardUp", e.x); this.vfx.tell(e.x, e.y, false); break;
         case "lightning": this.snd("lightning", e.x); this.boltX = e.x; this.boltY = e.y; this.boltT = 8; this.whiteout = Math.max(this.whiteout, 3); this.whiteColor = C.steel3; this.shake(0.6); this.flickerT = 0; break;
         case "scrape": this.snd("scrape", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 2); break;
-        case "barrelRoll": this.snd("barrelRoll", e.x, Math.min(1, 0.4 + e.speed / 2)); break;
+        case "barrelRoll": this.snd("barrelRoll", e.x, Math.min(1, 0.4 + e.speed / 2)); if (w.gun?.loose && Math.abs(e.x - w.gun.x) < 4) this.vfx.dust(e.x, e.y, 0, 3); break; // (a loose gun's trucks throw up dust)
         case "barrelThud": this.snd("barrelThud", e.x); this.vfx.dust(e.x, e.y, 0, 4); break;
         // the blade rings on the lock in sparks; the last blow throws the lid and splinters the plank behind it
         case "chestHit": this.snd("chestHit", e.x, e.blows > 0 ? 0.85 : 1); this.vfx.block(e.x, e.y, e.y + 8); this.shake(0.2); break;
         // the mortar's thump and its smoke; the shell's whistle starts as it turns over at the top of its arc
-        case "mortar": this.snd("mortar", e.x); this.vfx.muzzle(e.x, e.y, -1, e.y + 12); this.vfx.dust(e.x, e.y + 10, 0, 6); this.shake(0.35); break;
+        case "mortar":
+          this.snd("mortar", e.x); this.vfx.muzzle(e.x, e.y, -1, e.y + 12); this.vfx.blast(e.x, e.y - 8); this.vfx.dust(e.x, e.y + 10, 0, 6); this.shake(0.35);
+          this.served = 16; if (!this.mortarSeen) { this.mortarSeen = true; if (!this.look) this.look = { x: e.x, y: e.y, t: LOOK - 20 }; } // (the first shell: the camera looks to who sent it)
+          break;
         case "whistle": this.snd("whistle", e.x, 0.8); break;
         case "bellHum": this.snd("bellHum", e.x); this.vfx.tell(e.x, e.y, false); break; // the bell only hums: one spark, no stun
         case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
@@ -254,7 +261,7 @@ export class Presenter {
         case "throw": this.snd("throw", e.x); break;
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
-        case "breach": this.snd("breach", e.x); this.vfx.splash(e.x, e.y); this.vfx.splinters(e.x, e.y); this.shake(e.strong ? 0.6 : 0.35); break;
+        case "breach": if (e.strong && w.boss && !this.look) { this.look = { x: e.x, y: e.y - 40, t: LOOK - 30 }; this.smokeAt = { x: w.boss.powder.x, y: w.boss.powder.y, t: 0 }; } this.snd("breach", e.x); this.vfx.splash(e.x, e.y); this.vfx.splinters(e.x, e.y); this.shake(e.strong ? 0.6 : 0.35); break;
         case "uiMove": this.snd("uiMove", W / 2); break;
         case "board": this.snd("board", e.x); if (e.kind === "breach") { this.vfx.splinters(e.x, e.y - 12); this.vfx.dust(e.x, e.y, 0, 8); } else this.vfx.dust(e.x, e.y, 0, 4); break;
         case "groan": this.snd("groan", e.x); this.shake(0.5, e.dir); break;
@@ -388,7 +395,7 @@ export class Presenter {
     ctx.drawImage(this.backdrop, 0, 0);
     if (w.level.ship) paintWaterline(ctx, w.level, -ox, -ox + ctx.canvas.width, w.heel.angle, w.tick);
     if (!w.level.ship) drawLive(ctx, w.tick);
-    this.vfx.draw(ctx, "back", 0, 0);
+    this.vfx.draw(ctx, "back", -ox, -oy);
     // scalding water on the planks: a pale sheet that steams, thinning as it cools
     for (const h of w.hazards) {
       if (h.fire) {
@@ -411,6 +418,7 @@ export class Presenter {
     if (gun && !gun.over) {
       // loose from its breeching: it bucks on the planks as it rolls, the parted rope's end trailing after it
       const roll = gun.loose ? Math.abs(gun.vx ?? 0) : 0, buck = roll > 0.6 && (((gun.rolled ?? 0) / 6) | 0) % 2 ? -1 : 0;
+      if (gun.loose) for (const [ox, oy] of [[1, 0], [-1, 0], [0, -1], [0, 1]] as const) drawSprite(ctx, this.sprites.cannon!, 0, gun.x + ox, gun.y + buck + oy, gun.facing, "ink"); // (loose, it is outlined dark: never lost in a crowd)
       drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y + buck, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
       // laid for its shot: the barrel lifted for the high chainshot, run level for the low roundshot, a glint at its muzzle
       // at the height the ball will fly (the gun itself tells high or low, not only its crew)
@@ -490,7 +498,7 @@ export class Presenter {
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
     this.lastDrawnX = pa.x;
-    if (w.phase === "board") { this.drawBoarding(ctx, w); this.vfx.draw(ctx, "front", 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); return; }
+    if (w.phase === "board") { this.drawBoarding(ctx, w); this.vfx.draw(ctx, "front", -ox, -oy); ctx.setTransform(1, 0, 0, 1, 0, 0); return; }
     this.drawArrival(ctx, w, pa);
     this.drawHook(ctx, p, pa);
     // a 1 px light rim around the hero: he stays findable in a knot of bodies
@@ -569,7 +577,7 @@ export class Presenter {
       for (let x = x0; x <= x1; x += 4) ctx.fillRect(x, y0, 1, y1 - y0);
       for (let y = y0; y <= y1; y += 4) ctx.fillRect(x0, y, x1 - x0 + 1, 1);
     }
-    this.vfx.draw(ctx, "front", 0, 0);
+    this.vfx.draw(ctx, "front", -ox, -oy);
     for (const f of w.foes) if (!((enemyType(f.type).marks ?? 1) > 1 && !f.brain.passive)) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist); // (a captain drawn has his bar across the top)
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -753,6 +761,19 @@ export class Presenter {
     if (!b) return;
     drawSprite(ctx, this.sprites.mortar!, 0, b.mortar.x, b.mortar.y, 1);
     if (b.phase === 1) drawSprite(ctx, this.sprites.barrel!, b.blowAt >= 0 && (w.tick >> 1) % 2 ? 1 : 0, b.powder.x, b.powder.y, 1); // the powder; lit, it flickers
+    // a mortarman's linstock touched to the touch-hole as she fires: a pole from his hand, its match glowing
+    if (this.served > 0) {
+      this.served--;
+      const man = b.crew.map((id) => w.foes.find((f) => f.id === id)).find((f) => f && f.state !== "dead");
+      if (man) { ctx.fillStyle = C.wood1; const hx = man.x + Math.sign(b.mortar.x - man.x) * 4, hy = man.y - 26, tx = b.mortar.x - 2, ty = b.mortar.y - 12; for (let k = 0; k <= 12; k++) ctx.fillRect(Math.round(hx + ((tx - hx) * k) / 12), Math.round(hy + ((ty - hy) * k) / 12), 1, 1); ctx.fillStyle = this.served % 4 < 2 ? C.gold3 : C.danger; ctx.fillRect(tx - 1, ty - 1, 3, 3); }
+    }
+    // the powder room gone up: a column of smoke climbing off her stern for some seconds, the sign she is holed
+    if (this.smokeAt && b.phase > 1) {
+      const sm = this.smokeAt; sm.t++;
+      if (sm.t > 360) this.smokeAt = null;
+      else for (let k = 0; k < 9; k++) { const tt = (sm.t + k * 13) % 70, a = Math.max(0, 0.55 - tt / 140 - sm.t / 900); ctx.globalAlpha = a; ctx.fillStyle = k % 3 ? C.steel1 : C.steel0; const r = 3 + tt / 10; ctx.fillRect(Math.round(sm.x - r + Math.sin((tt + k * 9) / 11) * 4), Math.round(sm.y - 10 - tt * 1.2), Math.round(r * 2), Math.round(r * 1.4)); }
+      ctx.globalAlpha = 1;
+    }
     for (const s of b.shells) {
       const u = s.t / s.flight, sx = b.mortar.x + (s.tx - b.mortar.x) * u, peak = Math.min(b.mortar.y, s.ty) - 150;
       const sy = (1 - u) * (1 - u) * (b.mortar.y - 14) + 2 * (1 - u) * u * peak + u * u * (s.ty - 6);

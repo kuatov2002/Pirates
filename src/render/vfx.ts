@@ -73,15 +73,24 @@ export class Vfx {
 
   get count(): number { return this.live.length; }
 
-  draw(target: CanvasRenderingContext2D, layer: "back" | "front", ox: number, oy: number): void {
+  /** Draw the live effects of a layer onto `target`, whose transform is the world's: (viewX, viewY) is the world
+   * point at the screen's top left. The frame buffer is one screen big, so each effect is drawn into it shifted into
+   * screen space and the buffer laid back at the view (drawn at world coordinates, everything past the first screen
+   * of a long ship fell outside the buffer and was never seen). */
+  draw(target: CanvasRenderingContext2D, layer: "back" | "front", viewX: number, viewY: number): void {
     const items = this.live.filter((l) => l.layer === layer);
     if (!items.length) return;
     const f = this.frames[layer];
     f.color.fill(0);
     f.light.fill(0);
-    for (const l of items) { l.fx.draw(f, "back"); l.fx.draw(f, "front"); }
-    this.blit(target, f, false, ox, oy);
-    this.blit(target, f, true, ox, oy);
+    for (const l of items) {
+      const o = (l.fx as unknown as { options: { x?: number; y?: number } }).options, x = o.x ?? 0, y = o.y ?? 0;
+      o.x = Math.round(x - viewX); o.y = Math.round(y - viewY);
+      l.fx.draw(f, "back"); l.fx.draw(f, "front");
+      o.x = x; o.y = y;
+    }
+    this.blit(target, f, false, Math.round(viewX), Math.round(viewY));
+    this.blit(target, f, true, Math.round(viewX), Math.round(viewY));
   }
 
   private blit(target: CanvasRenderingContext2D, f: Frame, light: boolean, ox: number, oy: number): void {

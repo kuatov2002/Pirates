@@ -90,6 +90,7 @@ export const BOSS = {
   linstock: 40, // frames from the last mortarman falling to the powder going up
   drawBeat: 50, // frames the admiral takes to come on guard when he draws
   crew: 2, // her crew below, up through the hatches once the blast has holed her (the fight on her slope)
+  seaReach: 190, seaRate: 0.03, seaDepth: 34, // the sea over her waist at the settling end: how far forward from the quarterdeck, how fast it rises, how deep
   coverLeave: 240, // frames the hero may keep below decks, out of the shells' reach, before the mortarmen come for him
 };
 
