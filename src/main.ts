@@ -61,6 +61,7 @@ export interface Game {
   padLast: boolean; // the last input came from the pad
   bookOpen: boolean; // the log open at its lectern
   chestIn: number; // frames until the burst chest's heirlooms are laid out
+  quiet?: boolean; // (dev: the frame is not drawn, so a benchmark times only what it names)
 }
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
@@ -177,6 +178,7 @@ export function simStep(g: Game, held: number): void {
 }
 
 export function render(g: Game, alpha: number): void {
+  if (g.quiet) return;
   const [song, fighting, captain] = musicFor(g.flow, g.world), sfx = g.presenter.sfx;
   sfx.music.set(song, fighting, captain);
   sfx.mixer.menu(!!g.menu || !!g.articles); // (the music and the effects step back while a menu is open; the dip under hits is the presenter's)

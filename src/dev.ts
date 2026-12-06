@@ -144,6 +144,7 @@ export function installDevHook(game: Game): void {
       return fl.reward ? "strongroom" : fl.port ? "quay" : fl.world ? "aboard" : fl.sailing ? "leg" : fl.run.state;
     },
     /** Average ms per frame for VFX update + both draw passes with n live hit effects. */
+    quiet: (on = true) => { game.quiet = on; },
     vfxBench: (n = 10, frames = 60) => {
       const v = game.presenter.vfx, cv = document.createElement("canvas");
       cv.width = 480; cv.height = 270;
