@@ -30,6 +30,11 @@ export function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: n
   else pixels(ctx, SLOT, { "#": C.gold1 }, x + 1, y + 1);
 }
 
+/** The ware under the cursor, tried on the spot (render/preview.ts): set by main at start, so the quay's drawing does
+ * not pull in a second presenter (and its sound) wherever it is drawn, a test included. */
+let preview: (ctx: CanvasRenderingContext2D, w: Ware | null, x: number, y: number) => void = () => {};
+export const setPreview = (f: typeof preview) => { preview = f; };
+export const drawPreview = (ctx: CanvasRenderingContext2D, w: Ware | null, x: number, y: number) => preview(ctx, w, x, y);
 /** One barrel of stores, as the quay and the chart both draw it. */
 export const storesBarrel = (ctx: CanvasRenderingContext2D, x: number, y: number) => pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, x, y);
 export function coin(ctx: CanvasRenderingContext2D, x: number, y: number, lit: boolean) {
@@ -56,6 +61,7 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
   ctx.fillStyle = C.steel2; ctx.fillRect(0, QUAY_Y, W, 1);
   // three stalls: awning stripes, a counter, the wares on crates
   const perStall = [[0, 1, 2], [3, 4], [5, 6, 7]];
+  let under: { w: Ware | null; x: number } = { w: null, x: 0 };
   STALL_X.forEach((sx, k) => {
     for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? C.steel3 : k === 1 ? C.green1 : k === 2 ? C.wood3 : C.red1; ctx.fillRect(sx - 54 + i * 12, 118, 12, 10); }
     ctx.fillStyle = C.wood0; ctx.fillRect(sx - 52, 128, 2, QUAY_Y - 128); ctx.fillRect(sx + 50, 128, 2, QUAY_Y - 128);
@@ -69,9 +75,11 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
         const cost = price(w, fl), afford = run.gold >= cost && usable(fl, w);
         for (let c = 0; c < cost; c++) coin(ctx, x + 6 - Math.round((cost * 5) / 2) + c * 5, y + 26, afford);
       }
-      if (p.cursor === wi) corners(ctx, x - 4, y - 4, 20, 32, tick);
+      if (p.cursor === wi) { corners(ctx, x - 4, y - 4, 20, 32, tick); under = { w: w ?? null, x }; }
     });
   });
+  // the ware under the cursor, tried on the spot: a short fight with it fitted, over the stalls
+  drawPreview(ctx, under.w, Math.max(6, Math.min(W - 166, under.x - 74)), 8);
   // the bell on its post, and the gangplank down to the boat
   const bx = W - 60, gx = W - 26;
   ctx.fillStyle = C.wood1; ctx.fillRect(bx, QUAY_Y - 40, 2, 40); ctx.fillRect(bx - 6, QUAY_Y - 40, 14, 2);

@@ -10,6 +10,7 @@ import { rigFlagship } from "../sim/boss.ts";
 import { rigBelfry } from "../sim/belfry.ts";
 import { rigBattery } from "../sim/battery.ts";
 import { BOSS } from "../data/combat.ts";
+import { ENEMIES } from "../data/enemies.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN, SEAS } from "../data/seas.ts";
@@ -67,14 +68,18 @@ export const unlockLands = (i: number) => END.ship + END.sail + END.rise + END.g
 export const wonHold = (fl: RunFlow) => { const n = endUnlocks(fl).length; return n ? Math.max(VOYAGE_WON, unlockLands(n - 1) + 30) : VOYAGE_WON; };
 /** Which song is playing, and whether a ship is being fought under it: home on his own ship and as he sails home from
  * a won voyage; the quay's on the quay; the sea's on its chart and its ships, its battle layer over it while a ship is
- * fought; silence from the blow that killed him as his boat goes down. A practice scene off the voyage is a fight in the first sea. */
-export function musicFor(fl: RunFlow | null, w: World): [SongId | null, boolean] {
-  if (!fl) return [w.hub ? "hub" : "baltic", !w.hub];
-  if (fl.port) return ["port", false];
-  if (fl.world?.phase === "dead") return [null, false]; // (silence from the blow that killed him)
-  if (fl.run.state === "won") return ["hub", false];
-  if (fl.run.state === "dead") return [null, false];
-  return [SEA_SONGS[fl.run.sea] ?? "strait", !!fl.world && fl.world.phase === "fight"];
+ * fought (a flagship captain's own layer once he is in it); silence from the blow that killed him as his boat goes down.
+ * A practice scene off the voyage is a fight in the first sea. */
+export function musicFor(fl: RunFlow | null, w: World): [SongId | null, boolean, boolean] {
+  if (!fl) return [w.hub ? "hub" : "baltic", !w.hub, false];
+  if (fl.port) return ["port", false, false];
+  if (fl.world?.phase === "dead") return [null, false, false]; // (silence from the blow that killed him)
+  if (fl.run.state === "won") return ["hub", false, false];
+  if (fl.run.state === "dead") return [null, false, false];
+  const fighting = !!fl.world && fl.world.phase === "fight";
+  // a flagship's captain drawn and in the fight: his layer, the peak of the voyage's sound
+  const captain = fighting && fl.world!.foes.some((f) => (ENEMIES[f.type]?.marks ?? 1) > 1 && !f.brain.passive && f.state !== "dead");
+  return [SEA_SONGS[fl.run.sea] ?? "strait", fighting, captain];
 }
 const SEA_SONGS: readonly SongId[] = ["baltic", "skerries", "strait"];
 /** The fight on the voyage's last flagship: winning it ends the voyage, and the fight fades out to its end. */

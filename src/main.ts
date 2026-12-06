@@ -10,7 +10,8 @@ import { startRun, stepFlow, lastFight, musicFor, AFTER_WIN, END, DEATH_END, typ
 import { C } from "./render/scene.ts";
 import { W, H } from "./render/screen.ts";
 import { drawChart } from "./render/chart.ts";
-import { drawPort } from "./render/port.ts";
+import { drawPort, setPreview } from "./render/port.ts";
+import { drawPreview } from "./render/preview.ts";
 import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
 import { drawReward } from "./render/reward.ts";
 import { createHub } from "./sim/hub.ts";
@@ -30,6 +31,7 @@ ctx.imageSmoothingEnabled = false;
 fitCanvas(canvas);
 addEventListener("resize", () => fitCanvas(canvas));
 
+setPreview(drawPreview); // (a ware under the cursor on the quay or in a strongroom plays its own short fight)
 const keyboard = new Keyboard(window);
 const pad = new Gamepad();
 const presenter = new Presenter();
@@ -153,8 +155,8 @@ export function simStep(g: Game, held: number): void {
 }
 
 export function render(g: Game, alpha: number): void {
-  const [song, fighting] = musicFor(g.flow, g.world), sfx = g.presenter.sfx;
-  sfx.music.set(song, fighting);
+  const [song, fighting, captain] = musicFor(g.flow, g.world), sfx = g.presenter.sfx;
+  sfx.music.set(song, fighting, captain);
   sfx.mixer.menu(!!g.menu || !!g.articles); // (the music and the effects step back while a menu is open; the dip under hits is the presenter's)
   if (g.flow?.port) { drawPort(ctx, g.flow, g.flow.port, g.presenter.ticks()); return; }
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }

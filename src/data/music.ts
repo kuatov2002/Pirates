@@ -116,3 +116,20 @@ export function battleLayer(sea: SongId): Song {
     v(INST.pulse, sea === "strait" ? 0.26 : 0.34, -0.05, pulse.join(" | ")), // (the storm's pulse runs every eighth: lighter)
   ] };
 }
+
+/** The sea's song while a flagship's captain is in the fight: stepped back further, under his layer. */
+export const CAPTAIN_SONG = 0.5;
+/** A flagship's captain in the fight: the battle layer with every beat struck (the kick on all four, the snare's fill
+ * every fourth bar) and the sea's own tune carried over it an octave up, the peak of the voyage's sound (sakurai #009,
+ * #126). Same length and tempo as the song: it joins in step. */
+export function flagshipLayer(sea: SongId): Song {
+  const base = battleLayer(sea), n = bars(base.voices[0]!.notes).length, tune = SONGS[sea].voices[0]!;
+  const each = (pat: string, fill: string) => Array.from({ length: n }, (_, i) => (i % 4 === 3 ? fill : pat)).join(" | ");
+  return { bpm: base.bpm, voices: [
+    v(INST.kick, sea === "strait" ? 0.26 : 0.32, 0, each("x . x . x . x .", "x . x . x x x x")),
+    ...base.voices.slice(1, 4),
+    v(INST.snare, 0.32, 0.12, each(". . . . . . . .", ". . x x x x x x")),
+    base.voices[4]!,
+    v(tune.inst, 0.3, -0.2, lift(tune.notes, n)),
+  ] };
+}

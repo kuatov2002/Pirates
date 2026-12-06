@@ -3,7 +3,7 @@
 // (both loops start together and are the same length, so they stay in step). Mixing: buses for the music, the sound
 // effects and the menus under a limiter (Mixer); the music ducks under hitstop and the loud blasts, deeper for the
 // heavier, and steps back while a menu is open.
-import { HELD, FIGHT_SONG, type Song, type SongId } from "../data/music.ts";
+import { HELD, FIGHT_SONG, CAPTAIN_SONG, type Song, type SongId } from "../data/music.ts";
 
 export const SAMPLE_RATE = 44100;
 /** The rate songs are rendered at in the game: half the memory, and nothing in them needs more. */
@@ -130,25 +130,26 @@ export class Music {
     const end = Math.min(job.left.length, job.at + job.rate * 8); // (8 s of sound a frame: a fraction of a millisecond, done in a few frames)
     job.buf.copyToChannel(job.left.subarray(job.at, end), 0, job.at); job.buf.copyToChannel(job.right.subarray(job.at, end), 1, job.at);
     job.at = end;
-    if (end === job.left.length) { this.arriving.shift(); this.asked.delete(job.key); if (job.key === this.want || job.key === `${this.want}:battle`) this.buffers.set(job.key, job.buf); }
+    if (end === job.left.length) { this.arriving.shift(); this.asked.delete(job.key); if (job.key.split(":")[0] === this.want) this.buffers.set(job.key, job.buf); }
   }
   private asked = new Set<string>();
   private want: SongId | null = null;
-  private now: { id: SongId; song: Loop; battle: Loop | null; from: number } | null = null; // (from: when her loop began)
-  private fighting = false;
+  private now: { id: SongId; song: Loop; battle: Loop | null; flag: Loop | null; from: number } | null = null; // (from: when her loop began)
+  private up = ""; // which of the song, the fight and the captain's layer is up
   private mixer: Mixer; private worker: Worker | null;
   constructor(mixer: Mixer, worker: Worker | null) {
     this.mixer = mixer; this.worker = worker;
     worker?.addEventListener("message", (e: MessageEvent<Rendered>) => {
       // (still "asked" until it is copied in: else it would be asked for again every frame meanwhile)
       const r = e.data;
-      if (r.key === this.want || r.key === `${this.want}:battle`) this.arriving.push({ ...r, buf: null, at: 0 }); else this.asked.delete(r.key); // (a place left meanwhile: dropped)
+      if (r.key === this.want || r.key === `${this.want}:battle` || r.key === `${this.want}:flagship`) this.arriving.push({ ...r, buf: null, at: 0 }); else this.asked.delete(r.key); // (a place left meanwhile: dropped)
     });
     worker?.addEventListener("error", (e) => console.error("the music could not be rendered", e)); // (the game plays on without it)
   }
+  private ask(k: string): void { if (!this.buffers.has(k) && !this.asked.has(k)) { this.asked.add(k); this.worker?.postMessage(k); } }
   private has(id: SongId): boolean {
     const keys = [id, ...(battleOf(id) ? [`${id}:battle`] : [])];
-    for (const k of keys) if (!this.buffers.has(k) && !this.asked.has(k)) { this.asked.add(k); this.worker?.postMessage(k); }
+    for (const k of keys) this.ask(k);
     return keys.every((k) => this.buffers.has(k));
   }
   private loop(buf: AudioBuffer, level: number, at: number, fadeIn: boolean, offset = 0): Loop {
@@ -163,34 +164,37 @@ export class Music {
   }
 
   /** What is playing, for the dev hook and the checks: the context's state, the place wanted, the song playing, what is rendered and what is asked for. */
-  state() { return { ctx: this.mixer.ctx.state, want: this.want, playing: this.now?.id ?? null, fighting: this.fighting, rendered: [...this.buffers.keys()], asked: [...this.asked], worker: !!this.worker }; }
+  state() { return { ctx: this.mixer.ctx.state, want: this.want, playing: this.now?.id ?? null, layer: this.up, rendered: [...this.buffers.keys()], asked: [...this.asked], worker: !!this.worker }; }
   /** Each frame: where he is (null: silence) and whether a ship is being fought. */
-  set(id: SongId | null, fighting: boolean): void {
+  set(id: SongId | null, fighting: boolean, captain = false): void {
     const ctx = this.mixer.ctx;
     if (ctx.state !== "running") return;
     this.copyIn();
+    const own = (k: string) => k === id || k === `${id}:battle` || k === `${id}:flagship`;
     if (id !== this.want) {
       this.want = id;
-      if (this.now) { this.fadeOut(this.now.song, 1); if (this.now.battle) this.fadeOut(this.now.battle, 1); this.now = null; }
-      this.fighting = false;
-      for (const k of [...this.buffers.keys()]) if (k !== id && k !== `${id}:battle`) this.buffers.delete(k); // (only the place's own are kept)
-      for (const j of this.arriving) if (j.key !== id && j.key !== `${id}:battle`) this.asked.delete(j.key);
-      this.arriving = this.arriving.filter((j) => j.key === id || j.key === `${id}:battle`);
+      if (this.now) { this.fadeOut(this.now.song, 1); if (this.now.battle) this.fadeOut(this.now.battle, 1); if (this.now.flag) this.fadeOut(this.now.flag, 1); this.now = null; }
+      this.up = "";
+      for (const k of [...this.buffers.keys()]) if (!own(k)) this.buffers.delete(k); // (only the place's own are kept)
+      for (const j of this.arriving) if (!own(j.key)) this.asked.delete(j.key);
+      this.arriving = this.arriving.filter((j) => own(j.key));
     }
-    // the song starts as soon as it is in; its battle layer joins when it lands, at the song's place in the loop (the
-    // two are the same length, so they stay in step)
-    if (id) this.has(id);
-    if (id && !this.now && this.buffers.has(id)) this.now = { id, song: this.loop(this.buffers.get(id)!, 1, ctx.currentTime + 0.05, true), battle: null, from: ctx.currentTime + 0.05 };
-    const layer = id && this.now && !this.now.battle ? this.buffers.get(`${id}:battle`) : undefined;
-    if (layer && this.now) {
-      const at = ctx.currentTime + 0.05;
-      this.now.battle = this.loop(layer, 0, at, false, (at - this.now.from) % layer.duration);
-      this.fighting = false; // (its level is set below, to the fight as it is now)
-    }
-    if (this.now?.battle && fighting !== this.fighting) {
-      this.fighting = fighting;
-      this.now.battle.gain.gain.setTargetAtTime(fighting ? 1 : 0, ctx.currentTime, fighting ? 0.15 : 0.8);
-      this.now.song.gain.gain.setTargetAtTime(fighting ? FIGHT_SONG : 1, ctx.currentTime, fighting ? 0.15 : 0.8);
+    // the song starts as soon as it is in; its layers join when they land, at the song's place in the loop (all are
+    // the same length, so they stay in step); a flagship captain's layer is asked for only once one is met
+    if (id) { this.has(id); if (captain) this.ask(`${id}:flagship`); }
+    if (id && !this.now && this.buffers.has(id)) this.now = { id, song: this.loop(this.buffers.get(id)!, 1, ctx.currentTime + 0.05, true), battle: null, flag: null, from: ctx.currentTime + 0.05 };
+    const join = (k: string) => { const b = this.buffers.get(k)!, at = ctx.currentTime + 0.05; this.up = ""; return this.loop(b, 0, at, false, (at - this.now!.from) % b.duration); };
+    if (id && this.now && !this.now.battle && this.buffers.has(`${id}:battle`)) this.now.battle = join(`${id}:battle`);
+    if (id && this.now && !this.now.flag && this.buffers.has(`${id}:flagship`)) this.now.flag = join(`${id}:flagship`);
+    // the levels: a captain in the fight brings his layer in over the song (the battle layer gives way); any other
+    // fight, the battle layer; else the song alone
+    const state = captain && this.now?.flag ? "captain" : fighting && this.now?.battle ? "fight" : "song";
+    if (this.now && state !== this.up) {
+      this.up = state;
+      const set = (l: Loop | null, v: number, up: boolean) => l?.gain.gain.setTargetAtTime(v, ctx.currentTime, up ? 0.15 : 0.8);
+      set(this.now.flag, state === "captain" ? 1 : 0, state === "captain");
+      set(this.now.battle, state === "fight" ? 1 : 0, state === "fight");
+      set(this.now.song, state === "captain" ? CAPTAIN_SONG : state === "fight" ? FIGHT_SONG : 1, state === "song");
     }
   }
 }

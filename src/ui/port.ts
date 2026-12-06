@@ -5,7 +5,7 @@
 import { A } from "../sim/actions.ts";
 import { int, type Rng } from "../sim/rng.ts";
 import { CHAIN, TATTOO_IDS, type Slot, type TechId, type ChainModId, type TattooId } from "../data/chain.ts";
-import { TALISMANS } from "../data/modifiers.ts";
+import { TALISMANS, MODS } from "../data/modifiers.ts";
 import type { RunFlow } from "./runflow.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { HEIRLOOM, HEIRLOOMS, type HeirloomId } from "../data/journal.ts";
@@ -98,4 +98,12 @@ export function heirloomWares(locked: ReadonlySet<string>, keepsake: TrophyId | 
   const as: Record<HeirloomId, Ware | null> = { stores: { kind: "stores" }, keen: { kind: "chainMod", id: "keen" }, keepsake: keepsake ? { kind: "trophy", id: keepsake } : null, purse: { kind: "coins" }, hanger: { kind: "slot" } };
   // the newest heirlooms first: what the log has opened is what the chest shows
   return [...HEIRLOOMS].reverse().filter((h) => !locked.has(`heirloom:${h}`)).map((h) => as[h]).filter((x): x is Ware => !!x).slice(0, 3);
+}
+
+/** The modifier a ware is, if it is one (a blow, a chain modifier, a charm, a captain's blow): what its preview fits. */
+export function modOfWare(w: Ware): string | null {
+  if (w.kind === "talisman") return MODS[w.id] ? w.id : null;
+  if (w.kind === "tech" || w.kind === "chainMod") return Object.values(MODS).find((m) => m.slot === w.id)?.id ?? null;
+  if (w.kind === "trophy") return Object.values(MODS).find((m) => m.trophy === w.id)?.id ?? null;
+  return null;
 }

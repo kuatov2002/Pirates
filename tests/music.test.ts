@@ -5,10 +5,10 @@
 // in); each place has its song (home on a win, silence on a loss); the music ducks fast and deeper for heavier hits.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { SONGS, battleLayer, BATTLE_ROOT, INST, FIGHT_SONG, type SongId, type Song } from "../src/data/music.ts";
+import { SONGS, battleLayer, flagshipLayer, BATTLE_ROOT, INST, FIGHT_SONG, CAPTAIN_SONG, type SongId, type Song } from "../src/data/music.ts";
 import { renderSong, renderForGame, noteHz, tokens, songSteps, stepSeconds, SAMPLE_RATE, SONG_RATE, MUSIC_BASE, DUCK, duckDepth, panFrom } from "../src/audio/music.ts";
 import { SFX } from "../src/data/sfx.ts";
-import { startRun, musicFor } from "../src/ui/runflow.ts";
+import { startRun, musicFor, boardingWorld } from "../src/ui/runflow.ts";
 import { createHub } from "../src/sim/hub.ts";
 import { createWorld } from "../src/sim/world.ts";
 
@@ -49,7 +49,7 @@ describe("the music", () => {
       let peak = 0, bad = 0; for (const c of rendered(key, song)) for (const v of c) { if (!Number.isFinite(v)) bad++; else peak = Math.max(peak, Math.abs(v)); }
       expect(bad, key).toBe(0); expect(peak, key).toBeLessThan(1.2);
     }
-  });
+  }, 30000); // (it renders every song and layer: heavy beside the rest of the suite)
   it("refuses an instrument whose filter would be unstable at the rate it is built at", () => {
     const hat: Song = { bpm: 96, voices: [{ inst: INST.hat, gain: 1, pan: 0, notes: "x . . . . . . ." }] };
     expect(() => renderSong(hat, build, 22050)).toThrow(/unstable/);
@@ -86,17 +86,34 @@ describe("the music", () => {
       for (const [n, level] of hits) expect(db(level / loud), `${n} over ${id}`).toBeGreaterThan(9);
     }
   });
+  it("a flagship captain in the fight brings his own layer: the sea's tune an octave up over every beat, in step, and the hits still clear", () => {
+    const hits = (["hit", "hurt", "block", "parry"] as const).map((n) => [n, Math.max(...windows([build(...(SFX[n] as unknown as number[]))])) * Math.SQRT1_2] as const);
+    for (const id of ["baltic", "skerries", "strait"] as const) {
+      const layer = flagshipLayer(id);
+      expect(layer.bpm).toBe(SONGS[id].bpm); expect(songSteps(layer)).toBe(songSteps(SONGS[id]));
+      const song = rendered(id, SONGS[id]), fl = rendered(`${id}:flagship`, layer);
+      let bad = 0; for (const c of fl) for (const v of c) if (!Number.isFinite(v)) bad++;
+      expect(bad, id).toBe(0);
+      const w = windows([0, 1].map((c) => song[c]!.map((v, i) => v * CAPTAIN_SONG + fl[c]![i]!)), SONG_RATE).sort((a, b) => b - a), loud = w[Math.floor(w.length * 0.05)]! * MUSIC_BASE;
+      for (const [n, level] of hits) expect(db(level / loud), `${n} over ${id}'s captain`).toBeGreaterThan(9);
+    }
+    const fl = startRun(3); fl.run.sea = 0; fl.run.at = fl.run.seas[0]!.nodes.findIndex((n) => n.kind === "flagship");
+    const w = boardingWorld(fl, fl.run.seas[0]!.nodes[fl.run.at]!); fl.world = w; w.phase = "fight";
+    const cap = w.foes.find((f) => f.type === "admiral")!;
+    cap.brain.passive = true; expect(musicFor(fl, w)).toEqual(["baltic", true, false]);
+    cap.brain.passive = false; expect(musicFor(fl, w)).toEqual(["baltic", true, true]);
+  });
   it("each place has its song: home, the quay, each sea (its battle layer while a ship is fought); home on a win, silence on a loss", () => {
-    expect(musicFor(null, createHub())).toEqual(["hub", false]);
+    expect(musicFor(null, createHub())).toEqual(["hub", false, false]);
     const fl = startRun(3);
-    expect(musicFor(fl, createWorld(1))).toEqual(["baltic", false]);
+    expect(musicFor(fl, createWorld(1))).toEqual(["baltic", false, false]);
     fl.run.sea = 1; expect(musicFor(fl, createWorld(1))[0]).toBe("skerries");
     fl.run.sea = 2; expect(musicFor(fl, createWorld(1))[0]).toBe("strait");
-    fl.world = createWorld(1); fl.world.phase = "fight"; expect(musicFor(fl, fl.world)).toEqual(["strait", true]);
-    fl.world.phase = "won"; expect(musicFor(fl, fl.world)).toEqual(["strait", false]);
-    fl.world = null; fl.port = {} as never; expect(musicFor(fl, createWorld(1))).toEqual(["port", false]);
-    fl.port = null; fl.run.state = "won"; expect(musicFor(fl, createWorld(1))).toEqual(["hub", false]);
-    fl.run.state = "dead"; expect(musicFor(fl, createWorld(1))).toEqual([null, false]);
+    fl.world = createWorld(1); fl.world.phase = "fight"; expect(musicFor(fl, fl.world)).toEqual(["strait", true, false]);
+    fl.world.phase = "won"; expect(musicFor(fl, fl.world)).toEqual(["strait", false, false]);
+    fl.world = null; fl.port = {} as never; expect(musicFor(fl, createWorld(1))).toEqual(["port", false, false]);
+    fl.port = null; fl.run.state = "won"; expect(musicFor(fl, createWorld(1))).toEqual(["hub", false, false]);
+    fl.run.state = "dead"; expect(musicFor(fl, createWorld(1))).toEqual([null, false, false]);
   });
   it("ducks in 3 ms, before a hit's transient has passed, deeper for a longer hitstop, and under the blasts", () => {
     expect(DUCK.in).toBeLessThanOrEqual(0.003);

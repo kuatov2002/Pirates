@@ -3,6 +3,7 @@
 import type { Reward } from "../ui/reward.ts";
 import { wareIcon, corners } from "./port.ts";
 import { C } from "./scene.ts";
+import { drawPreview } from "./port.ts";
 import { W, H } from "./screen.ts";
 
 const FRAME = 23, GAP = 18;
@@ -27,4 +28,6 @@ export function drawReward(ctx: CanvasRenderingContext2D, rw: Reward, tick: numb
       const g = (tick >> 2) % 12; if (g < 3) { ctx.fillStyle = C.gold3; ctx.fillRect(x + 3 + g * 2, y + 1, 2, 1); } // a glint runs along the gilt
     }
   });
+  // the one under the cursor, tried on the spot: a short fight with it fitted, above the table
+  drawPreview(ctx, rw.wares[rw.cursor] ?? null, Math.round(W / 2 - 80), Math.max(6, y0 - 110));
 }

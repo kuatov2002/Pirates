@@ -54,7 +54,7 @@ const LOOP = new Set(["idle", "run", "walk", "stagger", "reload", "block", "zip"
 
 export class Presenter {
   readonly vfx = new Vfx();
-  readonly sfx = new Sfx();
+  readonly sfx: Sfx;
   private sprites: Record<string, Sprite>;
   private backdrop = paintBackdrop();
   private trauma = 0;
@@ -105,7 +105,9 @@ export class Presenter {
   settings: Settings = { shake: 1, flash: 1 };
   lastDrawnX = 0; // where the player was drawn last frame (dev checks of interpolation)
 
-  constructor() {
+  /** sfx: its sound (a silent one for a ware's preview, which must not sound over the quay). */
+  constructor(sfx?: Sfx) {
+    this.sfx = sfx ?? new Sfx();
     this.sprites = Object.fromEntries(Object.entries(SPRITE_DOCS).map(([path, doc]) => [spriteName(path), loadSprite(doc)]));
   }
 

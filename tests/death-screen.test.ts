@@ -59,7 +59,7 @@ describe("the end of a lost voyage", () => {
     const fl = startRun(4); stepFlow(fl, A.light); stepFlow(fl, 0);
     for (let i = 0; i < SAIL_FRAMES + 2; i++) stepFlow(fl, 0);
     expect(musicFor(fl, fl.world!)[0]).not.toBe(null);
-    fl.world!.phase = "dead"; expect(musicFor(fl, fl.world!)).toEqual([null, false]);
+    fl.world!.phase = "dead"; expect(musicFor(fl, fl.world!)).toEqual([null, false, false]);
   });
   it("with a voyage kept (saved as the game saves it), the chest is barred: it knocks and offers nothing; with none, it bursts open", () => {
     const m = new Map<string, string>(), store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };

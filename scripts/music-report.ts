@@ -4,7 +4,7 @@
 // in, as a WAV at the music bus's level, for listening.
 //   node scripts/music-report.ts [--wav dir]
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { SONGS, battleLayer, BATTLE_ROOT, FIGHT_SONG, type SongId } from "../src/data/music.ts";
+import { SONGS, battleLayer, flagshipLayer, BATTLE_ROOT, FIGHT_SONG, CAPTAIN_SONG, type SongId } from "../src/data/music.ts";
 import { renderForGame, SONG_RATE, MUSIC_BASE } from "../src/audio/music.ts";
 import { SFX } from "../src/data/sfx.ts";
 
@@ -32,6 +32,7 @@ for (const id of Object.keys(SONGS) as SongId[]) {
   let ch: Float32Array[] = song, line = `${id.padEnd(9)} ${(song[0].length / SONG_RATE).toFixed(1)} s  peak ${peak.toFixed(2)}  render ${ms.toFixed(0)} ms`;
   if (wavDir) wav(id, song);
   if (BATTLE_ROOT[id] !== undefined) { const b = renderForGame(battleLayer(id), build); ch = [0, 1].map((c) => song[c]!.map((v, i) => v * FIGHT_SONG + b[c]![i]!)); if (wavDir) wav(`${id}-battle`, ch); line += "  | with its battle layer:"; }
+  if (BATTLE_ROOT[id] !== undefined && wavDir) { const f = renderForGame(flagshipLayer(id), build); wav(`${id}-captain`, [0, 1].map((c) => song[c]!.map((v, i) => v * CAPTAIN_SONG + f[c]![i]!))); } // (a flagship's captain in the fight)
   const w = windows(ch, SONG_RATE).sort((a, b) => b - a), loud = w[Math.floor(w.length * 0.05)]! * MUSIC_BASE;
   const worst = hits.map(([n, h]) => [n, db(h / loud)] as const).sort((a, b) => a[1] - b[1])[0]!;
   console.log(`${line} quietest hit (${worst[0]}) ${worst[1].toFixed(1)} dB over the music's loudest 5%`);
