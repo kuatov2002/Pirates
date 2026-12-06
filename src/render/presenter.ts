@@ -213,7 +213,7 @@ export class Presenter {
         case "bellHum": this.snd("bellHum", e.x); this.vfx.tell(e.x, e.y, false); break; // the bell only hums: one spark, no stun
         case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
         case "arc": this.snd("arcCrackle", e.x); this.shake(0.45); this.vfx.dust(e.x, e.y, 0, 6); break;
-        case "horn": if ((w.battery || w.belfry) && !this.look) this.look = { x: e.x, y: e.y, t: LOOK }; this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
+        case "horn": if ((w.battery || w.belfry || w.boss) && !this.look) this.look = { x: e.x, y: e.y, t: LOOK }; this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;

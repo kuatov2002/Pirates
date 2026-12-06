@@ -38,6 +38,8 @@ export interface EnemyType {
   ai: EnemyAI;
   shield?: boolean;
   marks?: number; // deathblows it takes to fell him (a captain: 2; the first takes a mark and he fights on)
+  shows?: string[]; // a captain's first blows on drawing: his blows worth taking, shown in turn
+  again?: string[]; // and his blows after a mark taken, coming again
 }
 
 // Group combat: at most this many foes commit to an attack at once; the rest circle at a distance.
@@ -181,9 +183,9 @@ export const ENEMIES: Record<string, EnemyType> = {
   "chainshot-gunner": { id: "chainshot-gunner", name_ru: "Канонир с книппелем", sea: "strait", hp: 55, w: 15, h: 40, attacks: GUNNER_ATTACKS, ai: GUNNER_AI },
   deckhand: { id: "deckhand", name_ru: "Матрос с багром", sea: "baltic", hp: 45, w: 14, h: 39, attacks: DECKHAND_ATTACKS, ai: DECKHAND_AI },
   dummy: { id: "dummy", name_ru: "Соломенный болван", sea: "home", hp: 60, w: 14, h: 40, attacks: DUMMY_ATTACKS, ai: DUMMY_AI },
-  admiral: { id: "admiral", name_ru: "Адмирал Ганзы", sea: "baltic", hp: 140, w: 15, h: 43, attacks: ADMIRAL_ATTACKS, ai: ADMIRAL_AI },
-  abbot: { id: "abbot", name_ru: "Настоятель туманной обители", sea: "skerries", hp: 150, w: 17, h: 44, attacks: ABBOT_ATTACKS, ai: ABBOT_AI, marks: 2 },
-  commodore: { id: "commodore", name_ru: "Коммодор пролива", sea: "strait", hp: 160, w: 16, h: 44, attacks: COMMODORE_ATTACKS, ai: COMMODORE_AI, marks: 2 },
+  admiral: { id: "admiral", name_ru: "Адмирал Ганзы", sea: "baltic", hp: 140, w: 15, h: 43, attacks: ADMIRAL_ATTACKS, ai: ADMIRAL_AI, marks: 2, shows: ["anchor", "bosun"], again: ["bosun", "anchor"] },
+  abbot: { id: "abbot", name_ru: "Настоятель туманной обители", sea: "skerries", hp: 150, w: 17, h: 44, attacks: ABBOT_ATTACKS, ai: ABBOT_AI, marks: 2, shows: ["vault", "censer"], again: ["censer", "vault", "censer"] },
+  commodore: { id: "commodore", name_ru: "Коммодор пролива", sea: "strait", hp: 160, w: 16, h: 44, attacks: COMMODORE_ATTACKS, ai: COMMODORE_AI, marks: 2, shows: ["rod", "stance"], again: ["stance", "rod"] },
 };
 
 export function enemyType(id: string): EnemyType {

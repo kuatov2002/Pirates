@@ -64,10 +64,11 @@ function takeCharms(fl: RunFlow): void {
 
 const deed = (fl: RunFlow, id: string) => { if (!fl.deeds.includes(id)) fl.deeds.push(id); };
 
-/** The Baltic flagship: a warship's hull with a Hansa crew, two men at the mortar, the admiral on the quarterdeck. */
+/** The Baltic flagship: a warship's hull, two men at the mortar on deck, the admiral on the quarterdeck, the rest of
+ * her Hansa crew below until the blast holes her. */
 export function balticFlagship(seed: number): World {
   const { level } = generateShip(seed % 100000, "warship");
-  const crew = ["deckhand", "deckhand", ...shipCrew(seed, "merchant", BOSS.crew), "admiral*"];
+  const crew = ["deckhand", "deckhand", "admiral*"]; // (the rest of her crew are below: they come up when she is holed, D105)
   const w = createWorld(seed, crew.join(","), level);
   w.endless = false;
   rigFlagship(w);

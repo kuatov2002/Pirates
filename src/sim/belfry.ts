@@ -28,7 +28,7 @@ export function rigBelfry(w: World): void {
   // the abbot on the uppermost planks aft, where a body stands clear of any cabin
   const top = (px: number) => groundBelow(L, px, -60);
   abbot.x = [...Array(40).keys()].map((k) => L.right - 14 - k * 4).find((px) => standsAt(L, px, top(px), abbot.w, abbot.h)) ?? L.right - 30;
-  abbot.y = top(abbot.x); abbot.onGround = true; abbot.facing = -1; abbot.brain.passive = true;
+  abbot.y = top(abbot.x); abbot.onGround = true; abbot.facing = -1; abbot.brain.passive = true; abbot.brain.holdX = abbot.x; abbot.brain.rope = true; // (held at his place aloof)
   w.belfry = { phase: 1, x, y, deck, ringers: ringers.map((f) => f.id), posts, nextToll: w.tick + BELFRY.first, swingAt: -1, lastToll: -1e9, fallAt: -1, drowned: BELFRY.drowned, riseAt: 0, risen: [], abbot: abbot.id };
 }
 
@@ -47,7 +47,12 @@ function toll(w: World, x: number, deck: number, life: number, from: number): vo
 /** A bell's ringer has both fists on the rope: whatever strikes or shoves him, he is never more than a step from his
  * place (run last in the step, after bodies are parted, so nothing moves him off it after). */
 export function holdRope(w: World): void {
-  for (const f of w.foes) if (f.brain.rope && f.brain.holdX >= 0 && f.state !== "dead") f.x = Math.max(f.brain.holdX - BELFRY.ropeReach, Math.min(f.brain.holdX + BELFRY.ropeReach, f.x));
+  for (const f of w.foes) {
+    if (!f.brain.rope || f.brain.holdX < 0 || f.state === "dead") continue;
+    // (a captain waiting aloof for his phase is held exactly at his place: never slid or shoved off his deck's edge)
+    if (f.brain.passive) { f.x = f.brain.holdX; f.vx = 0; continue; }
+    f.x = Math.max(f.brain.holdX - BELFRY.ropeReach, Math.min(f.brain.holdX + BELFRY.ropeReach, f.x));
+  }
 }
 
 export function stepBelfry(w: World): void {
@@ -89,8 +94,8 @@ export function stepBelfry(w: World): void {
   if (abbot && abbot.brain.passive) {
     const alone = w.foes.every((f) => f === abbot || f.state === "dead");
     if (b.phase === 3 && alone) {
-      abbot.brain.passive = false; abbot.brain.cooldown = Math.max(abbot.brain.cooldown, 40);
-      abbot.brain.script = ["vault", "censer"]; // he shows his hand: the two blows worth taking, first
+      abbot.brain.passive = false; abbot.brain.rope = false; abbot.brain.holdX = -1; abbot.brain.cooldown = Math.max(abbot.brain.cooldown, 40);
+      abbot.brain.script = [...(enemyType(abbot.type).shows ?? [])]; // he shows his hand: the two blows worth taking, first
       w.events.push({ t: "greatToll", x: abbot.x, y: abbot.y });
     }
   }

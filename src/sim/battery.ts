@@ -21,7 +21,7 @@ export function rigBattery(w: World): void {
   });
   const top = (px: number) => groundBelow(L, px, -60);
   commodore.x = [...Array(40).keys()].map((k) => L.right - 14 - k * 4).find((px) => standsAt(L, px, top(px), commodore.w, commodore.h)) ?? L.right - 30;
-  commodore.y = top(commodore.x); commodore.onGround = true; commodore.facing = -1; commodore.brain.passive = true;
+  commodore.y = top(commodore.x); commodore.onGround = true; commodore.facing = -1; commodore.brain.passive = true; commodore.brain.holdX = commodore.x; commodore.brain.rope = true; // (held at his place aloof: the swell never carries him into the fight)
   w.battery = { phase: 1, gunners: crew.map((f) => f.id), marines: [], commodore: commodore.id, hit: {}, nextShot: w.tick + BATTERY.firstShot, high: false, lay: null };
 }
 
@@ -50,14 +50,14 @@ export function stepBattery(w: World): void {
     // the last of her gunners down: the breeching parts and the gun is loose; her marines come up from below
     b.phase = 2; g.loose = true; g.vx = 0; g.rolled = 0;
     w.events.push({ t: "ropeCut", x: g.x, y: g.y - 10 });
-    for (let i = 0; i < BATTERY.marines; i++) { const f = climbUp(w, i); if (f) b.marines.push(f.id); }
+    for (let i = 0; i < BATTERY.marines; i++) { const f = upThroughHatch(w, "iron-marine", i, g.x); if (f) b.marines.push(f.id); }
   }
   if (g.loose && !g.over) roll(w, g, b);
   if (b.phase === 2 && w.foes.every((f) => f.id === b.commodore || f.state === "dead")) b.phase = 3;
   const c = alive(b.commodore);
   if (c && c.brain.passive && b.phase === 3) {
-    c.brain.passive = false; c.brain.cooldown = Math.max(c.brain.cooldown, 40);
-    c.brain.script = ["rod", "stance"]; // he shows his hand: the storm called down, then the steel held up
+    c.brain.passive = false; c.brain.rope = false; c.brain.holdX = -1; c.brain.cooldown = Math.max(c.brain.cooldown, 40);
+    c.brain.script = [...(enemyType(c.type).shows ?? [])]; // he shows his hand: the storm called down, then the steel held up
     w.events.push({ t: "horn", x: c.x, y: c.y - 40 });
   }
 }
@@ -95,15 +95,15 @@ function roll(w: World, g: NonNullable<World["gun"]>, b: NonNullable<World["batt
   }
 }
 
-/** An iron marine up through one of her hatches (the i-th from the gun), climbing out onto the planks beside it;
- * with no hatch, up her side at the stern. */
-function climbUp(w: World, i: number): Foe | undefined {
-  const L = w.level, g = w.gun!, hs = [...(L.ship?.hatches ?? [])].sort((a, c) => Math.abs((a.x0 + a.x1) / 2 - g.x) - Math.abs((c.x0 + c.x1) / 2 - g.x));
+/** One of her crew up from below through a hatch (the i-th way up nearest `nearX`), climbing out onto the planks
+ * beside it; with no hatch, up her side at an end. */
+export function upThroughHatch(w: World, type: string, i: number, nearX: number): Foe | undefined {
+  const L = w.level, hs = [...(L.ship?.hatches ?? [])].sort((a, c) => Math.abs((a.x0 + a.x1) / 2 - nearX) - Math.abs((c.x0 + c.x1) / 2 - nearX));
   // up inside the hatch opening (its ladder at one edge), stepping out onto the planks beside it at the top
   const ways = hs.flatMap((h) => [{ up: h.x0 + 9, out: h.x0 - 12 }, { up: h.x1 - 9, out: h.x1 + 12 }]).filter((q) => standsAt(L, q.out, DECK_Y, 17, 42));
   const way = ways[i] ?? ways[0] ?? [L.right - 40, L.left + 40].map((x) => ({ up: x, out: x })).find((q) => standsAt(L, q.out, DECK_Y, 17, 42));
   if (!way) return undefined;
-  const at = way.up, f = createFoe("iron-marine", w.nextId++, at, DECK_Y);
+  const at = way.up, f = createFoe(type, w.nextId++, at, DECK_Y);
   f.brain.riseTo = way.out; f.onGround = true;
   f.facing = w.player.x >= at ? 1 : -1; f.brain.cooldown = 40;
   setState(f, "rise", BATTERY.climb + i * 14); // up the ladder: open to a cut while he climbs (the second a moment after the first)

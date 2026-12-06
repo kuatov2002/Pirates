@@ -238,6 +238,7 @@ function separate(w: World): void {
   const p = w.player;
   for (let i = 0; i < w.foes.length; i++) for (let j = i + 1; j < w.foes.length; j++) {
     const a = w.foes[i]!, b = w.foes[j]!;
+    if ((a.brain.passive && a.brain.rope) || (b.brain.passive && b.brain.rope)) continue; // (nor jostles his own crew)
     // two men on their feet jostle only on the same footing (crate steps are 14 px apart: neighbours, not a crowd)
     // (but on neighbouring steps never inside each other: within 12 px apart they part whatever the footing)
     if (a.state === "dead" || b.state === "dead" || a.over || b.over || Math.abs(a.y - b.y) > (a.onGround && b.onGround && Math.abs(a.x - b.x) >= 12 ? 4 : 16)) continue;
@@ -259,6 +260,7 @@ function separate(w: World): void {
   for (const f of w.foes) {
     if (f.state === "dead" || f.state === "hop" || p.state === "dead" || p.state === "zip") continue; // a hop lands where it was aimed
     if (vaulting(f) || vaulting(p)) continue; // a body sprung over another off a staff passes over him
+    if (f.brain.passive && f.brain.rope) continue; // (a captain held aloof at his place stands aside: he never bars the way)
     if (p.state === "attack" && attackDef(p).through && p.stateT < attackDef(p).startup + attackDef(p).active + 6) continue; // («Толчок плечом»: the rush carries him through)
     // (on different footings they may stand close, but never inside each other: a man on a crate step is no ghost)
     if (Math.abs(p.y - f.y) > (p.onGround && f.onGround && Math.abs(f.x - p.x) >= 12 ? 4 : 16)) continue;

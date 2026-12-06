@@ -357,7 +357,7 @@ function finish(w: World, p: Player, foe: Foe, at: { x: number; y: number }, dir
     foe.hp = enemyType(foe.type).hp; foe.posture = 0;
     setState(foe, "hurt", MARK.down); foe.brain.tripped = true; foe.vx = dir * 3.2; foe.flash = HURT.flashFrames * 2;
     foe.brain.guardT = MARK.down + MARK.getUp; foe.brain.armourT = MARK.down + MARK.armour; foe.brain.cooldown = 0;
-    foe.brain.script = enemyType(foe.type).id === "abbot" ? ["censer", "vault", "censer"] : [];
+    foe.brain.script = [...(enemyType(foe.type).again ?? [])];
     freeze(p, PLAYER_ATTACKS.finisher.hitstop); freeze(foe, PLAYER_ATTACKS.finisher.hitstop);
     w.events.push({ t: "finisher", x: at.x, y: at.y, dir });
     w.events.push({ t: "mark", x: foe.x, y: foe.y - foe.h, left: foe.brain.marks });

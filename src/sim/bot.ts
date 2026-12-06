@@ -41,7 +41,8 @@ const hold = (b: Bot, at: number, mask: number, frames: number) => {
 
 /** The foe the bot is dealing with: in a group the nearest one swinging, otherwise the nearest. */
 function target(w: World) {
-  const p = w.player, alive = w.foes.filter((o) => o.state !== "dead");
+  // (a captain waiting aloof is no one to fight yet: blows only ring off him; the men who can be fought come first)
+  const p = w.player, live = w.foes.filter((o) => o.state !== "dead"), fightable = live.filter((o) => !o.brain.passive), alive = fightable.length ? fightable : live;
   const by = (list: typeof alive) => list.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x))[0];
   return { alive, f: by(alive.filter((o) => o.state === "attack")) ?? by(alive) };
 }

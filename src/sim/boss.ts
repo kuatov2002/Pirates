@@ -8,6 +8,7 @@ import { next } from "./rng.ts";
 import { groundBelow } from "./body.ts";
 import { explodeAt } from "./props.ts";
 import { breachAt } from "./water.ts";
+import { upThroughHatch } from "./battery.ts";
 import { enemyType } from "../data/enemies.ts";
 import type { World, Boss } from "./types.ts";
 
@@ -24,7 +25,7 @@ export function rigFlagship(w: World): void {
   const top = (x: number) => groundBelow(L, x, -60);
   const fits = (x: number) => { const fy = top(x); return fy <= y && !L.solids.some((s) => s.x0 + 2 < x + 8 && s.x1 - 2 > x - 8 && s.y0 < fy - 0.5 && s.y1 > fy - 43); };
   admiral.x = [...Array(40).keys()].map((k) => L.right - 14 - k * 4).find((x) => x >= mx + 30 && fits(x)) ?? mx + 30; admiral.y = top(admiral.x); admiral.onGround = true; admiral.facing = -1; // clear of the powder's blast
-  admiral.brain.passive = true;
+  admiral.brain.passive = true; admiral.brain.holdX = admiral.x; admiral.brain.rope = true; // (held at his place aloof: no heel or shove carries him into the fight before his phase)
   w.boss = { phase: 1, mortar: { x: mx, y, facing: -1 }, powder: { x: mx - 20, y }, shells: [], nextShell: w.tick + BOSS.firstShell, crew: crew.map((f) => f.id), admiral: admiral.id, blowAt: -1, posts: crew.map((f) => f.x), coverT: 0, crewDown: false };
 }
 
@@ -67,13 +68,15 @@ export function stepBoss(w: World): void {
       const hold = [...w.floods].sort((a, c) => Math.abs((a.x0 + a.x1) / 2 - b.powder.x) - Math.abs((c.x0 + c.x1) / 2 - b.powder.x))[0];
       if (hold) breachAt(w, Math.max(hold.x0 + 4, Math.min(hold.x1 - 4, b.powder.x)), hold.floor - 8, true);
       b.phase = 2;
+      // her crew below come up out of the holed ship to fight on her slope (the lesson of the heeling deck)
+      for (let i = 0; i < BOSS.crew; i++) upThroughHatch(w, i % 2 ? "merchant-guard" : "deckhand", i, b.powder.x);
     }
   }
   // her crew down (or her admiral wounded): he draws
   if (admiral && admiral.state !== "dead" && admiral.brain.passive) {
     const alone = w.foes.every((f) => f === admiral || f.state === "dead"), hurt = admiral.hp < enemyType(admiral.type).hp;
     if ((b.phase === 2 && alone) || hurt) {
-      admiral.brain.passive = false; admiral.brain.cooldown = Math.max(admiral.brain.cooldown, BOSS.drawBeat);
+      admiral.brain.passive = false; admiral.brain.rope = false; admiral.brain.holdX = -1; admiral.brain.script = [...(enemyType(admiral.type).shows ?? [])]; // he shows his hand: the anchor, then the squall admiral.brain.cooldown = Math.max(admiral.brain.cooldown, BOSS.drawBeat);
       b.phase = 3;
       w.events.push({ t: "horn", x: admiral.x, y: admiral.y - 40 });
     }

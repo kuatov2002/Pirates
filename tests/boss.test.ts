@@ -42,18 +42,28 @@ describe("the Baltic flagship (g5.boss1)", () => {
     expect(w.boss!.shells.length).toBe(0);
   });
 
-  it("phase 3: with only the admiral on his feet he draws (a horn); wounded before that, he draws at once", () => {
+  it("phase 2: the blast holes her and her crew below come up through the hatches to fight on the slope; phase 3: with only the admiral on his feet he draws (a horn); aloof before that, he cannot be wounded", () => {
     const w = balticFlagship(12), a = admiralOf(w); hold(w);
     expect(a.brain.passive).toBe(true);
+    expect(w.foes.filter((f) => f !== a).length).toBe(2); // (only the mortar's two on deck)
     for (const f of w.foes) if (f !== a) { f.hp = 0; f.state = "dead"; }
+    for (let t = 0; t < BOSS.linstock + 5; t++) step(w, 0);
+    expect(w.boss!.phase).toBe(2);
+    const up = w.foes.filter((f) => f !== a && f.state !== "dead");
+    expect(up.length).toBe(BOSS.crew);
+    for (const f of up) expect(f.state).toBe("rise");
     let horn = false;
-    for (let t = 0; t < BOSS.linstock + 5; t++) { step(w, 0); horn ||= w.events.some((e) => e.t === "horn"); }
+    for (const f of up) { f.hp = 0; f.state = "dead"; }
+    for (let t = 0; t < 10; t++) { step(w, 0); horn ||= w.events.some((e) => e.t === "horn"); }
     expect(horn).toBe(true);
     expect(w.boss!.phase).toBe(3);
     expect(a.brain.passive).toBe(false);
-    const v = balticFlagship(12), b = admiralOf(v);
-    b.hp -= 10; step(v, 0);
-    expect(b.brain.passive).toBe(false);
+    expect(a.brain.script[0]).toBe("anchor"); // he shows his hand
+    const v = balticFlagship(12), b = admiralOf(v), p = v.player;
+    p.x = b.x - 22; p.y = b.y; p.onGround = true; p.facing = 1;
+    for (let t = 0; t < 30; t++) step(v, t % 12 === 0 ? A.light : 0);
+    expect(b.hp).toBe(140);
+    expect(b.brain.passive).toBe(true);
   });
 
   it("the boatswain's squall: each cut turned aside and he presses on; the fifth, perfectly parried, reads it", () => {
@@ -86,7 +96,7 @@ describe("the Baltic flagship (g5.boss1)", () => {
     for (let t = 0; t < d.startup + d.active + 6; t++) step(w, t >= d.startup - 18 ? A.left : 0); // under it as it gathers, then back out
     expect(p.hp).toBe(4);
     expect(a.brain.readT).toBe("anchor");
-    a.posture = POSTURE.enemyMax - 1;
+    a.posture = POSTURE.enemyMax - 1; a.brain.marks = 1; // (his first mark already taken: this finisher is the one that fells him)
     for (let i = 0; i < 90 && a.state !== "stagger"; i++) { p.x = a.x - 24; step(w, i % 30 === 0 ? A.heavy | A.right : 0); }
     for (let i = 0; i < 120 && a.state !== "dead"; i++) step(w, i % 6 === 0 ? A.light : 0);
     expect(w.build.trophies).toContain("anchor");
