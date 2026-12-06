@@ -29,6 +29,7 @@ export interface Fighter {
   stateLen: number; // planned length of the state (0 = open ended)
   attack: string; // current attack id when state is attack/finisher
   swingHit: boolean; // the current swing already connected
+  backHit?: boolean; // «Зеркало»: the swing's mirror behind him already connected
   swings: number; // swings started: names the current one (hitstop stops stateT, not the tick)
   blocked: boolean; // the current rebound comes from a swing stopped on a guard (drawn as locked blades in the freeze)
   freeze: number; // hitstop frames left: this actor does not advance
@@ -140,7 +141,7 @@ export interface Bullet {
 }
 export interface Yard { id: number; x0: number; x1: number; y: number; y0: number; mastX: number; mastTop: number; pinX: number; pinY: number; vy: number; state: "up" | "cut" | "falling" | "down"; t: number; warn: number; crushed: number[] }
 export interface Flood { x0: number; x1: number; top: number; floor: number; level: number; rate: number; breachX: number; t: number }
-export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number; roll: number } // roll: px rolled (turns its staves)
+export interface Barrel { id: number; x: number; y: number; alive: boolean; fuse: number; vx: number; vy: number; roll: number; wet?: boolean } // wet: «Мокрый» soaked its powder: lit, it fizzles // roll: px rolled (turns its staves)
 /** A chest in the hold: `blows` left on its lock; once sprung it lies open. `shake` frames of a struck lid. */
 export interface Chest { x: number; y: number; blows: number; open: boolean; shake: number; lastSwing: number }
 /** A coin spilled from a chest: it arcs, lands, sinks slowly under water, and is the hero's when he walks over it. */
@@ -262,6 +263,7 @@ export interface World {
   floods: Flood[]; // the compartments below deck, each with its water line
   heel: { angle: number; target: number }; // the deck's slope in rad, + when the right end is down (a ship settling by a flooded end)
   storm: { t: number; boltIn: number; boltX: number; snapIn: number } | null;
+  wind?: number | null; // the voyage's wind on this ship, compass eighths it blows FROM (0 = from the east); none in a lone duel
   hub?: import("./hub.ts").Hub | null; // the hero's own ship between voyages (sim/hub.ts)
   boss?: Boss | null; // the Baltic flagship's battery and admiral (sim/boss.ts) // a storm boarding's weather
   base: Level; // the level as built: a dropped yard takes its platform and anchors out of w.level, a restart puts them back

@@ -375,6 +375,38 @@ export const MODS: Record<string, ModRecord> = {
     id: "refund", name_ru: "Возврат", kind: "chain-modifier", tags: ["Пистоль"], rarity: "common", archetype: "pistol", slot: "refund",
     desc_ru: "Следующий приём при попадании заряжает пустой пистоль.", stacking: "none", testScenario: "mod-refund", hooks: {},
   },
+  "chain-hit": {
+    id: "chain-hit", name_ru: "Цепной", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "chain-hit",
+    desc_ru: "Следующий приём перескакивает на второго врага рядом.", stacking: "none", testScenario: "mod-chain-hit", hooks: {},
+  },
+  "mirror": {
+    id: "mirror", name_ru: "Зеркало", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "mirror",
+    desc_ru: "Следующий приём бьёт и вперёд, и назад.", stacking: "none", testScenario: "mod-mirror", hooks: {},
+  },
+  "echo": {
+    id: "echo", name_ru: "Эхо", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "echo",
+    desc_ru: "Следующий приём пускает по палубе звенящую волну.", stacking: "none", testScenario: "mod-echo", hooks: {},
+  },
+  "rope-cutter": {
+    id: "rope-cutter", name_ru: "Режь канат", kind: "chain-modifier", tags: ["Канат"], rarity: "common", archetype: "rigging", slot: "rope-cutter",
+    desc_ru: "Следующий приём режет канаты над головой.", stacking: "none", testScenario: "mod-rope-cutter", hooks: {},
+  },
+  "powder-charge": {
+    id: "powder-charge", name_ru: "Пороховой заряд", kind: "chain-modifier", tags: ["Порох"], rarity: "rare", archetype: "powder", slot: "powder-charge",
+    desc_ru: "Следующий приём взрывается на враге; герою заряд не вредит.", stacking: "none", testScenario: "mod-powder-charge", hooks: {},
+  },
+  "deflector": {
+    id: "deflector", name_ru: "Отражатель", kind: "chain-modifier", tags: ["Пистоль"], rarity: "rare", archetype: "pistol", slot: "deflector",
+    desc_ru: "Следующий приём отбивает пулю обратно.", stacking: "none", testScenario: "mod-deflector", hooks: {},
+  },
+  "drench": {
+    id: "drench", name_ru: "Мокрый", kind: "chain-modifier", tags: ["Порох"], rarity: "common", archetype: "powder", slot: "drench",
+    desc_ru: "Следующий приём тушит огонь и мочит порох в досягаемости.", stacking: "none", testScenario: "mod-drench", hooks: {},
+  },
+  "windward": {
+    id: "windward", name_ru: "По ветру", kind: "chain-modifier", tags: [], rarity: "common", archetype: "rail", slot: "windward",
+    desc_ru: "Следующий приём по ветру отбрасывает дальше.", stacking: "none", testScenario: "mod-windward", hooks: {},
+  },
   rust: {
     id: "rust", name_ru: "Ржавчина", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "rust",
     desc_ru: "Следующий приём оставляет кровоточащую рану.", stacking: "none", testScenario: "mod-rust", hooks: {},

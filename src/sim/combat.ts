@@ -1,5 +1,5 @@
 import { type AttackDef, PLAYER_ATTACKS } from "../data/attacks.ts";
-import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS } from "../data/combat.ts";
+import { PARRY, POSTURE, HURT, HITSTOP, PISTOL, FINISH, BARREL, THROWN, GUN, VAULT, MASH, BURN, BLEED, SPYGLASS, CHAIN_HIT, CHARGE, WINDWARD } from "../data/combat.ts";
 import { wetDepth } from "./water.ts";
 import { carries, charmFired } from "./mods.ts";
 import { ignite, explodeAt, cutRope, cutYard, halyardDist } from "./props.ts";
@@ -121,7 +121,9 @@ export function stagger(w: World, foe: Foe): void {
 
 /** Player swing against a foe: guarded, deflected by a guarding foe, or a clean hit. */
 export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): void {
-  if (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe)) return;
+  // («Зеркало»: the same blow behind him, once, as well as before)
+  const behind = !!d.mirror && !p.backHit && isActive(p, d) && overlaps({ ...p, facing: -p.facing as 1 | -1 }, d, foe);
+  if (!behind && (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe))) return;
   if (foe.state === "dead" || foe.state === "dodge") return;
   // a man on the ratlines has a fist round them: a light blow rings off his hold, a heavy tears him loose (his balance,
   // not his blood) and he will not try the ratlines again for a while
@@ -142,7 +144,7 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     w.events.push({ t: "block", x: foe.x, y: foe.y - 24, dir: Math.sign(foe.x - p.x) || 1, heavy: false, target: "foe" });
     return;
   }
-  p.swingHit = true;
+  if (behind) p.backHit = true; else p.swingHit = true;
   const at = contact(p, foe), dir = Math.sign(foe.x - p.x) || 1;
   if (p.state === "finisher") return finish(w, p, foe, at, dir);
   // after DUELIST_AI.punishHits hits in a row the duellist recovers his guard: a parry earns a punish, not a free string
@@ -182,7 +184,9 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
     return;
   }
   // "Отдача": the first blow after a shot, while the smoke hangs, throws the foe three times as far
-  const recoil = d.recoil && w.tick < p.recoilUntil ? 3 : 1;
+  // («По ветру»: thrown the way the wind blows, he carries farther)
+  const down = w.wind == null ? 0 : -Math.cos((w.wind * Math.PI) / 4), withWind = d.windward && Math.abs(down) > 0.3 && Math.sign(down) === dir ? WINDWARD : 1;
+  const recoil = (d.recoil && w.tick < p.recoilUntil ? 3 : 1) * withWind;
   const reeling = foe.state === "stagger" || foe.state === "parried"; // («Клык мурены» bites a man who cannot ward it)
   hurtFoe(w, foe, d.damage, d.posture, dir * d.knockback * recoil, at, d.heavy, d.hitstop);
   freeze(p, d.hitstop);
@@ -192,6 +196,13 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (d.lift && foe.state !== "stagger") { foe.vy = -4.6; foe.onGround = false; } // up off the planks: he comes down where he was thrown
   if (d.pull) foe.vx = -dir * 2.6; // the barb drags him in to the hero's blade
   if (d.refund && !p.loaded) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); }
+  if (d.drench) { foe.burnT = 0; w.events.push({ t: "splash", x: foe.x, y: foe.y - 20 }); }
+  if (d.charge) chargeBurst(w, foe);
+  // («Цепной»: the blow leaps on to the next man near the one struck, at part of its weight)
+  if (d.chainHit) {
+    const next = w.foes.filter((o) => o !== foe && o.state !== "dead" && !o.over && Math.abs(o.x - foe.x) < CHAIN_HIT.leap && Math.abs(o.y - foe.y) < 30).sort((a, b) => Math.abs(a.x - foe.x) - Math.abs(b.x - foe.x))[0];
+    if (next) hurtFoe(w, next, Math.round(d.damage * CHAIN_HIT.share), Math.round(d.posture * CHAIN_HIT.share), (Math.sign(next.x - foe.x) || dir) * d.knockback, { x: next.x, y: next.y - 24 }, d.heavy, d.hitstop);
+  }
   // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
   if (d.trip && foe.state === "hurt" && !foe.brain.tripped) { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.brain.tripped = true; foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
 }
@@ -213,6 +224,15 @@ export function stepBurn(w: World, f: Foe): void {
   f.flash = HURT.flashFrames;
   if (addPosture(f, BURN.posture, POSTURE.enemyMax) && f.state !== "stagger") stagger(w, f);
   w.events.push({ t: "burn", x: f.x, y: f.y - 24, caught: false });
+}
+
+/** «Пороховой заряд»: a small burst on the man struck: him and those by him, and the powder near (never the hero:
+ * his own charge, thrown off the blade's far side). */
+function chargeBurst(w: World, foe: Foe): void {
+  const x = foe.x, y = foe.y - 20;
+  w.events.push({ t: "explosion", x, y });
+  for (const f of w.foes) if (f.state !== "dead" && !f.over && Math.hypot(f.x - x, f.y - 20 - y) < CHARGE.radius) hurtFoe(w, f, CHARGE.damage, CHARGE.posture, (Math.sign(f.x - x) || 1) * BARREL.push * 0.6, { x: f.x, y: f.y - 24 }, true, 6);
+  for (const b of w.barrels) if (b.alive && Math.abs(b.x - x) < CHARGE.radius && Math.abs(b.y - foe.y) < 24) ignite(b, BARREL.chainFuse);
 }
 
 /** A bleeding wound («Клык мурены», «Ржавчина»): the count starts over if he was bleeding already. */

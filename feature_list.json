@@ -1678,7 +1678,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.hooked-blade",
@@ -1743,7 +1743,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.rust",
@@ -1769,7 +1769,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.echo",
@@ -1782,7 +1782,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.chain-hit",
@@ -1795,7 +1795,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.refund",
@@ -1834,7 +1834,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.drench",
@@ -1847,7 +1847,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.windward",
@@ -1860,7 +1860,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.anchor-throw",

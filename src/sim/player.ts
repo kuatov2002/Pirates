@@ -226,6 +226,25 @@ function throwTrophy(w: World, p: Player, held: number): void {
 }
 
 /** The hero's blade parts any sling it passes through. */
+/** «Отражатель»: a foe's ball or bolt meeting the live blade goes back the way it came. */
+function turnBalls(w: World, p: Player, d: AttackDef): void {
+  for (const b of w.bullets) {
+    if (b.owner === p.id || (b.kind !== undefined && b.kind !== "ball" && b.kind !== "bolt") || b.g !== undefined) continue;
+    const rel = (b.x - p.x) * p.facing;
+    if (rel < d.reach[0] - 6 || rel > d.reach[1] + 10 || b.y < p.y + d.height[0] - 6 || b.y > p.y + d.height[1] + 6) continue;
+    b.owner = p.id; b.vx = -b.vx * 1.2; b.kind = "ball";
+    w.events.push({ t: "reflect", x: b.x, y: b.y });
+  }
+}
+
+/** «Мокрый»: powder in the blow's reach is soaked (a lit fuse put out; lit later, it fizzles), and a grenade on the
+ * planks too. */
+function soak(w: World, p: Player, d: AttackDef): void {
+  const inReach = (x: number, y: number) => { const rel = (x - p.x) * p.facing; return rel >= d.reach[0] - 4 && rel <= d.reach[1] + 6 && Math.abs(y - p.y) < 24; };
+  for (const b of w.barrels) if (b.alive && !b.wet && inReach(b.x, b.y)) { b.wet = true; b.fuse = 0; w.events.push({ t: "splash", x: b.x, y: b.y - 10 }); }
+  for (const g of w.bullets) if (g.kind === "grenade" && !g.dud && inReach(g.x, g.y)) { g.dud = true; w.events.push({ t: "fizzle", x: g.x, y: g.y }); }
+}
+
 /** «Горящий клинок»: powder in the blow's reach is lit (a fuse long enough to step clear). */
 function lightBarrels(w: World, p: Player, d: AttackDef): void {
   for (const b of w.barrels) {
@@ -427,9 +446,12 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
         }
       }
       if (!d.waves && !d.gust) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
-      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d); strikeChests(w, p, d); strikeBell(w, p, d); }
+      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d.ropes ? { ...d, height: [d.height[0] - 90, d.height[1]] } : d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (d.burn && p.stateT === d.startup) lightBarrels(w, p, d);
+      // «Эхо»: a ringing wave runs on along the planks from where the blow lands
+      if (d.echo && p.stateT === d.startup && p.onGround) { w.bullets.push({ x: p.x + p.facing * 12, y: p.y - 4, vx: p.facing * 3.6, life: 34, owner: p.id, kind: "wave" }); w.events.push({ t: "toll", x: p.x, y: p.y }); }
+      if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { if (d.deflect) turnBalls(w, p, d); if (d.drench) soak(w, p, d); }
       // «Двойник»: four frames into the recovery the same blow comes again (the second without the twin: twice, not forever)
       if (p.twinLeft > 0 && p.state === "attack" && p.stateT === d.startup + d.active + 4) {
         const again = { ...d, twin: false }, held = p.facing > 0 ? A.right : A.left;

@@ -5,7 +5,7 @@ import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
 import { OVERBOARD } from "./combat.ts";
 
 export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop";
-export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust" | "long-reach" | "quickdraw" | "breach" | "overboard-push" | "uplift" | "hooked-blade" | "bosun-pause" | "refund";
+export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust" | "long-reach" | "quickdraw" | "breach" | "overboard-push" | "uplift" | "hooked-blade" | "bosun-pause" | "refund" | "chain-hit" | "mirror" | "echo" | "rope-cutter" | "powder-charge" | "deflector" | "drench" | "windward";
 export type Slot = TechId | ChainModId | null;
 
 export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> = {
@@ -36,7 +36,15 @@ export const CHAIN_MODS: Record<ChainModId, { name_ru: string; apply: (d: Attack
   uplift: { name_ru: "Подъём", apply: (d) => ({ ...d, lift: true }) }, // takes him off his feet into the air
   "hooked-blade": { name_ru: "Крюк в клинке", apply: (d) => ({ ...d, pull: true }) }, // the barb drags him in
   "bosun-pause": { name_ru: "Пауза боцмана", apply: (d) => ({ ...d, hitstop: d.hitstop + 6, posture: d.posture + 20, blockPosture: d.blockPosture + 20, trauma: d.trauma + 0.1 }) }, // a held beat on the blade: the weight goes through
-  refund: { name_ru: "Возврат", apply: (d) => ({ ...d, refund: true }) }, // a clean hit loads an empty pistol // thrown while the smoke of a shot hangs: three times the knockback
+  refund: { name_ru: "Возврат", apply: (d) => ({ ...d, refund: true }) }, // a clean hit loads an empty pistol
+  "chain-hit": { name_ru: "Цепной", apply: (d) => ({ ...d, chainHit: true }) }, // the blow leaps on to a second man
+  mirror: { name_ru: "Зеркало", apply: (d) => ({ ...d, mirror: true }) }, // cuts behind as well as before
+  echo: { name_ru: "Эхо", apply: (d) => ({ ...d, echo: true }) }, // a ringing wave runs on along the deck
+  "rope-cutter": { name_ru: "Режь канат", apply: (d) => ({ ...d, ropes: true }) }, // the arc parts ropes high over the head
+  "powder-charge": { name_ru: "Пороховой заряд", apply: (d) => ({ ...d, charge: true }) }, // a pinch of powder on the blade: it bursts on the man struck
+  deflector: { name_ru: "Отражатель", apply: (d) => ({ ...d, deflect: true }) }, // the flat of the blade turns a ball back
+  drench: { name_ru: "Мокрый", apply: (d) => ({ ...d, drench: true }) }, // a wet blade: puts out a fire, soaks powder
+  windward: { name_ru: "По ветру", apply: (d) => ({ ...d, windward: true }) }, // with the wind at his back the blow throws farther // thrown while the smoke of a shot hangs: three times the knockback
 };
 
 export const CHAIN = {

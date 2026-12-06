@@ -22,6 +22,7 @@ export function stepBarrels(w: World): void {
   for (const b of w.barrels) {
     if (!b.alive || b.fuse === 0) continue;
     if (--b.fuse > 0) continue;
+    if (b.wet) { w.events.push({ t: "fizzle", x: b.x, y: b.y - 9 }); continue; } // soaked powder: the fuse burns down to nothing
     b.alive = false;
     explodeAt(w, b.x, b.y - 9);
   }

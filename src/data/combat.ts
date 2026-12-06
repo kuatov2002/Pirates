@@ -234,6 +234,11 @@ export const BLEED = { frames: 180, every: 30, damage: 2, posture: 4 };
 /** «Подзорная труба»: the pistol reaches farther, and a ball that has flown this far finds the head. */
 export const SPYGLASS = { range: 1.5, critFrom: 120, crit: 2 };
 
+/** Chain modifiers on the hit (D080). */
+export const CHAIN_HIT = { leap: 70, share: 0.6 }; // «Цепной»: to the next man within this, with this share of the blow
+export const CHARGE = { radius: 40, damage: 12, posture: 20 }; // «Пороховой заряд»: a small burst on the man struck
+export const WINDWARD = 1.8; // «По ветру»: knockback with the wind at his back
+
 export const HITSTOP = {
   cap: 16, // no single freeze lasts longer than this
 } as const;

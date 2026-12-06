@@ -71,6 +71,7 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;
   w.player.hp = fl.run.hp;
+  w.wind = fl.run.wind; // the voyage's wind blows across her deck too («По ветру»)
   if (node.kind === "storm") startStorm(w); // the storm node: the same boarding, in a gale
   beginBoarding(w);
   return w;

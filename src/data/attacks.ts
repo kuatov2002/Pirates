@@ -41,6 +41,14 @@ export interface AttackDef {
   lift?: boolean; // a clean hit throws him up off his feet (chain modifier «Подъём»)
   pull?: boolean; // a clean hit drags him in to the hero (chain modifier «Крюк в клинке»)
   refund?: boolean; // a clean hit loads an empty pistol (chain modifier «Возврат»)
+  chainHit?: boolean; // a clean hit leaps to the next man within reach of it (chain modifier «Цепной»)
+  mirror?: boolean; // the blow strikes behind as well as before (chain modifier «Зеркало»)
+  echo?: boolean; // a ringing wave runs on along the deck (chain modifier «Эхо»)
+  ropes?: boolean; // the arc parts ropes high over the head (chain modifier «Режь канат»)
+  charge?: boolean; // a clean hit bursts like a little powder (chain modifier «Пороховой заряд»)
+  deflect?: boolean; // the blade turns a ball back while live (chain modifier «Отражатель»)
+  drench?: boolean; // puts out a fire on the man struck, soaks powder in reach (chain modifier «Мокрый»)
+  windward?: boolean; // thrown down the wind it carries farther (chain modifier «По ветру»)
   recoil?: boolean; // within a moment of a shot it knocks back three times as far (chain modifier «Отдача»)
 }
 
