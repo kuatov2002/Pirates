@@ -21,7 +21,7 @@ import { waterAt, deckDrift } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { TROPHY_ICONS, TALISMAN_ICONS, ICON_COLORS } from "./icons.ts";
-import { drawHearts } from "./hearts.ts";
+import { drawHearts, HEART_STEP } from "./hearts.ts";
 import { chainIcon } from "./chainui.ts";
 import { isChainMod, type TechId, type ChainModId } from "../data/chain.ts";
 
@@ -536,6 +536,10 @@ export class Presenter {
       // coming read first (sakurai #241)
       const crowding = f.state !== "dead" && f.state !== "attack" && Math.abs(f.x - w.player.x) < 16 && Math.abs(f.y - w.player.y) < 30;
       if (crowding) ctx.globalAlpha = 0.85;
+      // a blow that cannot be parried, all through its windup: a red rim round him (a second channel beside the hot point
+      // and the sound: shape, not only a colour on a few pixels; research/audit/PROBLEMS.md #4)
+      const ud = f.state === "attack" ? foeAttackOf(f, f.attack) : undefined;
+      if (ud && !ud.parryable && !ud.wind && f.stateT < ud.startup && (f.stateT >> 2) % 3 !== 2) { const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag)); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "danger"); }
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       ctx.globalAlpha = 1;
       // the steel stance up: a steel rim round him, and a gleam running up the blade held across his chest, over and
@@ -680,6 +684,12 @@ export class Presenter {
         ctx.fillStyle = C.sea5; for (let i = 0; i < 3; i++) ctx.fillRect(x + f.facing * Math.round((1 - k) * (14 + i * 6)), y - 4 + i * 4, 5, 1);
         ctx.fillStyle = C.steel3; ctx.fillRect(x - 1, y - 1, 3, 3);
         return;
+      }
+      // where it lands: the planks under its reach burn red, filling towards him as the windup runs out (melee only)
+      if (!d.ranged && !d.thrown && !d.cannon && !d.bolt && d.reach[1] > d.reach[0]) {
+        const a = at.x + f.facing * d.reach[0], b = at.x + f.facing * d.reach[1], lo = Math.round(Math.min(a, b)), hi = Math.round(Math.max(a, b)), k = Math.min(1, f.stateT / d.startup);
+        ctx.fillStyle = C.red0; ctx.fillRect(lo, at.y, hi - lo, 3);
+        const n = Math.round((hi - lo) * k); ctx.fillStyle = (f.stateT >> 2) % 2 ? C.danger : C.red2; ctx.fillRect(f.facing > 0 ? hi - n : lo, at.y, n, 3);
       }
       ctx.fillStyle = C.red1;
       ctx.fillRect(x - r - 1, y, r * 2 + 3, 1);
@@ -976,8 +986,13 @@ export class Presenter {
       }
       for (let x = yd.x0 - 4; x < yd.x1 + 4; x++) {
         const t = (x - yd.x0) / Math.max(1, yd.x1 - yd.x0), dip = Math.round(sag * Math.abs(t - 0.5) * 2) + (x < cx ? jit : 0);
-        const fold = yd.state === "falling" ? 2 : 3 + Math.round(Math.sin((x - yd.x0) / 9) * 1.5);
-        ctx.fillStyle = x % 9 === 0 ? sail[1] : sail[0]; ctx.fillRect(x, y + 5 + dip, 1, fold);
+        // the furled sail: a rolled bundle under the yard, in shadow at its top, gathered into folds of 2-3 px, tied
+        // with gaskets, its underside dark (material, not a strip: second stage, fact 3)
+        const fold = yd.state === "falling" ? 2 : 4 + Math.round(Math.sin((x - yd.x0) / 9) * 1.5), u = (x - yd.x0 + 40) % 7, gasket = (x - yd.x0 + 40) % 13 === 0;
+        ctx.fillStyle = sail[0]; ctx.fillRect(x, y + 5 + dip, 1, fold);
+        ctx.fillStyle = sail[1]; ctx.fillRect(x, y + 5 + dip, 1, 1); if (u < 2) ctx.fillRect(x, y + 6 + dip, 1, fold - 2);
+        if (u === 2) { ctx.fillStyle = C.steel3; ctx.fillRect(x, y + 6 + dip, 1, 1); }
+        if (gasket) { ctx.fillStyle = C.wood1; ctx.fillRect(x, y + 5 + dip, 1, fold); }
         ctx.fillStyle = C.steel1; ctx.fillRect(x, y + 5 + dip + fold, 1, 1);
         ctx.fillStyle = C.wood1; ctx.fillRect(x, y + dip, 1, 4);
         ctx.fillStyle = C.wood3; ctx.fillRect(x, y + dip, 1, 1);
@@ -1070,16 +1085,20 @@ export class Presenter {
     if (f.state === "dead" || (f.posture < 1 && hp < 0)) return;
     if (hp >= 0 && f.posture < 1 && hp >= 1) return;
     // foes carry posture over the head, the hero under the feet: two bars never merge at duelling distance
-    const half = 12, y = f.kind === "player" ? at.y + 3 : at.y - f.h - 10, k = Math.min(1, f.posture / max), n = Math.round(half * k);
+    // (second stage: 3 px posture and 2 px health in an ink frame, read against sky, sails and planks alike; the 1 px
+    // lines before were under what is seen at a glance, research/audit/PROBLEMS.md #5)
+    const half = 13, y = f.kind === "player" ? at.y + 3 : at.y - f.h - 13, k = Math.min(1, f.posture / max), n = Math.round(half * k), full = half * 2 + 1;
+    ctx.fillStyle = C.ink;
+    ctx.fillRect(at.x - half - 1, y - 1, full + 2, hp >= 0 ? 8 : 5);
     ctx.fillStyle = C.steel0;
-    ctx.fillRect(at.x - half, y, half * 2 + 1, 2);
+    ctx.fillRect(at.x - half, y, full, 3);
     ctx.fillStyle = k > 0.75 ? C.gold3 : C.gold2;
-    ctx.fillRect(at.x - n, y, n * 2 + 1, 2);
+    ctx.fillRect(at.x - n, y, n * 2 + 1, 3);
     if (hp >= 0) {
       ctx.fillStyle = C.red0;
-      ctx.fillRect(at.x - half, y + 3, half * 2 + 1, 1);
+      ctx.fillRect(at.x - half, y + 4, full, 2);
       ctx.fillStyle = C.red2;
-      ctx.fillRect(at.x - half, y + 3, Math.round((half * 2 + 1) * hp), 1);
+      ctx.fillRect(at.x - half, y + 4, Math.round(full * hp), 2);
     }
   }
 
@@ -1104,6 +1123,7 @@ export class Presenter {
     }
   }
 
+  private heartWas = -1; private heartHit = 0; private heartHitFrom = 0; private heartHitTo = 0;
   private chainNext = 0;
   /** The chain under the hearts while a combo runs (and a moment after): its slots, the next one lit; the build's main
    * axis seen where it is used (sakurai #252). It fades out when the blade rests. */
@@ -1122,9 +1142,15 @@ export class Presenter {
   private drawHud(ctx: CanvasRenderingContext2D, p: Player) {
     this.drawChainStrip(ctx);
     const most = Math.ceil((p.maxHp ?? HEALTH.player) / HEART);
-    drawHearts(ctx, p.hp, p.maxHp ?? HEALTH.player, 10, 10);
+    // a heart that loses health blinks white a moment (which one went is seen, not counted); the last one beats
+    if (this.heartWas >= 0 && p.hp < this.heartWas) { this.heartHit = 18; this.heartHitFrom = Math.floor(Math.max(0, p.hp) / HEART); this.heartHitTo = Math.ceil(this.heartWas / HEART) - 1; }
+    this.heartWas = p.hp;
+    if (this.heartHit > 0) this.heartHit--;
+    drawHearts(ctx, p.hp, p.maxHp ?? HEALTH.player, 10, 10, (i) =>
+      this.heartHit > 0 && i >= this.heartHitFrom && i <= this.heartHitTo && (this.heartHit >> 2) % 2 === 0 ? C.steel3
+        : p.hp > 0 && p.hp <= HEART && i === 0 && this.frameTicks % 40 < 5 ? C.danger : null);
     // the flintlock: bright when loaded, dull when it needs a reload
-    const x = 10 + most * 10 + 4, y = 7;
+    const x = 10 + most * HEART_STEP + 1, y = 7;
     ctx.fillStyle = C.ink;
     ctx.fillRect(x - 1, y - 1, 12, 5);
     ctx.fillRect(x - 1, y + 2, 5, 5);

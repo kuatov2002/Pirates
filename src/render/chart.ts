@@ -10,6 +10,7 @@ import { W, H } from "./screen.ts";
 import { drawVoyageEnd } from "./voyageend.ts";
 import { storesBarrel, coin } from "./port.ts";
 import { drawHearts } from "./hearts.ts";
+import { chartSea } from "./chartsea.ts";
 import { HEART } from "../data/combat.ts";
 
 // 13x9 icons: # ink outline, w hull wood, s sail, r red, o gold, g pale ghost-green, k storm grey, l lamp
@@ -90,11 +91,10 @@ function sinking(ctx: CanvasRenderingContext2D, x: number, y: number, t: number,
 export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: number): void {
   const run = fl.run, sea = run.seas[run.sea]!;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  // the chart: deep water, a faint grid, a lighter band for each sea's character
-  ctx.fillStyle = run.sea === 1 ? C.sea1 : C.sea2; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = C.sea3;
-  for (let x = 20; x < W; x += 40) for (let y = 30; y < H; y += 3) ctx.fillRect(x, y, 1, 1);
-  for (let y = 30; y < H; y += 40) for (let x = 0; x < W; x += 3) ctx.fillRect(x, y, 1, 1);
+  // the chart: the sea itself, its shores and islands laid round the routes (src/render/chartsea.ts)
+  const home = { x: 22, y: Y0 + LANE * 1.5 }, firsts = sea.nodes.filter((n) => n.col === 0);
+  const legs = [...sea.nodes.flatMap((n) => n.next.map((j) => [nodeXY(fl, n), nodeXY(fl, sea.nodes[j]!)] as const)), ...firsts.map((n) => [home, nodeXY(fl, n)] as const)];
+  ctx.drawImage(chartSea(`${run.seed}:${run.sea}:${sea.nodes.length}`, run.sea, run.seed + run.sea * 101, [home, ...sea.nodes.map((n) => nodeXY(fl, n))], legs), 0, 0);
   // the wind: pale streaks drifting across the chart from where it blows
   const a = (run.wind * Math.PI) / 4, vx = -Math.cos(a), vy = Math.sin(a);
   for (let k = 0; k < 26; k++) {

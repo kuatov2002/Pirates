@@ -6,6 +6,7 @@ import type { ShipLayout } from "../sim/shipgen.ts";
 import { DECK_Y } from "../sim/shipgen.ts";
 import { HOLD_FLOOR, DECK_THICK, WATERLINE } from "../data/modules.ts";
 import { C } from "./scene.ts";
+import { Values, planking, outline, crate, RAMPS_WOOD } from "./material.ts";
 import type { SeaId } from "../data/seas.ts";
 
 const WATER = DECK_Y + WATERLINE; // the sea's surface along the hull (the sim's level.seaY)
@@ -31,12 +32,6 @@ function rect(ctx: CanvasRenderingContext2D, c: string, x: number, y: number, w:
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
-function planks(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number, y1: number, base: string, line: string) {
-  rect(ctx, base, x0, y0, x1 - x0, y1 - y0);
-  for (let y = y0 + 5; y < y1; y += 5) rect(ctx, line, x0, y, x1 - x0, 1);
-  for (let y = y0; y < y1; y += 5) for (let x = x0 + ((y * 7) % 23); x < x1; x += 29) rect(ctx, line, x, y, 1, 5);
-}
-
 export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   const cv = document.createElement("canvas");
   cv.width = level.w;
@@ -45,31 +40,69 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   // sky, sea and the waterline are drawn live (paintSea, paintWaterline): when the ship settles by one end they tilt
 
   const deckTop = DECK_Y, holdFloor = DECK_Y + HOLD_FLOOR, x0 = level.left, x1 = level.right;
-  const st = STYLE[L.type];
-  // hull: outer planking below the deck, tapering at bow and stern to the keel (a cog bellies out)
-  ctx.fillStyle = st.hull;
-  ctx.beginPath();
-  ctx.moveTo(x0 - 6 - st.belly, deckTop - 10);
-  ctx.lineTo(x1 + 6 + st.belly, deckTop - 10);
-  ctx.lineTo(x1 - 10 + st.belly, holdFloor + 16);
-  ctx.lineTo(x0 + 14 - st.belly, holdFloor + 16);
-  ctx.closePath();
-  ctx.fill();
-  for (let y = deckTop - 6; y < holdFloor + 16; y += L.type === "cog" ? 9 : 6) rect(ctx, st.line, x0 - 6 + (y - deckTop) * 0.2, y, x1 - x0 + 12 - (y - deckTop) * 0.5, 1);
-  rect(ctx, st.lip, x0 - 6 - st.belly, deckTop - 10, x1 - x0 + 12 + st.belly * 2, 1);
+  const st = STYLE[L.type], ramp = RAMPS_WOOD[L.type]!, V = new Values(level.w, level.h), seed = L.seed;
+  // the hull, as material (second stage, fact 3; src/render/material.ts): strakes sweeping up to bow and stern, a dark
+  // wale under the rail, the wood falling into shadow towards the keel, an ink line round the outside
+  const top = deckTop - 10, cx = (x0 + x1) / 2, half = (x1 - x0) / 2 + 6;
+  const inHull = (x: number, y: number) => y >= top && y <= hullBottom(level, x) && x >= x0 - 6 - st.belly && x <= x1 + 6 + st.belly;
+  planking(V, x0 - 6 - st.belly, x1 + 7 + st.belly, top, holdFloor + 17, inHull, {
+    seed, base: 3, height: L.type === "cog" ? 7 : 5, run: L.type === "cog" ? [18, 30] : [28, 56],
+    sheer: (x) => -7 * ((x - cx) / half) ** 2,
+    shade: (_x, y) => (y > deckTop + 44 ? -1 : 0) + (y > deckTop + 74 ? -1 : 0),
+  });
+  // the wale: a thick timber along her side under the rail, following the sheer, lit along its top
+  for (let x = x0 - 6 - st.belly; x < x1 + 7 + st.belly; x++) {
+    const y = Math.round(deckTop + 3 - 7 * ((x - cx) / half) ** 2);
+    if (!inHull(x, y) || !inHull(x, y + 6)) continue;
+    V.set(x, y, 4); for (let k = 1; k < 6; k++) V.set(x, y + k, k === 5 ? 0 : 2); V.set(x, y + 6, 1);
+  }
+  // the cutaway holds: the inside of her far side in the dark, ribs standing in it, black under the deck beams
+  for (const s of L.sections) if (s.below) {
+    const iy0 = deckTop + DECK_THICK, iy1 = deckTop + HOLD_FLOOR;
+    planking(V, s.x0, s.x1, iy0, iy1, () => true, { seed: seed + 3, base: 1, height: 6, run: [40, 70] });
+    for (let x = s.x0; x < s.x1; x++) for (let y = iy0; y < iy1; y++) {
+      const rib = (x - s.x0 - 10) % 24;
+      if (rib >= 0 && rib < 3) V.set(x, y, rib === 0 ? 3 : 2);
+      if (y < iy0 + 3) V.set(x, y, 0);
+    }
+  }
+  // the low bulwark along the open deck, behind the fighters: dark planks between stanchions, a capping rail in the light
+  planking(V, x0, x1, deckTop - 16, deckTop, () => true, { seed: seed + 5, base: 1, height: 4, run: [40, 80] });
+  for (let x = x0; x < x1; x++) {
+    V.set(x, deckTop - 16, 4); V.set(x, deckTop - 15, 3); V.set(x, deckTop - 14, 1);
+    const post = (x - x0 - 6) % 32;
+    if (post >= 0 && post < 3) for (let y = deckTop - 13; y < deckTop; y++) V.set(x, y, post === 0 ? 3 : 2);
+  }
+  // solids: the deck's edge in section, the hold's floor, crates, and raised decks with planked faces and a bright lip
+  const all = () => true;
+  for (const b of level.solids) {
+    const h = b.y1 - b.y0;
+    if (b.y0 >= deckTop && b.y1 <= deckTop + DECK_THICK + 0.5) { // the main deck, cut through
+      planking(V, b.x0, b.x1, b.y0, b.y1, all, { seed: seed + 11, base: 3, height: 4, run: [30, 60] });
+      for (let x = b.x0; x < b.x1; x++) { V.set(x, b.y0, 5); V.set(x, b.y0 + 1, 4); }
+      continue;
+    }
+    if (b.y0 >= deckTop && h > 40) continue; // solid hull below a section: already painted
+    if (b.y0 >= holdFloor - 0.5) { planking(V, b.x0, b.x1, b.y0, b.y1, all, { seed: seed + 13, base: 2, height: 5 }); for (let x = b.x0; x < b.x1; x++) V.set(x, b.y0, 4); continue; }
+    if (b.y0 > deckTop) { crate(V, Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1), seed + Math.round(b.x0)); continue; }
+    // a raised deck above the main one: its face planked, darker towards the main deck, its lip catching the light
+    planking(V, b.x0, b.x1, b.y0, b.y1, all, { seed: seed + 17 + Math.round(b.x0), base: 3, height: 5, shade: (_x, y) => (y > b.y0 + h * 0.6 ? -1 : 0) });
+    for (let x = b.x0; x < b.x1; x++) { V.set(x, b.y0, 5); V.set(x, b.y0 + 1, 4); }
+    for (let y = b.y0; y < b.y1; y++) { V.set(b.x0, y, 0); V.set(b.x1 - 1, y, 0); }
+  }
+  // hatch frames and rotten holes, cut into the deck
+  for (const hh of L.hatches) for (let y = deckTop; y < deckTop + DECK_THICK; y++) { V.set(hh.x0 - 1, y, 0); V.set(hh.x1, y, 0); }
+  for (const hh of L.holes) for (let y = deckTop; y < deckTop + DECK_THICK; y++) { V.set(hh.x0, y, 0); V.set(hh.x1 - 1, y, 0); }
+  outline(V, 0, level.w, 0, level.h);
+  V.paint(ctx, ramp);
+  for (const hh of L.hatches) { rect(ctx, ramp[4], hh.x0 - 3, deckTop - 1, 3, 1); rect(ctx, ramp[4], hh.x1, deckTop - 1, 3, 1); }
   // a warship's gun deck: a gold strake and a row of ports
   if (st.trim) {
-    rect(ctx, st.trim, x0, deckTop + 18, x1 - x0, 2);
-    for (let x = x0 + 40; x < x1 - 30; x += 46) { rect(ctx, C.ink, x, deckTop + 22, 8, 7); rect(ctx, st.trim, x - 1, deckTop + 21, 10, 1); }
+    rect(ctx, st.trim, x0, deckTop + 18, x1 - x0, 2); rect(ctx, C.gold2, x0, deckTop + 18, x1 - x0, 1);
+    for (let x = x0 + 40; x < x1 - 30; x += 46) { rect(ctx, C.ink, x, deckTop + 22, 8, 7); rect(ctx, st.trim, x - 1, deckTop + 21, 10, 1); rect(ctx, C.red1, x + 1, deckTop + 23, 6, 1); }
   }
   // a ghost ship's hull is eaten through in places, sea-green light in the gaps
   if (L.type === "ghost") for (let x = x0 + 30; x < x1 - 20; x += 57) { rect(ctx, C.ink, x, deckTop + 30 + (x % 17), 9, 5); rect(ctx, C.sea4, x + 3, deckTop + 32 + (x % 17), 3, 1); }
-  // cutaway holds: dark interior, ribs, a lit floor
-  for (const s of L.sections) if (s.below) {
-    rect(ctx, C.wood0, s.x0, deckTop + DECK_THICK, s.x1 - s.x0, HOLD_FLOOR - DECK_THICK);
-    for (let x = s.x0 + 10; x < s.x1; x += 24) rect(ctx, C.ink, x, deckTop + DECK_THICK, 2, HOLD_FLOOR - DECK_THICK);
-    rect(ctx, C.ink, s.x0, deckTop + DECK_THICK, s.x1 - s.x0, 2);
-  }
 
   // masts behind everything that stands on deck: a pole from the deck to above the top yard, sails under yards
   for (const s of L.sections) if (s.kind === "mast") {
@@ -95,30 +128,6 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
     ctx.beginPath(); ctx.moveTo(r.x0 + 6.5, r.y0 + 0.5); ctx.lineTo(r.x1 + 4.5, r.y1 + 0.5); ctx.stroke();
     for (let k = 1; k < 8; k++) { const t = k / 8; rect(ctx, C.wood0, r.x0 + (r.x1 - r.x0) * t, r.y0 + (r.y1 - r.y0) * t, 6 - t * 2, 1); }
   }
-  // the low bulwark along the open deck, behind the fighters
-  rect(ctx, C.wood0, x0, deckTop - 16, x1 - x0, 16);
-  rect(ctx, C.wood1, x0, deckTop - 16, x1 - x0, 3);
-  for (let x = x0 + 6; x < x1; x += 32) rect(ctx, C.wood1, x, deckTop - 13, 2, 13);
-
-  // solids: raised decks and castles get plank faces and a bright lip; crates in holds read as boxes
-  for (const b of level.solids) {
-    const w = b.x1 - b.x0, h = b.y1 - b.y0;
-    if (b.y0 >= deckTop && b.y1 <= deckTop + DECK_THICK + 0.5) { planks(ctx, b.x0, b.x1, b.y0, b.y1, C.wood2, C.wood1); rect(ctx, C.wood4, b.x0, b.y0, w, 1); continue; } // main deck
-    if (b.y0 >= deckTop && h > 40) continue; // solid hull below a section: already painted
-    if (b.y0 >= holdFloor - 0.5) { planks(ctx, b.x0, b.x1, b.y0, b.y1, C.wood1, C.wood0); rect(ctx, C.wood3, b.x0, b.y0, w, 1); continue; } // hold floor
-    if (b.y0 > deckTop) { // crates in a hold
-      rect(ctx, C.wood2, b.x0, b.y0, w, h); rect(ctx, C.ink, b.x0, b.y0, w, 1); rect(ctx, C.ink, b.x0, b.y0, 1, h); rect(ctx, C.ink, b.x1 - 1, b.y0, 1, h);
-      for (let y = b.y0 + 13; y < b.y1; y += 14) rect(ctx, C.wood1, b.x0 + 1, y, w - 2, 1);
-      rect(ctx, C.wood4, b.x0 + 1, b.y0 + 1, w - 2, 1);
-      continue;
-    }
-    planks(ctx, b.x0, b.x1, b.y0, b.y1, C.wood2, C.wood1); // a raised deck above the main one
-    rect(ctx, C.wood4, b.x0, b.y0, w, 1);
-    rect(ctx, C.ink, b.x0, b.y0, 1, h); rect(ctx, C.ink, b.x1 - 1, b.y0, 1, h);
-  }
-  // hatch frames and rotten holes
-  for (const h of L.hatches) { rect(ctx, C.ink, h.x0 - 1, deckTop, 1, DECK_THICK); rect(ctx, C.ink, h.x1, deckTop, 1, DECK_THICK); rect(ctx, C.wood3, h.x0 - 3, deckTop - 1, 3, 1); rect(ctx, C.wood3, h.x1, deckTop - 1, 3, 1); }
-  for (const h of L.holes) { rect(ctx, C.ink, h.x0, deckTop, 1, DECK_THICK); rect(ctx, C.ink, h.x1 - 1, deckTop, 1, DECK_THICK); }
   // one-way decks and yards: beams with a lit top
   for (const p of level.platforms) {
     if (onYard(level, p.x0, p.x1, p.y)) continue; // drawn live
@@ -148,16 +157,40 @@ export function paintSea(ctx: CanvasRenderingContext2D, level: Level, x0: number
   band(ctx, C.sea2, x0, x1, 170, level.h - 170 + pad, cx, tan);
   if (sea === "skerries") { paintSkerries(ctx, level, x0, x1, tan, cx, pad, tick, bell); return; }
   if (sea === "strait") { paintStrait(ctx, level, x0, x1, tan, cx, pad, tick, bell); return; }
-  // far ships on the horizon: hull, masts and two sails in two values, a few per ship's seed, drifting at a fifth of
-  // the camera's pace so they read as far off
-  const seed = level.ship?.seed ?? 1, par = x0 * 0.8;
+  // the Baltic's far shore: low wooded hills and a church spire, at a tenth of the camera's pace (the farthest thing)
+  const seed = level.ship?.seed ?? 1, far = x0 * 0.9;
+  for (let x = x0; x < x1; x++) {
+    const u = x - far + seed * 37, hill = Math.round(5 + Math.sin(u / 47) * 3 + Math.sin(u / 13 + 1.7) * 1.5 + (Math.sin(u / 5.3) > 0.6 ? 1 : 0));
+    const y = 150 + Math.round(-(x - cx) * tan);
+    rect(ctx, C.sea4, x, y - hill, 1, hill); rect(ctx, C.sea5, x, y - hill, 1, 1);
+  }
+  { const sx = Math.round(far + ((seed * 53) % 400) + 30); if (sx > x0 && sx < x1) { const y = 150 + Math.round(-(sx - cx) * tan) - 7; rect(ctx, C.sea3, sx - 3, y - 6, 6, 6); for (let k = 0; k < 7; k++) rect(ctx, C.sea3, sx - Math.floor(k / 3), y - 13 + k, 1 + 2 * Math.floor(k / 3), 1); } }
+  // waves on the open water: short crests in 2-3 px clusters, drifting downwind, fewer towards the horizon
+  for (let k = 0; k < 46; k++) {
+    const row = k % 6, y0 = 153 + row * 4 + (row > 3 ? row * 3 : 0), speed = 0.04 + row * 0.03;
+    const x = x0 + ((((k * 97 + seed * 13) % 520) + tick * speed) % (x1 - x0 + 20)) - 10, y = y0 + Math.round(-(x - cx) * tan);
+    rect(ctx, row < 2 ? C.sea4 : C.sea3, x, y, 2 + (k % 3), 1); if (row >= 2) rect(ctx, C.sea4, x + 1, y, 1, 1);
+  }
+  // far ships on the horizon: a hull with her stern raised, masts, sails bellied by the wind, all in the haze's values
+  // (one value for the shape, one for its lit side), drifting at a fifth of the camera's pace so they read as far off
+  const par = x0 * 0.8;
   for (let k = 0; k < 3; k++) {
     const sx = Math.round(par + ((seed * 97 + k * 211) % 520) - 20), big = (seed + k) % 3 === 0 ? 1 : 0;
-    if (sx + 24 < x0 || sx - 24 > x1) continue;
-    const sy = 150 + Math.round(-(sx - cx) * tan) - 2;
-    rect(ctx, C.sea1, sx - 18 - big * 4, sy - 4, 36 + big * 8, 5); rect(ctx, C.sea1, sx - 14, sy - 6, 6, 2);
-    rect(ctx, C.sea1, sx - 1, sy - 30 - big * 6, 1, 26 + big * 6); rect(ctx, C.sea1, sx + 9, sy - 22, 1, 18);
-    rect(ctx, C.sea2, sx - 9, sy - 27 - big * 6, 16, 10 + big * 4); rect(ctx, C.sea2, sx + 3, sy - 19, 12, 8);
+    if (sx + 30 < x0 || sx - 30 > x1) continue;
+    farShip(ctx, sx, 150 + Math.round(-(sx - cx) * tan) - 1, 1 + big * 0.25, (seed + k) % 2 === 0 ? 1 : -1);
+  }
+}
+
+/** A ship far off: a hull rising to a stern castle, two masts with bellied sails; `dir` the way she sails. */
+function farShip(ctx: CanvasRenderingContext2D, sx: number, sy: number, k: number, dir: number): void {
+  const hw = Math.round(17 * k);
+  for (let y = 0; y < 6; y++) { const inset = Math.round(y * 0.9); rect(ctx, C.sea1, sx - hw + inset, sy - 5 + y, hw * 2 - inset * 2, 1); }
+  const stern = sx - dir * (hw - 5); rect(ctx, C.sea1, Math.min(stern, stern - dir * 8), sy - 9, 9, 4); // the castle aft
+  rect(ctx, C.sea2, sx - hw + 1, sy - 5, hw * 2 - 2, 1); // her rail in the light
+  for (const [mx, mh, sw] of [[-4, 30, 9], [8, 22, 7]] as const) {
+    const x = sx + dir * Math.round(mx * k), h = Math.round(mh * k), w = Math.round(sw * k);
+    rect(ctx, C.sea1, x, sy - 5 - h, 1, h);
+    for (let r = 0; r < Math.round(h * 0.55); r++) { const belly = Math.round(Math.sin((r / (h * 0.55)) * Math.PI) * 2 * k); rect(ctx, r === 0 ? C.sea3 : C.sea2, x - w + dir * belly, sy - 3 - h + r, w * 2, 1); }
   }
 }
 
