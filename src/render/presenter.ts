@@ -539,7 +539,7 @@ export class Presenter {
       // a blow that cannot be parried, all through its windup: a red rim round him (a second channel beside the hot point
       // and the sound: shape, not only a colour on a few pixels; research/audit/PROBLEMS.md #4)
       const ud = f.state === "attack" ? foeAttackOf(f, f.attack) : undefined;
-      if (ud && !ud.parryable && !ud.wind && f.stateT < ud.startup && (f.stateT >> 2) % 3 !== 2) { const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag)); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "danger"); }
+      if (ud && !ud.parryable && !ud.wind && f.stateT < ud.startup && (f.stateT >> 2) % 3 !== 2) { const s = (bare || this.sprites[f.type])!, fr = frameAt(s, tag, t, LOOP.has(tag)); for (const [ox, oy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "ink"); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, at.x + ox, at.y + oy, f.facing, "danger"); } // (an ink ring outside the red one: it reads in grey too)
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
       ctx.globalAlpha = 1;
       // the steel stance up: a steel rim round him, and a gleam running up the blade held across his chest, over and
@@ -689,7 +689,7 @@ export class Presenter {
       if (!d.ranged && !d.thrown && !d.cannon && !d.bolt && d.reach[1] > d.reach[0]) {
         const a = at.x + f.facing * d.reach[0], b = at.x + f.facing * d.reach[1], lo = Math.round(Math.min(a, b)), hi = Math.round(Math.max(a, b)), k = Math.min(1, f.stateT / d.startup);
         ctx.fillStyle = C.red0; ctx.fillRect(lo, at.y, hi - lo, 3);
-        const n = Math.round((hi - lo) * k); ctx.fillStyle = (f.stateT >> 2) % 2 ? C.danger : C.red2; ctx.fillRect(f.facing > 0 ? hi - n : lo, at.y, n, 3);
+        const n = Math.round((hi - lo) * k); ctx.fillStyle = (f.stateT >> 2) % 2 ? C.danger : C.ink; // (flickering bright and dark against the planks' middle value: seen without colour) ctx.fillRect(f.facing > 0 ? hi - n : lo, at.y, n, 3);
       }
       ctx.fillStyle = C.red1;
       ctx.fillRect(x - r - 1, y, r * 2 + 3, 1);
