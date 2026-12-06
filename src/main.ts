@@ -18,6 +18,7 @@ import { drawReward } from "./render/reward.ts";
 import { createHub } from "./sim/hub.ts";
 import { loadJournal, saveJournal, lockedBy, recordDeeds, JOURNAL_KEY, type Journal } from "./ui/journal.ts";
 import { drawJournal, drawEntry } from "./render/journal.ts";
+import { drawLeg } from "./render/leg.ts";
 import { ENTRIES } from "./data/journal.ts";
 import { heirloomWares, apply, type Ware } from "./ui/port.ts";
 import type { Reward } from "./ui/reward.ts";
@@ -180,6 +181,7 @@ export function render(g: Game, alpha: number): void {
   sfx.mixer.menu(!!g.menu || !!g.articles); // (the music and the effects step back while a menu is open; the dip under hits is the presenter's)
   if (g.flow?.port) { drawPort(ctx, g.flow, g.flow.port, g.presenter.ticks()); return; }
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
+  if (g.flow?.sailing && !g.flow.world) { drawLeg(ctx, g.flow, g.presenter.ticks()); if (g.articles) drawSettings(ctx, g.prefs, g.articles, g.presenter.ticks()); return; } // (a leg: the sea itself, D135)
   if (g.flow && !g.flow.world) {
     drawChart(ctx, g.flow, g.presenter.ticks());
     // a lost voyage: under his sinking boat, the next deed the log is waiting for, glinting a moment (the next goal

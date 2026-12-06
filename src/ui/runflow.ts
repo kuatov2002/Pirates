@@ -46,7 +46,7 @@ export interface RunFlow {
 export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry" | "mend";
 export const NEW_STORES_FRAMES = 70;
 
-export const SAIL_FRAMES = 70;
+export const SAIL_FRAMES = 150; // a leg: two and a half seconds of open water (a press hurries her in; D135)
 export const LEG_HURRY = 20; // a press during a leg: she is in this many frames later (sakurai #073)
 export const MEND_FRAMES = 50; // the hearts a strongroom gave back filling on the chart // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
