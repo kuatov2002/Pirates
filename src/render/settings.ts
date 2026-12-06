@@ -53,7 +53,24 @@ function heart(ctx: CanvasRenderingContext2D, x: number, y: number, full: boolea
   ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
   ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
 }
+/** The first launch's articles: the action lines alone, twice the size (second stage: the newcomer read the whole page
+// as tiny at 960x540; research/audit/newcomer-playtest-1.md). The same lines as the page, copied from it and doubled. */
+const FIRST_ROWS = [0, 1, 4, 5, 6, 7, 8, 9]; // left, right, jump, light, heavy, parry, shoot, hook
+let page: HTMLCanvasElement | null = null;
+function drawFirst(ctx: CanvasRenderingContext2D, p: Prefs, m: Articles, tick: number): void {
+  page ??= Object.assign(document.createElement("canvas"), { width: W, height: 270 });
+  const pc = page.getContext("2d")!; pc.clearRect(0, 0, W, 270);
+  drawSettings(pc, p, { ...m, first: false, row: -1 }, tick);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 0.6; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, 270); ctx.globalAlpha = 1;
+  const sx = W / 2 - 110, row = 14, X = W / 2 - 220, Y = (270 - FIRST_ROWS.length * row * 2) / 2;
+  ctx.fillStyle = C.wood0; ctx.fillRect(X - 4, Y - 6, 448, FIRST_ROWS.length * row * 2 + 10); ctx.fillStyle = C.gold3; ctx.fillRect(X - 1, Y - 3, 442, FIRST_ROWS.length * row * 2 + 4);
+  ctx.imageSmoothingEnabled = false;
+  FIRST_ROWS.forEach((r, k) => ctx.drawImage(page!, sx, 8 + 7 + r * row - 3, 220, row, X, Y + k * row * 2, 440, row * 2));
+}
+
 export function drawSettings(ctx: CanvasRenderingContext2D, p: Prefs, m: Articles, tick: number): void {
+  if (m.first) { drawFirst(ctx, p, m, tick); return; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.55; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, 270); ctx.globalAlpha = 1;
   // a level just moved is felt where it is moved: the shake shakes the page as hard as it now will the deck
