@@ -118,3 +118,35 @@ The critic used frame-exact replays of seed 11 (q1: every frame, 4560 f) and swe
 - The abbot's palette.
 - The three-beat censer windup.
 - The vault's tuck and its turn on landing.
+
+---
+
+# Pass 3 (feel-critic, 2026-12-06): FAIL
+
+## Rubric
+| Item | Score |
+|---|---|
+| Responsiveness | 4 |
+| Readability of threats | 3 |
+| Weight of hits | 4 |
+| Parry satisfaction | 4 |
+| Cause-and-effect clarity | 4 |
+| Want-another-run | 3 |
+
+## Status of earlier findings
+- Fixed: 2, 8, 15, N1, N2, N3, N7, N8, N9, N10, N11.
+- Partly fixed: 9 (the splash is off camera), 11, 18 (the wake test pins the hero in place), N4, N5, N6.
+
+## New findings
+- **B1:** the hauling pose is the monk's hand-bell toll, raised over his head, and both ringers do it in step.
+- **M1:** corpses are drawn over the living. A dead drowned man covers the abbot's knockdown after the mark.
+- **M2:** the captain's script gives way to a jab or a guard whenever its blow is not possible at that moment. The armour runs on a timer and is over before the scripted blows arrive.
+- **M3:** a plain hit cuts out the vault and the censer in their windup.
+- **M4:** the staff is drawn as a dashed line, and for one frame a second staff shows in his hands.
+- **M5:** the drowned's splash happens off camera.
+- **M6:** phase 1 runs up to 64 s, and the captain's phase is the shortest.
+
+## Good
+- The ringers stay at the rope 100% of the time.
+- The refilling bar and the two pips after the mark.
+- The vault's tell no longer lies.

@@ -116,7 +116,8 @@ export interface FoeBrain {
   queueT: number; // frames he has waited his turn at a takeoff
   netT: number; // frames he is still held in «Рыбацкая сеть»
   marks: number; // deathblows still to take before he falls (a captain has two)
-  script: string[]; // blows he will throw next, in this order, before he chooses again (a captain showing his hand)
+  script: string[];
+  scriptWait: number; // frames he has waited on the script's next blow // blows he will throw next, in this order, before he chooses again (a captain showing his hand)
   smokeT: number;
   guardT: number; // frames he is untouchable (a captain getting up after a mark taken): blows ring off
   armourT: number; // frames no blow stops his windup (a captain coming again after a mark)

@@ -24,7 +24,13 @@ const SW_HIT = { ...READY, crouch: 6, lean: 6, fx: 17, fy: -24, sa: 0.3, ffx: 12
 const T_UP = { ...READY, two: true, crouch: 1, lean: -3, fx: 2, fy: -46, sa: -1.55, ffx: 7, fbx: -7, toeF: true, toeB: true };
 const T_DOWN = { ...READY, two: true, crouch: 12, lean: 8, fx: 12, fy: -6, sa: 1.4, ffx: 10, fbx: -10 };
 
+// at the great bell's rope (the Skerries flagship): both fists on the rope, no hand-bell: reached up high, then hauled
+// down to the chest with the knees bent into it
+const HAUL_UP = { ...READY, weapon: undefined, two: false, crouch: 1, lean: -2, fx: 4, fy: -47, sa: 0, bx: 6, by: -44, ffx: 7, fbx: -8 };
+const HAUL_DOWN = { ...READY, weapon: undefined, two: false, crouch: 8, lean: 3, fx: 6, fy: -27, sa: 0, bx: 8, by: -25, ffx: 9, fbx: -9 };
+
 export const anims = {
+  haul: [[12, HAUL_UP], [12, HAUL_DOWN]],
   idle: [[18, READY], [18, { ...READY, crouch: 4, fy: -23 }], [18, { ...READY, crouch: 5, fy: -23, sa: 1.4 }], [18, { ...READY, crouch: 4 }]],
   walk: [[9, { ...READY, ffx: 9, fbx: -5 }], [9, { ...READY, crouch: 5, ffx: 9, fbx: -3, fby: -6 }], [9, { ...READY, ffx: 7, fbx: -9 }], [9, { ...READY, crouch: 5, ffx: 4, ffy: -6, fbx: -9 }]],
   swing: [[MA.swing.startup, SW_WIND], [MA.swing.active, SW_HIT], [MA.swing.recovery - 6, { ...SW_HIT, crouch: 7, sa: 0.8 }], [6, { ...READY, crouch: 5 }]],

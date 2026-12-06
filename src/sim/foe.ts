@@ -19,7 +19,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], scriptWait: 0, rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
     elite: false,
   };
 }
@@ -28,6 +28,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
 const BROKEN_FALLS = 300; // frames a man broken at no health stands open before he goes down on his own
+const SCRIPT_WAIT = 120; // frames a captain waits on a scripted blow he cannot throw yet before he gives it up
 const T_JAB = "jab"; // the blow a refused vault turns into (the abbot's staff)
 const HOLD_LEAVE = 90; // px: a man at his post leaves it only for a hero this close on his own deck
 const HEAVY_READ = 5; // frames into the hero's heavy windup before a foe in its reach raises his guard against it
@@ -160,8 +161,13 @@ export function canLeap(w: World, f: Foe, d: { leap?: { past: number } }): boole
 function choose(w: World, f: Foe, dist: number): string {
   // (a vault only with planks at the hero's back to land on; a ringer has both fists on the rope: no hand-bell tolled)
   const T = enemyType(f.type), ok = (id: string) => (!T.attacks[id]?.leap || canLeap(w, f, T.attacks[id]!)) && !(f.brain.rope && T.attacks[id]?.waves);
-  // a captain's script first (taken off it when it is actually thrown; a vault waits on the top until it can leap)
-  if (f.brain.script.length && ok(f.brain.script[0]!)) return f.brain.script[0]!;
+  // a captain's script first (taken off it when it is actually thrown): a blow that cannot be thrown yet (a vault with
+  // no planks at the hero's back) is waited for, not swapped for a jab; after SCRIPT_WAIT frames it is given up
+  if (f.brain.script.length) {
+    if (ok(f.brain.script[0]!)) { f.brain.scriptWait = 0; return f.brain.script[0]!; }
+    if (++f.brain.scriptWait < SCRIPT_WAIT) return "";
+    f.brain.script.shift(); f.brain.scriptWait = 0;
+  }
   const ws = Object.entries(T.ai.weights).filter(([id]) => ok(id)).map(([id, k]) => [id, dist > T.ai.farDist ? k.far : k.near] as const);
   let r = next(w.rng) * ws.reduce((s, [, k]) => s + k, 0);
   for (const [id, k] of ws) { if (r < k) return id; r -= k; }
@@ -207,7 +213,8 @@ export function stepFoe(w: World, f: Foe): void {
   switch (f.state) {
     case "move": {
       if (playerAlive) f.facing = dx >= 0 ? 1 : -1;
-      if (b.riposte) { b.riposte = false; if (AI.riposte && tokenFree(w, f, AI.riposte)) { startFoeAttack(w, f, AI.riposte); break; } }
+      // (a captain with blows on his script answers with those, not his riposte)
+      if (b.riposte) { b.riposte = false; if (AI.riposte && !b.script.length && tokenFree(w, f, AI.riposte)) { startFoeAttack(w, f, AI.riposte); break; } }
       // a yard coming down: once its shadow has had time to register, anyone gets out from under it by the nearer end
       const falling = w.yards.find((yd) => ((yd.state === "cut" && yd.t >= YARD.foeReact) || yd.state === "falling") && f.x > yd.x0 - 8 && f.x < yd.x1 + 8 && f.y > yd.y);
       if (falling) { f.vx = approach(f.vx, (f.x - falling.x0 < falling.x1 - f.x ? -1.25 : 1.25) * AI.walkSpeed, FEEL.groundAccel * 0.6); footsteps(w, f); break; }
@@ -379,7 +386,8 @@ export function stepFoe(w: World, f: Foe): void {
         if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
         else if (gun && inReach && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       } else if ((sameLevel || ((shooter || lobber) && dist > AI.farDist)) && b.cooldown === 0 && dist <= AI.attackDist) { // a gun or a lob reaches a hero on another deck
-        const id = choose(w, f, b.pressIn ? 0 : dist), d = T.attacks[id]!; // pressing in, he swings
+        const id = choose(w, f, b.pressIn ? 0 : dist), d = T.attacks[id]; // pressing in, he swings
+        if (!d) break; // (waiting on a scripted blow he cannot throw yet)
         // a lob is never thrown into a melee the hero is already fighting: two threats at once read as one blur
         // (between blows it may: the scheduler keeps its landing clear of the blade's impact)
         // (nor a grenade at a hero inside its own blast: it would take the thrower with it)

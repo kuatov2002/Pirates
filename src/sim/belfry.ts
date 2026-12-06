@@ -4,7 +4,7 @@
 // runs free, the bell comes down on the deck, and its last toll calls the drowned up over her rails, one or two at a
 // time and always at the hero's back. 3, the abbot: once the last of them is gone (or he is wounded) he takes up his
 // staff. He has two blows worth taking. All deterministic: nothing here draws on any PRNG.
-import { BELFRY, OVERBOARD } from "../data/combat.ts";
+import { BELFRY } from "../data/combat.ts";
 import { DECK_Y } from "./shipgen.ts";
 import { groundBelow, standsAt, setState } from "./body.ts";
 import { createFoe } from "./foe.ts";
@@ -24,7 +24,7 @@ export function rigBelfry(w: World): void {
   const place = (dir: number) => [42, 14].map((r) => [24, 30, 36, 42, 48, 56, 64, 72].map((k) => x + dir * k).find((px) => clear(px, r))).find((px) => px !== undefined);
   const left = place(-1), right = place(1);
   const posts = left !== undefined && right !== undefined ? [left, right] : left !== undefined ? [left, left - 28] : right !== undefined ? [right, right + 28] : [x, x];
-  ringers.forEach((f, i) => { f.x = posts[i]!; f.y = deck; f.onGround = true; f.brain.holdX = f.x; f.brain.rope = true; f.facing = i ? -1 : 1; });
+  ringers.forEach((f, i) => { f.x = posts[i]!; f.y = deck; f.onGround = true; f.brain.holdX = f.x; f.brain.rope = true; f.facing = i ? -1 : 1; f.hp = Math.round(f.hp * BELFRY.ringerHp); });
   // the abbot on the uppermost planks aft, where a body stands clear of any cabin
   const top = (px: number) => groundBelow(L, px, -60);
   abbot.x = [...Array(40).keys()].map((k) => L.right - 14 - k * 4).find((px) => standsAt(L, px, top(px), abbot.w, abbot.h)) ?? L.right - 30;
@@ -122,6 +122,6 @@ function rise(w: World, side: number): Foe | undefined {
   f.facing = p.x >= at.x ? 1 : -1; f.brain.cooldown = 30;
   setState(f, "rise", BELFRY.climb); // up her side: open to a cut, harmless, until he stands on her planks
   w.foes.push(f);
-  w.events.push({ t: "seaSplash", x: dir < 0 ? L.left - 4 : L.right + 4, y: L.seaY ?? OVERBOARD.seaY, kind: "foe" });
+  w.events.push({ t: "seaSplash", x: dir < 0 ? L.left + 6 : L.right - 6, y: at.y, kind: "foe" }); // (at her rail, on camera: the sea coming over it with him)
   return f;
 }

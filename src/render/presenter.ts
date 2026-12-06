@@ -32,6 +32,8 @@ export interface Settings { shake: number; flash: number }
 interface Telegraph { tick: number; unparryable: boolean; id: number }
 
 // each talisman rings with its family's voice
+/** The ringer hauling on the great bell's rope: the first one standing at his place there (one pair of fists on it). */
+const hauler = (w: World) => w.foes.find((f) => f.brain.rope && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10);
 const T_REFILL = 2; // health a frame the captain's bar refills by after a mark
 const FAR_STORM = 600, THUNDER_LAG = 24; // the Strait: frames between far strikes, and how long after the flash the thunder comes
 const FOG_BELL = 720; // frames between the far bell's tolls in the Skerries
@@ -343,7 +345,7 @@ export class Presenter {
       case "move": {
         // a ringer at the rope while the great bell is drawn back: hauling on it, arms up and down with the swing
         const b = w.belfry;
-        if (b && b.swingAt >= 0 && f.brain.rope && Math.abs(f.x - f.brain.holdX) < 10) return ["toll", ((w.tick - b.swingAt) % 24) < 12 ? 10 : 34];
+        if (b && b.swingAt >= 0 && f === hauler(w)) return ["haul", (w.tick - b.swingAt) % 24]; // (the one whose fists hold the rope's end; the other keeps his bell)
         return Math.abs(f.vx) > 0.25 ? ["walk", w.tick] : ["idle", w.tick];
       }
       default: return [f.state, f.stateT];
@@ -419,7 +421,10 @@ export class Presenter {
       const p = prev.get(f.id) ?? f;
       return { x: Math.round(p.x + (f.x - p.x) * alpha), y: Math.round(p.y + (f.y - p.y) * alpha) };
     };
-    for (const f of w.foes) {
+    // the dead under the living: a body on the planks never hides a man still fighting (stable: each in his own order)
+    for (const f of [...w.foes].sort((a, c) => Number(a.state !== "dead") - Number(c.state !== "dead"))) {
+      // a drowned man cut down goes back to the fog: thinning on alternate frames a while, then gone
+      if (f.state === "dead" && w.belfry?.risen.includes(f.id) && (f.stateT > 90 || (f.stateT > 60 && f.stateT % 2))) continue;
       const at = lerp(f), [tag, t] = this.foeTag(w, f), tg = this.telegraphs.get(f.id);
       const danger = f.state === "attack" && tg && tg.unparryable && !foeAttackOf(f, f.attack)?.wind && (w.tick - tg.tick) < 14 && Math.floor((w.tick - tg.tick) / 3) % 2 === 0;
       // a vanishing shade thins out over its windup: drawn on alternate frames, then gone
@@ -439,10 +444,11 @@ export class Presenter {
       if (f.state === "rise") at.y += Math.round(28 * (1 - f.stateT / Math.max(1, f.stateLen)));
       // the abbot's vault: the staff stays planted where he struck it until he is over the top
       const vd = f.state === "attack" ? foeAttackOf(f, f.attack) : undefined;
-      if (vd?.leap && !f.onGround && f.vy < FEEL.gravityDown * 6) {
-        // planted in the deck and leant on to the top of the arc, and a moment past it; then caught up with him
-        const x0 = f.brain.hopX, y0 = f.brain.hopY, x1 = f.vy < 0 ? at.x : x0 + (at.x > x0 ? 6 : -6), y1 = f.vy < 0 ? at.y - 30 : y0 - 46;
-        for (let k = 0; k <= 30; k++) { const x = Math.round(x0 + ((x1 - x0) * k) / 30), y = Math.round(y0 + ((y1 - y0) * k) / 30); ctx.fillStyle = C.wood2; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = C.wood4; ctx.fillRect(x, y, 1, 1); }
+      if (vd?.leap && !f.onGround && f.vy < 0) {
+        // planted in the deck and leant on up to the top of the arc (over the top the sprite carries it, caught up):
+        // solid, a point for every pixel of its length, from its foot on the planks to his hands
+        const x0 = f.brain.hopX, y0 = f.brain.hopY, x1 = at.x + f.facing * 4, y1 = at.y - 28, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+        for (let k = 0; k <= n; k++) { const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n); ctx.fillStyle = C.wood2; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = C.wood4; ctx.fillRect(x, y, 1, 1); }
       }
       // incense: the abbot's censer smokes at his side while he waits, and trails smoke as it swings
       if (f.type === "abbot" && f.state !== "dead" && (f.brain.passive || f.attack === "censer" && f.state === "attack")) for (let k = 0; k < 3; k++) { const tt = (w.tick + k * 17) % 50; ctx.globalAlpha = 0.6 - tt / 90; ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(Math.round(at.x - f.facing * 9 + Math.sin((w.tick + k * 20) / 8) * 3), Math.round(at.y - 16 - tt / 2), 3, 2); ctx.globalAlpha = 1; }
@@ -616,12 +622,12 @@ export class Presenter {
     if (b.fallAt < 0) {
       // the rope off the wheel's rim, down between the two ringers' hands to its cleat on the planks
       // (in a ringer's fists while he hauls on it: up with the swing and down)
-      const hauler = b.swingAt >= 0 ? w.foes.find((f) => f.brain.rope && f.state === "move" && Math.abs(f.x - f.brain.holdX) < 10) : undefined, up = ((t - b.swingAt) % 24) < 12;
+      const hand = b.swingAt >= 0 ? hauler(w) : undefined, up = ((t - b.swingAt) % 24) < 12;
       const rx = b.x + 12 + Math.round(Math.sin(ang) * 10), ry = top - 4;
-      const cx = hauler ? Math.round(hauler.x + hauler.facing * 4) : b.posts[0] !== b.posts[1] ? Math.round((b.posts[0]! + b.posts[1]!) / 2) : b.posts[0]! + 12, cyd = hauler ? Math.round(hauler.y - (up ? 42 : 24)) : b.deck - 1;
+      const cx = hand ? Math.round(hand.x + hand.facing * 5) : b.posts[0] !== b.posts[1] ? Math.round((b.posts[0]! + b.posts[1]!) / 2) : b.posts[0]! + 12, cyd = hand ? Math.round(hand.y - (up ? 46 : 26)) : b.deck - 1;
       ctx.fillStyle = C.wood4;
       for (let y = ry; y <= cyd; y++) ctx.fillRect(Math.round(rx + ((y - ry) / (cyd - ry)) * (cx - rx)), y, 1, 1);
-      if (!hauler) { ctx.fillStyle = C.wood0; ctx.fillRect(cx - 2, cyd - 1, 5, 2); } // the cleat
+      if (!hand) { ctx.fillStyle = C.wood0; ctx.fillRect(cx - 2, cyd - 1, 5, 2); } // the cleat
     }
     // the bell, pivoting at its crown (on its side once down): each screen pixel looks up the bell's own, so a turned
     // bell has no holes in it; struck, it flashes white for two frames

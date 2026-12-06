@@ -249,8 +249,9 @@ export const BELFRY = {
   hang: 30, // px under the yard the bell's mouth hangs
   fall: 24, // frames from the rope running free to the crash on the planks
   drowned: 3, // the dead the bell's last toll calls up over her rails
-  riseFirst: 60, riseEvery: 140, atOnce: 2, // frames to the first of them, between them; never more than two up at once
+  riseFirst: 40, riseEvery: 90, atOnce: 2, // frames to the first of them, between them; never more than two up at once
   riseBehind: 34, // px behind the hero a drowned man comes over the side (or the nearest planks there)
+  ringerHp: 0.65, // of a bell monk's health: a ringer fights with his fists half on the rope (and the bell's phase is the overture, not the fight)
   ropeReach: 8, // px a ringer can be from his place at the rope
   climb: 24, // frames he takes climbing up her side onto the planks (a cut finds him there; he cannot strike)
 };

@@ -225,12 +225,12 @@ export const ADMIRAL_ATTACKS = {
 
 // The abbot of the fog monastery (the Skerries flagship's captain): a long staff and a censer on a chain. The jab is
 // his plain blow. The censer is swung round three times (each pass can be parried; the third, perfectly parried,
-// reads it), smoking as it goes. The vault: he plants the staff, springs right over the hero and comes down
+// reads it), smoking as it goes. Neither of his two signature blows is cut out of his hands by a blow in its windup. The vault: he plants the staff, springs right over the hero and comes down
 // at his back, turned, and strikes: turn round and parry it (perfectly, it is read).
 export const ABBOT_ATTACKS = {
   jab: a({ trail: "thrust", id: "jab", startup: 18, active: 3, recovery: 18, reach: [4, 44], height: [-36, -14], damage: 1, posture: 0, blockPosture: 18, knockback: 2.4, hitstop: 5, trauma: 0.35, parryable: true, step: 0.9, heavy: false }),
-  censer: a({ trail: "sweep", tell: [14, -30], id: "censer", startup: 26, active: 33, recovery: 24, reach: [4, 46], height: [-40, -6], damage: 1, posture: 0, blockPosture: 14, knockback: 2.0, hitstop: 5, trauma: 0.32, parryable: true, step: 0.3, heavy: false, rehit: 11 }),
-  vault: a({ trail: "heavy", tell: [16, -6], id: "vault", startup: 44, active: 4, recovery: 26, reach: [4, 40], height: [-44, -8], damage: 2, posture: 0, blockPosture: 30, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: true, step: 0.4, heavy: true, leap: { at: 8, past: 26 } }),
+  censer: a({ armour: true, trail: "sweep", tell: [14, -30], id: "censer", startup: 26, active: 33, recovery: 24, reach: [4, 46], height: [-40, -6], damage: 1, posture: 0, blockPosture: 14, knockback: 2.0, hitstop: 5, trauma: 0.32, parryable: true, step: 0.3, heavy: false, rehit: 11 }),
+  vault: a({ armour: true, trail: "heavy", tell: [16, -6], id: "vault", startup: 44, active: 4, recovery: 26, reach: [4, 40], height: [-44, -8], damage: 2, posture: 0, blockPosture: 30, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: true, step: 0.4, heavy: true, leap: { at: 8, past: 26 } }),
 } as const;
 
 // The sparring dummy on the hero's own deck: a straw man on a post whose stick arm swings round on a cord, slow and
