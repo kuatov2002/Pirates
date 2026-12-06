@@ -33,10 +33,10 @@ export function nodeXY(fl: RunFlow, n: SeaNode): { x: number; y: number } {
 }
 
 function icon(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, dim: boolean) {
-  // a pale shoal under each mark, so it stands off the dark water
+  // a pale oval of shoal water under each mark, so it stands off the dark sea, and a wake trailing behind her
   ctx.globalAlpha = dim ? 0.35 : 0.8; ctx.fillStyle = C.sea4;
-  ctx.fillRect(x - 8, y - 5, 17, 11); ctx.fillRect(x - 9, y - 4, 19, 9);
-  ctx.fillStyle = C.sea5; ctx.fillRect(x - 8, y - 5, 17, 1);
+  for (const [dy, hw] of [[-4, 5], [-3, 8], [-2, 9], [-1, 10], [0, 10], [1, 10], [2, 9], [3, 8], [4, 5]] as const) ctx.fillRect(x - hw, y + dy, hw * 2 + 1, 1);
+  ctx.fillStyle = C.sea5; ctx.fillRect(x - 5, y - 4, 11, 1); ctx.fillRect(x + 11, y + 3, 4, 1); ctx.fillRect(x + 15, y + 2, 3, 1);
   ctx.globalAlpha = dim ? 0.5 : 1;
   SHIP_ICONS[key]!.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = SHIP_PAL[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x - 6 + i, y - 4 + j, 1, 1); } } });
   ctx.globalAlpha = 1;
