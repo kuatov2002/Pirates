@@ -9,7 +9,7 @@ import { legFind } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 import { Values, planking, outline, woodRamp } from "./material.ts";
-import { drawHearts } from "./hearts.ts";
+import { drawHearts, drawHeartsPlate } from "./hearts.ts";
 
 const HORIZON = 150;
 let ship: HTMLCanvasElement | null = null;
@@ -71,6 +71,7 @@ export function drawLeg(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: number
   ctx.fillStyle = C.sea4; ctx.fillRect(sx + 2, sy + 103, 146, 1);
   for (let k = 0; k < 9; k++) { const life = (tick + k * 11) % 40; ctx.fillStyle = life < 14 ? C.steel3 : C.sea5; ctx.fillRect(sx + 140 + (k % 3) * 3 - (life >> 2), sy + 100 + (k % 4), 3, 1); ctx.fillRect(sx - 4 - life * 2, sy + 108 + (k % 3), 4, 1); }
   // his hearts, as on the chart
+  drawHeartsPlate(ctx, fl.run.maxHp);
   drawHearts(ctx, fl.run.hp, fl.run.maxHp, 10, 10);
 }
 

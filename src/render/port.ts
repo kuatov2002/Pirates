@@ -2,7 +2,7 @@
 // chain and the charms use, each price a row of coins beneath it (dim when the purse is short), a bell on its post to
 // restock and the gangplank down to the hero's boat. No text.
 import type { RunFlow } from "../ui/runflow.ts";
-import { drawHearts } from "./hearts.ts";
+import { drawHearts, drawHeartsPlate } from "./hearts.ts";
 import { BELL, PLANK, price, usable, type Port, type Ware } from "../ui/port.ts";
 import { ICONS, COLORS } from "./chainui.ts";
 import { TALISMAN_ICONS, TROPHY_ICONS, ICON_COLORS } from "./icons.ts";
@@ -114,6 +114,7 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
     });
   }
   // the purse, the stores, the hero's health
+  drawHeartsPlate(ctx, run.maxHp);
   drawHearts(ctx, run.hp, run.maxHp, 10, 10);
   drawPurse(ctx, run.gold, run.provisions);
 }

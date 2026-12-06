@@ -9,7 +9,7 @@ import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 import { drawVoyageEnd } from "./voyageend.ts";
 import { storesBarrel, coin, drawPurse } from "./port.ts";
-import { drawHearts } from "./hearts.ts";
+import { drawHearts, drawHeartsPlate } from "./hearts.ts";
 import { chartSea } from "./chartsea.ts";
 import { HEART } from "../data/combat.ts";
 
@@ -181,6 +181,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   }
   // (hearts a strongroom gave back fill one after the other, gold; a leg paid in health flashes them all)
   const mendFrom = Math.floor((run.hp - (fl.mended ?? 0)) / HEART);
+  drawHeartsPlate(ctx, run.maxHp);
   drawHearts(ctx, fl.mendT ? run.hp - (fl.mended ?? 0) + Math.min(fl.mended ?? 0, Math.floor((MEND_FRAMES - fl.mendT) / 14) * HEART) : run.hp, run.maxHp, 10, 10, (i) =>
     fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : fl.mendT && fl.mended && i >= mendFrom && (MEND_FRAMES - fl.mendT) % 14 < 6 && i === mendFrom + Math.floor((MEND_FRAMES - fl.mendT) / 14) ? C.gold3 : null);
   // which sea: one, two or three anchors top right

@@ -44,8 +44,10 @@ export function paintShip(level: Level, L: ShipLayout): HTMLCanvasElement {
   // the hull, as material (second stage, fact 3; src/render/material.ts): strakes sweeping up to bow and stern, a dark
   // wale under the rail, the wood falling into shadow towards the keel, an ink line round the outside
   const top = deckTop - 10, cx = (x0 + x1) / 2, half = (x1 - x0) / 2 + 6;
-  const inHull = (x: number, y: number) => y >= top && y <= hullBottom(level, x) && x >= x0 - 6 - st.belly && x <= x1 + 6 + st.belly;
-  planking(V, x0 - 6 - st.belly, x1 + 7 + st.belly, top, holdFloor + 17, inHull, {
+  // her side rises towards bow and stern (the sheer in her outline, not only in her planks: a slab no longer)
+  const rise = (x: number) => { const d = Math.min(x - (x0 - 6 - st.belly), x1 + 6 + st.belly - x); return Math.round(12 * Math.max(0, 1 - d / 40) ** 2); };
+  const inHull = (x: number, y: number) => y >= top - rise(x) && y <= hullBottom(level, x) && x >= x0 - 6 - st.belly && x <= x1 + 6 + st.belly;
+  planking(V, x0 - 6 - st.belly, x1 + 7 + st.belly, top - 12, holdFloor + 17, inHull, {
     seed, base: 3, height: L.type === "cog" ? 7 : 5, run: L.type === "cog" ? [18, 30] : [28, 56],
     sheer: (x) => -7 * ((x - cx) / half) ** 2,
     shade: (_x, y) => (y > deckTop + 44 ? -1 : 0) + (y > deckTop + 74 ? -1 : 0),

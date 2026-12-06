@@ -31,12 +31,18 @@ function heartImage(units: number, tint: string | null): HTMLCanvasElement {
       const c = row[k]!;
       if (c === ".") continue;
       const lit = units >= HEART || (units > 0 && k <= 5); // (half: its left side)
-      ctx.fillStyle = c === "k" ? C.ink : tint ?? (!lit ? (c === "d" ? C.ink : C.red0) : c === "h" ? C.gold3 : c === "d" ? C.red1 : C.red2);
+      ctx.fillStyle = c === "k" ? C.ink : tint ?? (!lit ? (c === "h" ? C.red1 : C.ink) : c === "h" ? C.gold3 : c === "d" ? C.red1 : C.red2);
       ctx.fillRect(k, j, 1, 1);
     }
   });
   cache.set(key, cv);
   return cv;
+}
+
+/** Off the deck (the chart, a leg, the quay) the hearts sit on a dark plate: empty ones are dark, and the land is too. */
+export function drawHeartsPlate(ctx: CanvasRenderingContext2D, maxHp: number): void {
+  const n = Math.ceil(maxHp / HEART);
+  ctx.fillStyle = C.wood0; ctx.fillRect(2, 2, n * HEART_STEP + 6, 17); ctx.fillStyle = C.steel1; ctx.fillRect(3, 3, n * HEART_STEP + 4, 15);
 }
 
 export function drawHearts(ctx: CanvasRenderingContext2D, hp: number, maxHp: number, x0: number, y: number, flash?: (i: number) => string | null): void {

@@ -19,6 +19,7 @@ import { createHub } from "./sim/hub.ts";
 import { loadJournal, saveJournal, lockedBy, recordDeeds, JOURNAL_KEY, type Journal } from "./ui/journal.ts";
 import { drawJournal, drawEntry } from "./render/journal.ts";
 import { drawLeg } from "./render/leg.ts";
+import { drawHearts, HEART_STEP } from "./render/hearts.ts";
 import { ENTRIES } from "./data/journal.ts";
 import { heirloomWares, apply, type Ware } from "./ui/port.ts";
 import type { Reward } from "./ui/reward.ts";
@@ -204,8 +205,9 @@ export function render(g: Game, alpha: number): void {
     // up opens the articles at the hearts line (an easier sea offered where the stuck player is, without shame)
     if (offerHearts(g)) {
       const hx = W / 2 + 20, hy = H - 30;
-      for (let k = 0; k < HEARTS[1]; k++) { const cx = hx + k * 10, full = k < g.prefs.hearts; ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(cx - (4 - Math.abs(r)), hy + r, (4 - Math.abs(r)) * 2 + 1, 1); ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(cx - (3 - Math.abs(r)), hy + r, (3 - Math.abs(r)) * 2 + 1, 1); }
-      const cy = hy - 10 - (((g.presenter.ticks() >> 4) % 2)); ctx.fillStyle = C.gold2; ctx.fillRect(hx + 25, cy, 1, 1); ctx.fillRect(hx + 24, cy + 1, 3, 1); ctx.fillRect(hx + 23, cy + 2, 2, 1); ctx.fillRect(hx + 26, cy + 2, 2, 1);
+      ctx.fillStyle = C.wood0; ctx.fillRect(hx - 8, hy - 8, HEARTS[1] * HEART_STEP + 4, 17); ctx.fillStyle = C.steel1; ctx.fillRect(hx - 7, hy - 7, HEARTS[1] * HEART_STEP + 2, 15);
+      drawHearts(ctx, g.prefs.hearts * HEART, HEARTS[1] * HEART, hx, hy); // (the game's own hearts, not diamonds of their own)
+      const ax = hx + g.prefs.hearts * HEART_STEP, cy = hy - 14 - (((g.presenter.ticks() >> 4) % 2)); ctx.fillStyle = C.gold2; ctx.fillRect(ax, cy, 1, 1); ctx.fillRect(ax - 1, cy + 1, 3, 1); ctx.fillRect(ax - 2, cy + 2, 2, 1); ctx.fillRect(ax + 1, cy + 2, 2, 1);
     }
     if (g.articles) drawSettings(ctx, g.prefs, g.articles, g.presenter.ticks()); // (opened from here, over the chart)
     return;
