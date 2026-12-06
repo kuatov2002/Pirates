@@ -19,12 +19,21 @@ describe("the end of a lost voyage", () => {
     let home = -1;
     for (let t = 0; t < DEATH_END.beat + DEATH_END.hold + 40 && home < 0; t++) {
       if (fl.world) { w.phaseT++; } // (the world's own step counts its phase; here only the clock matters)
-      const s = stepFlow(fl, t % 2 ? A.light : 0); // (pressing all the while)
+      const s = stepFlow(fl, t >= DEATH_END.beat + DEATH_END.hold && t % 2 ? A.light : 0); // (waiting it out, then pressing)
       if (s === "home") home = t; else if (s) seen.push([t, s]);
     }
     expect(seen).toEqual([[DEATH_END.beat + DEATH_END.under, "seaSplash"]]);
     expect(home).toBeGreaterThanOrEqual(DEATH_END.beat + DEATH_END.hold);
     expect(home).toBeLessThan(DEATH_END.beat + DEATH_END.hold + 3); // and at once after the hold
+  });
+  it("after its first moments a press goes straight to the chart (the fifth death need not sit through the first's beat)", () => {
+    const fl = startRun(4);
+    stepFlow(fl, A.light); stepFlow(fl, 0);
+    for (let i = 0; i < SAIL_FRAMES + 2; i++) stepFlow(fl, 0);
+    const w = fl.world!; w.player.hp = 0; w.phase = "dead"; w.phaseT = 0;
+    let chart = -1;
+    for (let t = 0; t < DEATH_END.beat && chart < 0; t++) { w.phaseT++; stepFlow(fl, t % 2 ? A.light : 0); if (fl.run.state === "dead") chart = t; }
+    expect(chart).toBeGreaterThanOrEqual(DEATH_END.skip - 1); expect(chart).toBeLessThan(DEATH_END.skip + 3);
   });
   it("the beat and the hold together stay short: under three seconds from the blow to the press", () => {
     expect(DEATH_END.beat + DEATH_END.hold).toBeLessThanOrEqual(180);

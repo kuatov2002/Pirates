@@ -45,12 +45,13 @@ export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hun
 export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70;
+export const LEG_HURRY = 20; // a press during a leg: she is in this many frames later (sakurai #073)
 export const MEND_FRAMES = 50; // the hearts a strongroom gave back filling on the chart // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
 // the end of a lost voyage: the world's own death beat plays out (the slow fall, then the dark round him) for `beat`
 // frames; then the chart, where his boat goes down, under the water at `under`; a press after `hold` takes him home,
 // stood on the yard by the bell (one swing and he sets out again)
-export const DEATH_END = { beat: 100, under: 46, hold: 60, dark: 20, open: 16 }; // (dark: the beat's last frames close to black; open: the chart opens out of it)
+export const DEATH_END = { beat: 100, under: 46, hold: 60, dark: 20, open: 16, skip: 40 }; // (dark: the beat's last frames close to black; open: the chart opens out of it)
 // the end of a won voyage (render/voyageend.ts): the captains' emblems from `captain`, `gap` apart, his own blows at
 // `carried` (a captain's blow lands `glint` later, when the glint from his emblem reaches it), his ship sailing in from
 // `ship`, the sun up from `dawn`. Each beat's frame arrives over `rise` frames before it; its picture snaps in, whole,
@@ -260,7 +261,9 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       if (e.t === "yardCut") deed(fl, "yard");
     }
     if (w.phase === "dead") {
-      if (w.phaseT < DEATH_END.beat) return null; // (his fall plays out aboard first)
+      // (his fall plays out aboard first; after its first moments a press goes straight to the chart: the fifth death
+      // need not sit through what the first showed)
+      if (w.phaseT < DEATH_END.beat && !(w.phaseT >= DEATH_END.skip && pressed & (A.light | A.jump))) return null;
       run.hp = 0; run.state = "dead"; fl.world = null; fl.pause = DEATH_END.hold; fl.endT = 0; return null;
     }
     if (w.phase === "won") {
@@ -293,6 +296,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
     return null; // the fight runs in the world's own step
   }
   if (fl.sailing) {
+    if (pressed & (A.light | A.jump)) fl.sailing.t = Math.max(fl.sailing.t, SAIL_FRAMES - LEG_HURRY); // (a press brings her in soon)
     if (++fl.sailing.t < SAIL_FRAMES) return null;
     const hp = run.hp, node = sail(run, fl.sailing.to.id);
     fl.sailing = null;

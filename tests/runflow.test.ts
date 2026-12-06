@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { A } from "../src/sim/actions.ts";
 import { step } from "../src/sim/world.ts";
-import { startRun, stepFlow, boardingWorld, SAIL_FRAMES, AFTER_WIN, VOYAGE_WON, DEATH_END, END } from "../src/ui/runflow.ts";
+import { startRun, stepFlow, boardingWorld, SAIL_FRAMES, AFTER_WIN, VOYAGE_WON, DEATH_END, END, LEG_HURRY } from "../src/ui/runflow.ts";
 import { choices } from "../src/sim/run.ts";
 
 const press = (fl: ReturnType<typeof startRun>, a: number) => { stepFlow(fl, a); stepFlow(fl, 0); };
@@ -65,5 +65,13 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     for (let i = 0; i < VOYAGE_WON + 10 && home < 0; i++) { const s = stepFlow(fl, i % 2 ? 0 : A.light); if (s === "home") home = i; if (s === "bell") bell = i; }
     expect(home).toBeGreaterThan(END.skip); // (nothing is skipped in its first second: the mash after the kill)
     expect(bell).toBeGreaterThan(0); expect(bell).toBeLessThan(home); // and even mashed through, she comes in under the light first
+  });
+});
+
+describe("a leg hurried (sakurai S16)", () => {
+  it("a press during a leg brings the boat in within LEG_HURRY frames; left alone she takes the whole leg", () => {
+    const sail = (press: boolean) => { const fl = startRun(4); stepFlow(fl, A.light); stepFlow(fl, 0); let t = 0; while (fl.sailing && t < 200) { stepFlow(fl, press && t === 5 ? A.light : 0); t++; } return t; };
+    expect(sail(false)).toBeGreaterThanOrEqual(SAIL_FRAMES - 2);
+    expect(sail(true)).toBeLessThanOrEqual(5 + LEG_HURRY + 2);
   });
 });
