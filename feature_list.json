@@ -1300,7 +1300,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.anti-dominance",
@@ -1311,7 +1311,7 @@
       "capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g6.syn-bowling",

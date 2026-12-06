@@ -129,6 +129,9 @@ function decide(b: Bot, w: World): number {
   // (one who knows his row pokes as the foe walks into the reach of his next blow, twice as often)
   else if ((f.state === "move" || f.state === "guard") && w.tick % (pr.readsChain ? 6 : 12) === 0 && next(b.rng) < pr.aggression) hold(b, 0, f.state === "guard" || next(b.rng) < 0.2 ? A.heavy : A.light, 1);
   if (dist > 90 && p.loaded && next(b.rng) < pr.usePistol * 0.02) hold(b, 0, A.shoot, 1);
+  // a captain's blow, charged, thrown now and then when a man is near (heavy with up for the first, down for the second)
+  const slot = w.build.trophies.findIndex((_, i) => w.build.charged[i] !== false);
+  if (slot >= 0 && dist < 60 && b.policy !== "newbie" && next(b.rng) < pr.aggression * 0.03) hold(b, 0, A.heavy | (slot === 0 ? A.up : A.down), 1);
   return out;
 }
 

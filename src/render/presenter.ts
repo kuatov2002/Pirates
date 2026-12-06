@@ -182,6 +182,7 @@ export class Presenter {
         // the mortar's thump and its smoke; the shell's whistle starts as it turns over at the top of its arc
         case "mortar": this.snd("mortar", e.x); this.vfx.muzzle(e.x, e.y, -1, e.y + 12); this.vfx.dust(e.x, e.y + 10, 0, 6); this.shake(0.35); break;
         case "whistle": this.snd("whistle", e.x, 0.8); break;
+        case "bellHum": this.snd("bellHum", e.x); this.vfx.tell(e.x, e.y, false); break; // the bell only hums: one spark, no stun
         case "shipBell": this.snd("shipBell", e.x); this.vfx.tell(e.x, e.y, false); this.vfx.tell(e.x, e.y - 8, false); this.shake(0.2); break;
         case "horn": this.snd("horn", e.x); this.vfx.tell(e.x, e.y, true); this.vfx.tell(e.x, e.y - 6, false); this.whiteout = Math.max(this.whiteout, 2); this.whiteColor = C.red2; break;
         case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;

@@ -213,6 +213,7 @@ export type SimEvent =
   | { t: "horn"; x: number; y: number }
   | { t: "whistle"; x: number; y: number }
   | { t: "shipBell"; x: number; y: number }
+  | { t: "bellHum"; x: number; y: number }
   | { t: "coin"; x: number; y: number }
   | { t: "scrape"; x: number; y: number }
   | { t: "flicker"; x: number }

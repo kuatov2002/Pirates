@@ -12,6 +12,9 @@ import type { Slot, TattooId } from "./chain.ts";
 import type { TrophyId } from "./trophies.ts";
 import type { World as W } from "../sim/types.ts";
 
+const BELL_STUN = 18; // frames a ring stuns the foes near: 30 left a crowd open for a free blow each (D091)
+const BELL_QUIET = 300; // frames the ship's bell hums before it rings again: a ring on every perfect parry made a crowd helpless (D091)
+
 export type Tag = "Парирование" | "Добивание" | "За бортом" | "Порох" | "Канат" | "Пистоль";
 export type Kind = "chain-technique" | "chain-modifier" | "trophy-technique" | "talisman" | "cursed" | "tattoo";
 
@@ -139,9 +142,11 @@ export const MODS: Record<string, ModRecord> = {
     desc_ru: "Идеальное парирование звенит и оглушает врагов рядом.", stacking: "none", testScenario: "mod-ship-bell",
     hooks: {
       onParryPerfect: (c) => {
-        const w = c.w, p = w.player;
+        const w = c.w, p = w.player, last = w.charms["ship-bell"] ?? -BELL_QUIET;
+        if (w.tick - last < BELL_QUIET) { w.events.push({ t: "bellHum", x: p.x, y: p.y - 40 }); return; } // still humming from the last ring: no stun yet (D091)
+        w.charms["ship-bell"] = w.tick;
         let any = false;
-        for (const f of w.foes) if (f.state !== "dead" && f.state !== "parried" && f.state !== "stagger" && !f.over && Math.abs(f.x - p.x) < 70 && Math.abs(f.y - p.y) < 30) { setState(f, "parried", 30); any = true; }
+        for (const f of w.foes) if (f.state !== "dead" && f.state !== "parried" && f.state !== "stagger" && !f.over && Math.abs(f.x - p.x) < 70 && Math.abs(f.y - p.y) < 30) { setState(f, "parried", BELL_STUN); any = true; }
         w.events.push({ t: "shipBell", x: p.x, y: p.y - 40 });
         if (any) fired(c, "ship-bell");
       },
@@ -319,11 +324,11 @@ export const MODS: Record<string, ModRecord> = {
   },
   "cursed-doll": {
     id: "cursed-doll", name_ru: "Проклятая кукла", kind: "cursed", tags: ["Парирование"], rarity: "rare", archetype: "parry",
-    desc_ru: "Каждый блок стоит сердца; каждое идеальное парирование возвращает сердце.", stacking: "none", testScenario: "mod-cursed-doll",
+    desc_ru: "Каждое парирование, что не вышло идеальным, стоит сердца; каждое идеальное возвращает сердце.", stacking: "none", testScenario: "mod-cursed-doll",
     hooks: {
-      onBlock: (c) => { const p = c.w.player; if (p.hp <= 1) return; p.hp--; fired(c, "cursed-doll"); }, // (never the last: a curse, not a death)
-      onParryPerfect: (c) => { const p = c.w.player; if (p.hp >= HEALTH.player) return; p.hp++; fired(c, "cursed-doll"); },
+      onParryPerfect: (c) => { const p = c.w.player; c.w.charms.dollPress = 0; if (p.hp >= HEALTH.player) return; p.hp++; fired(c, "cursed-doll"); },
     },
+    readBySim: "src/sim/world.ts", // where a parry stance runs out without a perfect parry: it costs a heart (D091)
   },
   "needleless-compass": {
     id: "needleless-compass", name_ru: "Компас без стрелки", kind: "talisman", tags: [], rarity: "common", archetype: "map",

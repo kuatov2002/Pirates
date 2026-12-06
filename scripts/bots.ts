@@ -4,6 +4,30 @@ import { createWorld, step } from "../src/sim/world.ts";
 import { createBot, botInput, type Policy } from "../src/sim/bot.ts";
 
 const args = process.argv.slice(2), flag = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1] ?? d; };
+
+// --mode draft: whole drafted runs, every bot policy times every pick policy (scripts/draft-sim.ts), the anti-dominance
+// reading printed and written to docs/balance/draft.md
+if (flag("mode", "duel") === "draft") {
+  const { draftRun, readDraft, PICKS } = await import("./draft-sim.ts");
+  const { writeFileSync, mkdirSync } = await import("node:fs");
+  const runs = Number(flag("runs", "2000")), bots: Policy[] = flag("policy", "all") === "all" ? ["newbie", "skilled", "expert"] : [flag("policy", "skilled") as Policy];
+  const out: import("./draft-sim.ts").DraftRun[] = [];
+  for (let i = 0; i < runs; i++) out.push(draftRun(20000 + i, bots[i % bots.length]!, PICKS[Math.floor(i / bots.length) % PICKS.length]!));
+  const NL = String.fromCharCode(10), rd = readDraft(out), pct = (x: number) => `${(100 * x).toFixed(1)}%`;
+  const by = (k: "policy" | "pick") => [...new Set(out.map((x) => x[k]))].map((v) => { const xs = out.filter((x) => x[k] === v); return `${v} ${pct(xs.filter((x) => x.won).length / xs.length)} (ships ${(xs.reduce((a, x) => a + x.ships, 0) / xs.length).toFixed(2)})`; }).join(", ");
+  const lines = [
+    `# Draft runs: ${runs} (bots ${bots.join("/")}, picks ${PICKS.join("/")})`, "",
+    `Won ${pct(rd.winRate)}. By bot: ${by("policy")}. By pick: ${by("pick")}.`, "",
+    `Anti-dominance: modifiers in >35% of winning runs while picked in <20%: ${rd.dominant.map((m) => m.id).join(", ") || "none"}; archetypes winning >1.5x the median (${pct(rd.median)}) beyond chance: ${rd.tooStrong.map((a) => `${a.archetype} ${pct(a.winRate)}`).join(", ") || "none"}${rd.above.length > rd.tooStrong.length ? ` (above it on a handful of wins, within chance: ${rd.above.filter((a) => !rd.tooStrong.includes(a)).map((a) => `${a.archetype} ${pct(a.winRate)}, low end ${pct(a.low)}`).join("; ")})` : ""}.`, "",
+    "| archetype | runs with 2+ | win rate | low end (90%) |", "|---|---|---|---|", ...rd.archetypes.map((a) => `| ${a.archetype} | ${a.runs} | ${pct(a.winRate)} | ${pct(a.low)} |`), "",
+    "| modifier | picked | share of wins | win rate when picked |", "|---|---|---|---|",
+    ...[...rd.mods].sort((a, b) => b.winShare - a.winShare).map((m) => `| ${m.id} | ${pct(m.pickRate)} | ${pct(m.winShare)} | ${pct(m.winRate)} |`), "",
+  ];
+  mkdirSync("docs/balance", { recursive: true });
+  writeFileSync("docs/balance/draft.md", lines.join(NL));
+  console.log(lines.slice(0, 6).join(NL));
+  process.exit(rd.dominant.length || rd.tooStrong.length ? 1 : 0);
+}
 const runs = Number(flag("runs", "200"));
 const policies: Policy[] = flag("policy", "all") === "all" ? ["newbie", "skilled", "expert"] : [flag("policy", "skilled") as Policy];
 const LIMIT = 60 * 90;

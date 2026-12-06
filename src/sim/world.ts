@@ -2,7 +2,7 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD, HURT, SYNERGY } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD, HURT, SYNERGY, PARRY } from "../data/combat.ts";
 import { hurtPlayer, attackDef, setAlight } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
@@ -200,6 +200,19 @@ function dropBeside(w: World, f: Fighter, out: number): boolean {
   return groundBelow(L, x, f.y - 1) > f.y + 0.5;
 }
 
+/** «Проклятая кукла»: a parry pressed and its stance run out with no perfect parry in it costs a heart (never the last:
+ * a curse, not a death); a perfect one clears the press (and its hook gives a heart back). */
+function dollStep(w: World): void {
+  if (!carries(w, "cursed-doll")) return;
+  const p = w.player;
+  if (w.events.some((e) => e.t === "parryPress")) w.charms.dollPress = w.tick;
+  const at = w.charms.dollPress ?? 0;
+  if (at > 0 && w.tick - at >= PARRY.stanceFrames) {
+    w.charms.dollPress = 0;
+    if (p.hp > 1 && p.state !== "dead") { p.hp--; charmFired(w, "cursed-doll"); }
+  }
+}
+
 /** «Кегельбан»: a man thrown helpless and fast along the planks bowls over the man standing in his path; the pin goes
  * down for the long count and flies on with most of the ball's speed, the ball keeps the rest. */
 function bowl(w: World): void {
@@ -339,6 +352,7 @@ export function step(w: World, held: number): void {
   bowl(w); // (before the bodies are parted: the crowd's spacing would push the pin clear of the ball)
   separate(w);
   dispatchHooks(w, MODS); // the carried modifiers answer what happened this step
+  dollStep(w);
   if (w.phase === "fight" && !w.hub && w.foes.length > 0 && w.foes.every((f) => f.state === "dead")) { // (the hub's dummy falling is no victory)
     w.phase = "won";
     w.phaseT = 0;
