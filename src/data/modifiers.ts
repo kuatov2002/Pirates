@@ -325,6 +325,41 @@ export const MODS: Record<string, ModRecord> = {
       onParryPerfect: (c) => { const p = c.w.player; if (p.hp >= HEALTH.player) return; p.hp++; fired(c, "cursed-doll"); },
     },
   },
+  "needleless-compass": {
+    id: "needleless-compass", name_ru: "Компас без стрелки", kind: "talisman", tags: [], rarity: "common", archetype: "map",
+    desc_ru: "На карте блестят переходы по ветру.", stacking: "none", testScenario: "mod-needleless-compass",
+    hooks: {}, readBySim: "src/render/chart.ts", // a charm of the voyage, not the fight
+  },
+  "hansa-medal": {
+    id: "hansa-medal", name_ru: "Медаль ганзы", kind: "talisman", tags: [], rarity: "common", archetype: "port",
+    desc_ru: "В портовых лавках всё на монету дешевле.", stacking: "none", testScenario: "mod-hansa-medal",
+    hooks: {}, readBySim: "src/ui/port.ts", // a charm of the voyage, not the fight
+  },
+  "shoal-chart": {
+    id: "shoal-chart", name_ru: "Карта мели", kind: "talisman", tags: [], rarity: "common", archetype: "map",
+    desc_ru: "Переход против ветра стоит не больше провизии, чем по ветру.", stacking: "none", testScenario: "mod-shoal-chart",
+    hooks: {}, readBySim: "src/sim/run.ts", // a charm of the voyage, not the fight
+  },
+  "rum-bottle": {
+    id: "rum-bottle", name_ru: "Бутылка рома", kind: "talisman", tags: [], rarity: "common", archetype: "voyage",
+    desc_ru: "После взятого корабля сердце возвращается, но на следующий герой поднимается шатаясь.", stacking: "none", testScenario: "mod-rum-bottle",
+    hooks: {}, readBySim: "src/ui/runflow.ts", // a charm of the voyage, not the fight
+  },
+  "leaky-flask": {
+    id: "leaky-flask", name_ru: "Пробитая фляга", kind: "cursed", tags: [], rarity: "rare", archetype: "voyage",
+    desc_ru: "Хирург в порту не примет; зато с каждого корабля в полтора раза больше монет.", stacking: "none", testScenario: "mod-leaky-flask",
+    hooks: {}, readBySim: "src/ui/runflow.ts", // a charm of the voyage, not the fight
+  },
+  "hansa-debt": {
+    id: "hansa-debt", name_ru: "Долг ганзе", kind: "cursed", tags: [], rarity: "rare", archetype: "voyage",
+    desc_ru: "Сразу восемь монет; но купеческая команда бьёт без промедления, едва герой на борту.", stacking: "none", testScenario: "mod-hansa-debt",
+    hooks: {}, readBySim: "src/ui/runflow.ts", // a charm of the voyage, not the fight
+  },
+  "broken-compass": {
+    id: "broken-compass", name_ru: "Сломанный компас", kind: "cursed", tags: [], rarity: "rare", archetype: "map",
+    desc_ru: "Ветер меняется куда угодно; моря впереди длиннее на колонку.", stacking: "none", testScenario: "mod-broken-compass",
+    hooks: {}, readBySim: "src/sim/run.ts", // a charm of the voyage, not the fight
+  },
   "sea-salt": {
     id: "sea-salt", name_ru: "Морская соль", kind: "talisman", tags: ["За бортом"], rarity: "common", archetype: "rail",
     desc_ru: "Каждый враг за бортом возвращает герою равновесие.", stacking: "none", testScenario: "talisman-salt",

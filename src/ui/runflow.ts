@@ -12,7 +12,7 @@ import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN } from "../data/seas.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { CHAIN } from "../data/chain.ts";
-import { createRun, choices, sail, leaveNode, type Run, type SeaNode } from "../sim/run.ts";
+import { createRun, choices, sail, leaveNode, generateSea, type Run, type SeaNode } from "../sim/run.ts";
 import { int } from "../sim/rng.ts";
 
 export interface RunFlow {
@@ -31,6 +31,7 @@ export interface RunFlow {
   locked: ReadonlySet<string>; // what the ship's log has not yet opened (ship types, charms, blows)
   deeds: string[]; // deeds done on this voyage, for the log
   keepsake: TrophyId | null; // the last captain's blow taken on this voyage (the log keeps it as an heirloom)
+  sway?: boolean; // «Бутылка рома»: the rum after the last ship: he comes aboard the next one swaying
 }
 export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home";
 export const NEW_STORES_FRAMES = 70;
@@ -40,6 +41,20 @@ export const AFTER_WIN = 90; // the beat between the last foe falling and the st
 
 export function startRun(seed: number, locked: ReadonlySet<string> = new Set()): RunFlow {
   return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
+}
+
+const carried = (fl: RunFlow, id: string) => fl.mods.some((m) => m.id === id);
+
+/** The voyage's charms, kept on the run for the chart and the legs; a charm just taken does what it does at once:
+ * «Долг ганзе» pays its coins, «Сломанный компас» lengthens the seas still to come by a column. */
+function takeCharms(fl: RunFlow): void {
+  const run = fl.run, had = run.charms ?? [], now = fl.mods.map((m) => m.id);
+  if (now.length === had.length && now.every((id, i) => id === had[i])) return;
+  for (const id of now) if (!had.includes(id)) {
+    if (id === "hansa-debt") run.gold += RUN.debtGold;
+    if (id === "broken-compass") for (let i = run.sea + (run.at < 0 ? 0 : 1); i < run.seas.length; i++) run.seas[i] = generateSea(run.rng, i, fl.locked, 1);
+  }
+  run.charms = now;
 }
 
 const deed = (fl: RunFlow, id: string) => { if (!fl.deeds.includes(id)) fl.deeds.push(id); };
@@ -71,6 +86,9 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   w.endless = false;
   w.build = fl.build; w.mods = fl.mods;
   w.player.hp = fl.run.hp;
+  if (fl.sway) { w.charms.rum = 1; fl.sway = false; } // he will sway as he comes aboard
+  // («Долг ганзе»: a merchant's crew knows the debtor: they strike as he comes over the rail)
+  if (carried(fl, "hansa-debt") && type === "merchant") w.charms.debt = 1;
   w.wind = fl.run.wind; // the voyage's wind blows across her deck too («По ветру»)
   if (node.kind === "storm") startStorm(w); // the storm node: the same boarding, in a gale
   beginBoarding(w);
@@ -82,6 +100,7 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   const pressed = held & ~fl.lastHeld;
   fl.lastHeld = held;
   const run = fl.run;
+  takeCharms(fl);
   if (fl.gainedT > 0) fl.gainedT--;
   if (fl.hungerT > 0) fl.hungerT--;
   if (run.state === "dead" || run.state === "won") {
@@ -113,7 +132,10 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       deed(fl, "first-ship");
       if (node.kind === "storm") deed(fl, "storm");
       if (node.kind === "flagship" && run.sea === 0) deed(fl, "flagship");
-      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse; // and the coins he gathered from her chest
+      // («Пробитая фляга»: no surgeon will see him, but he strips a ship of half again her coin)
+      const loot = int(run.rng, RUN.lootProvisions[0], RUN.lootProvisions[1]), coins = Math.round((int(run.rng, RUN.lootGold[0], RUN.lootGold[1]) * (node.kind === "flagship" ? 2 : 1) + w.purse) * (carried(fl, "leaky-flask") ? RUN.flaskLoot : 1)); // and the coins he gathered from her chest
+      // («Бутылка рома»: a pull from her stores: a heart back, and he comes aboard the next ship swaying)
+      if (carried(fl, "rum-bottle")) { run.hp = Math.min(4, run.hp + 1); fl.sway = true; }
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });

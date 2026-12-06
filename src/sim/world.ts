@@ -16,6 +16,7 @@ import { dispatchHooks, carries, charmFired } from "./mods.ts";
 import { stepStorm } from "./storm.ts";
 import { MODS } from "../data/modifiers.ts";
 import { CHAIN } from "../data/chain.ts";
+import { RUN } from "../data/seas.ts";
 import type { World, Foe, Fighter } from "./types.ts";
 import { enemyType } from "../data/enemies.ts";
 
@@ -148,6 +149,10 @@ function stepBoarding(w: World, pressed: number): void {
   if (e.kind === "yard") { p.y = e.y - BOARD.swingDrop; p.vx = 0.6; p.onGround = false; } // let go of the boarding line just above the yard
   w.arrival = { kind: e.kind, x: e.x, y: e.y, tick: w.tick };
   w.calm = BOARD.grace; // a moment to find his feet: nobody starts a blow (or a cut) on a man just come aboard
+  // («Долг ганзе»: a merchant's crew knows the debtor: no grace, they come at him at once)
+  if (w.charms.debt) { w.calm = 0; for (const f of w.foes) f.brain.cooldown = 0; charmFired(w, "hansa-debt"); }
+  // («Бутылка рома»: he comes over the rail swaying with last night's rum)
+  if (w.charms.rum) { setState(p, "guardbreak", RUN.rumSway); charmFired(w, "rum-bottle"); }
   if (e.kind === "breach") breachAt(w, e.x, e.y - 6, false); // the hole he came in by lets the sea in
   w.events.push({ t: "board", kind: e.kind, x: e.x, y: e.y });
   w.board = null;

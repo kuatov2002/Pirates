@@ -2146,7 +2146,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.spyglass",
@@ -2328,7 +2328,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.salt-pinch",
@@ -2393,7 +2393,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.pilot-lantern",
@@ -2432,7 +2432,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.snuffbox",
@@ -2523,7 +2523,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.rusty-hook",
@@ -2562,7 +2562,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.cursed-doll",
@@ -2588,7 +2588,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.swallow",

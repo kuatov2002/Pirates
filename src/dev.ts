@@ -49,14 +49,15 @@ export function installDevHook(game: Game): void {
     /** Start again from the kept voyage, as a fresh session would (the save/continue capture). */
     resume: () => { game.flow = loadVoyage(localStorage); game.prev.clear(); return !!game.flow; },
     /** Hand the hero a modifier of any kind (a charm, a blow or chain modifier into the row, a captain's blow). */
-    give: (id: string) => { grantMod(game.world, id); return game.world.mods.map((m) => m.id); },
-    /** ?sandbox=<id>: the modifier's own scene (its testScenario capture) set up as the capture sets it up, then left to
-     * the player: the scripted presses and the foe's forced blows are not played. */
+    give: (id: string) => { const h = game.flow ?? game.world; grantMod(h, id); return h.mods.map((m) => m.id); }, // (on a voyage: the voyage's, as a port's would)
+    /** ?sandbox=<id>: the modifier's own scene (its testScenario capture) set up as the capture sets it up on its first
+     * frame, then left to the player: the scripted presses, the foe's forced blows and later pokes are not played. */
     sandbox: (id: string) => {
       const m = MODS[id], cap = m && (CAPTURES as Record<string, { scenario: string; steps: unknown[][] }>)[m.testScenario];
       if (!cap) throw new Error(`no modifier or scene for ${id}`);
       api.loadScenario(cap.scenario);
-      for (const [, op, a, b] of cap.steps as [number, string, string, never][]) {
+      for (const [at, op, a, b] of cap.steps as [number, string, string, never][]) {
+        if (at !== 1) continue; // the setup only: what the scene scripts later is the player's to do
         if (op === "give") api.give(a);
         if (op === "set") api.set(a, Array.isArray(b) ? [...(b as unknown[])] : b); // (a copy: the grant fills the row in place)
       }
@@ -88,7 +89,8 @@ export function installDevHook(game: Game): void {
     },
     set: (path: string, value: number | string | readonly unknown[]) => {
       const keys = path.split(".");
-      let o: Record<string, unknown> = game.world as unknown as Record<string, unknown>;
+      // "flow.<path>": the voyage's state (the chart, the purse, the quay) rather than the deck's
+      let o: Record<string, unknown> = (keys[0] === "flow" ? (keys.shift(), game.flow) : game.world) as unknown as Record<string, unknown>;
       for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>;
       o[keys[keys.length - 1]!] = value;
     },

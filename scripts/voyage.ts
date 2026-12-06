@@ -16,7 +16,7 @@ function menuInput(fl: RunFlow, t: number, tried: Set<number>): number {
   if (p) {
     if (p.inking !== null) return fl.build.tattoos.includes(p.inking) ? A.right : A.light;
     // buy what he can use and afford, left to right, each tried once; then the gangplank
-    const want = p.wares.findIndex((w, i) => w && !tried.has(i) && usable(fl, w) && fl.run.gold >= price(w));
+    const want = p.wares.findIndex((w, i) => w && !tried.has(i) && usable(fl, w) && fl.run.gold >= price(w, fl));
     const to = want < 0 ? PLANK(p) : want;
     if (p.cursor !== to) return p.cursor < to ? A.right : A.left;
     if (want >= 0) tried.add(want);

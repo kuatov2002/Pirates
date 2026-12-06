@@ -63,6 +63,13 @@ export const TALISMAN_ICONS: Record<string, readonly string[]> = {
   "rusty-hook": ["...www...", "..w...w..", "......w..", ".....w...", "....w....", "....w....", "w...w....", ".w.w.....", "..w......"], // a rusted hook
   seasickness: [".........", "#.......#", ".#.....#.", "..#####..", ".........", "..#...#..", ".#.#.#.#.", "#...#...#", "........."], // a pitching sea
   "cursed-doll": ["...www...", "..w#w#w..", "...www...", "..wwwww..", ".w.www.w.", "...www...", "..w...w..", ".w.....w.", "........."], // a stitched doll
+  "needleless-compass": ["..#####..", ".#.....#.", "#.......#", "#...o...#", "#..ooo..#", "#...o...#", "#.......#", ".#.....#.", "..#####.."], // a compass with no needle
+  "hansa-medal": ["...w.w...", "....w....", "..ooooo..", ".o.....o.", ".o.###.o.", ".o.#.#.o.", ".o.....o.", "..ooooo..", "........."], // a medal on its ribbon
+  "shoal-chart": ["wwwwwwwww", "w.......w", "w.#..#..w", "w..##...w", "w.....#.w", "w.##....w", "w...#..ow", "wwwwwwwww", "........."], // a chart with shoals marked
+  "rum-bottle": ["...w.....", "...#.....", "..###....", "..###....", ".#####...", ".#ooo#...", ".#ooo#...", ".#####...", "........."], // a bottle of rum
+  "leaky-flask": ["...ww....", "..#####..", ".#.....#.", ".#.....#.", ".#....#..", "..#####..", ".....o...", "......o..", ".....o..."], // a flask, leaking
+  "hansa-debt": ["wwwwwww..", "w.....w..", "w.###.w..", "w.....w..", "w.###.w..", "w.....wo.", "wwwwwwwoo", "......ooo", "........."], // a note of debt and coins
+  "broken-compass": ["..#####..", ".#.....#.", "#.#.....#", "#..#....#", "#...#...#", "#....#..#", "#...#.#.#", ".#.....#.", "..#####.."], // a compass with its glass cracked
   "sea-salt": ["....#....", "...###...", "..#####..", "...###...", "....#....", ".........", "#.#.#.#.#", ".#.#.#.#.", "........."],
 };
 export const ICON_COLORS: Record<string, string> = { "#": "#eef0f4", o: "#f8d24a", w: "#e2bc7c" };

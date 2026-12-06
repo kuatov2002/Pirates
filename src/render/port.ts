@@ -64,7 +64,7 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
       const w = p.wares[wi];
       if (w) {
         wareIcon(ctx, w, x, y);
-        const cost = price(w), afford = run.gold >= cost && usable(fl, w);
+        const cost = price(w, fl), afford = run.gold >= cost && usable(fl, w);
         for (let c = 0; c < cost; c++) coin(ctx, x + 6 - Math.round((cost * 5) / 2) + c * 5, y + 26, afford);
       }
       if (p.cursor === wi) corners(ctx, x - 4, y - 4, 20, 32, tick);

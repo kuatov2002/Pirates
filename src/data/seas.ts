@@ -22,5 +22,9 @@ export const RUN = {
   // a ship's crew grows along the voyage: men aboard = crewBase[sea] + one for every crewEvery columns sailed in that
   // sea, never more than her posts (a full crew of four on the very first ship ended 29 voyages of 30 there)
   crewBase: [2, 3, 4] as const,
+  // voyage charms (D087)
+  debtGold: 8, // «Долг ганзе»: coins at once
+  flaskLoot: 1.5, // «Пробитая фляга»: a ship's coins ×this
+  rumSway: 60, // «Бутылка рома»: frames he sways as he comes aboard the next ship
   crewEvery: 2,
 };

@@ -18,14 +18,16 @@ export interface Run {
   gold: number; // coins taken from boarded ships, spent in port
   hp: number;
   state: "chart" | "node" | "dead" | "won";
+  charms?: string[]; // the voyage's charms the chart and the legs answer to (kept by the flow: «Карта мели», «Сломанный компас», «Компас без стрелки»)
 }
 
 const ROWS = 4; // a chart is at most four lanes tall
 
 /** One sea's chart: a column per stop; boardings with a storm among them, then the port, then the flagship. */
 /** `locked`: ship types not yet in the pool (the ship's log opens them). */
-export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> = new Set()): Sea {
-  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]), stormCol = int(r, 1, boardings - 1);
+/** `extra`: more columns than the sea's own («Сломанный компас»: lost, he sails more legs). */
+export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> = new Set(), extra = 0): Sea {
+  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]) + extra, stormCol = int(r, 1, boardings - 1);
   const nodes: SeaNode[] = [], cols: number[][] = [];
   const add = (col: number, row: number, kind: NodeKind) => {
     const n: SeaNode = { id: nodes.length, col, row, kind, seed: Math.floor(next(r) * 1e9), next: [] };
@@ -81,8 +83,12 @@ export function upwind(run: Run, to: SeaNode): boolean {
 }
 
 export function legCost(run: Run, to: SeaNode): number {
-  return RUN.legCost + (upwind(run, to) ? RUN.upwindCost : 0);
+  // («Карта мели»: he knows the shoals: against the wind costs no more than with it)
+  return RUN.legCost + (upwind(run, to) && !run.charms?.includes("shoal-chart") ? RUN.upwindCost : 0);
 }
+
+/** The legs open now that run with the wind or across it («Компас без стрелки» marks them on the chart). */
+export const fairLegs = (run: Run): SeaNode[] => choices(run).filter((n) => !upwind(run, n));
 
 /** Sail one leg: pay in provisions (or, with none left, in health), arrive, and the wind veers. */
 export function sail(run: Run, toId: number): SeaNode {
@@ -93,7 +99,8 @@ export function sail(run: Run, toId: number): SeaNode {
   if (paid < cost) run.hp = Math.max(0, run.hp - RUN.hunger * (cost - paid));
   run.at = to.id;
   run.visited.push(to.id);
-  run.wind = (run.wind + int(run.rng, RUN.windShift[0], RUN.windShift[1]) + 8) % 8;
+  // («Сломанный компас»: the wind lurches to any quarter, not a point or two)
+  run.wind = run.charms?.includes("broken-compass") ? int(run.rng, 0, 7) : (run.wind + int(run.rng, RUN.windShift[0], RUN.windShift[1]) + 8) % 8;
   run.state = run.hp <= 0 ? "dead" : "node";
   return to;
 }

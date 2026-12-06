@@ -39,13 +39,14 @@ export function openPort(fl: RunFlow): Port { return { wares: stock(fl.run.rng, 
 export const stops = (p: Port) => p.wares.length + 2;
 export const BELL = (p: Port) => p.wares.length, PLANK = (p: Port) => p.wares.length + 1;
 
-export function price(w: Ware): number { return PORT.price[w.kind]; }
+/** What it costs him: «Медаль ганзы» takes a coin off anything that costs more than one. */
+export function price(w: Ware, fl?: RunFlow): number { const c = PORT.price[w.kind]; return fl?.mods.some((m) => m.id === "hansa-medal") && c > 1 ? c - 1 : c; }
 
 /** Can the hero use it now (room in the chain for a blow, a charm not already carried)? */
 export function usable(fl: RunFlow, w: Ware): boolean {
   if (w.kind === "tech" || w.kind === "chainMod") return fl.build.chain.some((s) => s === null);
   if (w.kind === "talisman") return !fl.mods.some((m) => m.id === w.id);
-  if (w.kind === "surgeon") return fl.run.hp < 4;
+  if (w.kind === "surgeon") return fl.run.hp < 4 && !fl.mods.some((m) => m.id === "leaky-flask"); // («Пробитая фляга»: no surgeon will see him)
   if (w.kind === "tattoo") return fl.build.tattoos.length < fl.build.chain.length;
   return true;
 }
@@ -84,8 +85,8 @@ export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "le
     fl.run.gold -= PORT.restock; p.restocks++; p.wares = stock(fl.run.rng, fl); return "bell";
   }
   const w = p.wares[p.cursor];
-  if (!w || fl.run.gold < price(w) || !usable(fl, w)) return "refuse";
-  fl.run.gold -= price(w); apply(fl, w); p.wares[p.cursor] = null;
+  if (!w || fl.run.gold < price(w, fl) || !usable(fl, w)) return "refuse";
+  fl.run.gold -= price(w, fl); apply(fl, w); p.wares[p.cursor] = null;
   if (w.kind === "tattoo") p.ink = w.ink ?? "whale";
   if (w.kind === "tattoo") p.inking = fl.build.tattoos.length === 0 ? 0 : [...Array(fl.build.chain.length).keys()].find((i) => !fl.build.tattoos.includes(i)) ?? 0;
   return "buy";

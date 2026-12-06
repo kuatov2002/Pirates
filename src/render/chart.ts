@@ -4,7 +4,7 @@
 // chose. The stores are a row of barrels, his health the hearts, both top left.
 import type { RunFlow } from "../ui/runflow.ts";
 import { SAIL_FRAMES } from "../ui/runflow.ts";
-import { choices, legCost, type SeaNode } from "../sim/run.ts";
+import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 
@@ -69,6 +69,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   }
   // legs: visited path solid, the legs open now dotted and bright with their cost in barrel pips, the rest faint
   const opts = run.state === "chart" && !fl.sailing ? choices(run) : [];
+  const fair = run.charms?.includes("needleless-compass") ? fairLegs(run) : [];
   const from = run.at >= 0 ? sea.nodes[run.at]! : null;
   for (const n of sea.nodes) for (const j of n.next) dotted(ctx, nodeXY(fl, n), nodeXY(fl, sea.nodes[j]!), C.sea4, 4);
   for (const id of run.visited) { const n = sea.nodes[id]!; const prev = sea.nodes.find((m) => m.next.includes(id) && run.visited.includes(m.id)); if (prev) dotted(ctx, nodeXY(fl, prev), nodeXY(fl, n), C.wood4, 1); }
@@ -78,6 +79,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     dotted(ctx, start, b, on ? C.gold2 : C.wood4, 2);
     const cost = legCost(run, n), mx = (start.x + b.x) / 2, my = (start.y + b.y) / 2;
     for (let k = 0; k < cost; k++) barrel(ctx, Math.round(mx - cost * 3.5 + k * 7), Math.round(my - 3), run.provisions > k);
+    // («Компас без стрелки»: its needle is gone, but it leans: a leg with the wind glints along its line)
+    if (fair.includes(n) && (tick >> 3) % 2) { ctx.fillStyle = C.gold3; for (let k = 1; k < 4; k++) ctx.fillRect(Math.round(start.x + ((b.x - start.x) * k) / 4), Math.round(start.y + ((b.y - start.y) * k) / 4) - 1, 2, 2); }
   });
   // the nodes
   for (const n of sea.nodes) {
