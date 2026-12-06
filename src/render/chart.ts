@@ -3,7 +3,7 @@
 // the wind is pale streaks drifting across the whole chart; the hero's boat sits where he is and sails the leg he
 // chose. The stores are a row of barrels, his health the hearts, both top left.
 import type { RunFlow } from "../ui/runflow.ts";
-import { SAIL_FRAMES, DEATH_END, MEND_FRAMES, crewOnChart } from "../ui/runflow.ts";
+import { SAIL_FRAMES, DEATH_END, MEND_FRAMES, NEW_STORES_FRAMES, crewOnChart } from "../ui/runflow.ts";
 import { choices, legCost, legFind, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
@@ -169,6 +169,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   if (run.state !== "dead") boat(ctx, bx, by);
   // the purse, then the stores under it, drawn as on the quay; new ones blink (the stores pop in) while they are fresh
   drawPurse(ctx, run.gold, run.provisions, { gold: fl.goldGained > 0, stores: fl.gained > 0, t: fl.gainedT });
+  // a ship just taken: her coins and barrels fly from her mark on the chart to the plate, one after another, so what
+  // the fight won is seen arriving (second stage: 'no reward, I only noticed the counts', newcomer-playtest-3.md)
+  if (fl.gainedT > 0 && run.at >= 0 && !fl.sailing) {
+    const from = nodeXY(fl, sea.nodes[run.at]!), el = NEW_STORES_FRAMES - fl.gainedT, items = [...Array(Math.min(12, fl.goldGained)).fill("coin"), ...Array(Math.min(8, fl.gained)).fill("barrel")] as ("coin" | "barrel")[];
+    items.forEach((it, k) => {
+      const q = Math.min(1, Math.max(0, (el - k * 3) / 26)); if (q <= 0 || q >= 1) return;
+      const to = it === "coin" ? { x: 12, y: 30 } : { x: 44, y: 30 }, x = Math.round(from.x + (to.x - from.x) * q), y = Math.round(from.y + (to.y - from.y) * q - Math.sin(q * Math.PI) * 24);
+      if (it === "coin") coin(ctx, x - 1, y - 1, true); else storesBarrel(ctx, x - 3, y - 4);
+    });
+  }
   // (hearts a strongroom gave back fill one after the other, gold; a leg paid in health flashes them all)
   const mendFrom = Math.floor((run.hp - (fl.mended ?? 0)) / HEART);
   drawHearts(ctx, fl.mendT ? run.hp - (fl.mended ?? 0) + Math.min(fl.mended ?? 0, Math.floor((MEND_FRAMES - fl.mendT) / 14) * HEART) : run.hp, run.maxHp, 10, 10, (i) =>

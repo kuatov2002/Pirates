@@ -727,7 +727,7 @@ export class Presenter {
         const s = this.sprites.player!, fr = frameAt(s, "idle", w.tick, true);
         // his ghost where he will land: a dark outline round a pale body, readable on sky, sea and planks alike
         for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) drawSprite(ctx, s, fr, e.x + ox, e.y + oy, 1, "ink", 0.8);
-        drawSprite(ctx, s, fr, e.x, e.y, 1, "rim", 0.6);
+        drawSprite(ctx, s, fr, e.x, e.y, 1, "normal", 0.55 + 0.3 * Math.abs(Math.sin(w.tick / 12))); // (in his own colours, breathing: him, about to land, not a statue: newcomer-playtest-3)
       }
       ctx.globalAlpha = on ? 1 : 0.45;
       const icon = ENTRY_ICONS[e.kind], x0 = Math.round(e.x - 4), y0 = Math.round(e.y - 58 + bob);
