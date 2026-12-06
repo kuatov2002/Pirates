@@ -400,7 +400,12 @@ export class Presenter {
     this.drawAims(ctx, w);
     this.drawCargo(ctx, w);
     const gun = w.gun;
-    if (gun) drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
+    if (gun && !gun.over) {
+      // loose from its breeching: it bucks on the planks as it rolls, the parted rope's end trailing after it
+      const roll = gun.loose ? Math.abs(gun.vx ?? 0) : 0, buck = roll > 0.6 && (((gun.rolled ?? 0) / 6) | 0) % 2 ? -1 : 0;
+      drawSprite(ctx, this.sprites.cannon!, 0, gun.x - gun.facing * Math.round(this.cannonKick / 2), gun.y + buck, gun.turn > 0 && gun.turn < GUN.turnFrames / 2 ? -gun.facing : gun.facing);
+      if (gun.loose) { ctx.fillStyle = C.wood4; const back = (gun.vx ?? 0) >= 0 ? -1 : 1; for (let k = 0; k < 12; k++) ctx.fillRect(Math.round(gun.x + back * (10 + k)), Math.round(gun.y - 6 + Math.sin((w.tick + k * 3) / 4) * (k / 6)), 1, 1); }
+    }
     // chests in the holds (a struck lid jumps), and the coins they spilled, spinning where they lie
     this.drawBattery(ctx, w);
     this.drawShipBell(ctx, w);
@@ -454,6 +459,8 @@ export class Presenter {
       // incense: the abbot's censer smokes at his side while he waits, and trails smoke as it swings
       if (f.type === "abbot" && f.state !== "dead" && (f.brain.passive || f.attack === "censer" && f.state === "attack")) for (let k = 0; k < 3; k++) { const tt = (w.tick + k * 17) % 50; ctx.globalAlpha = 0.6 - tt / 90; ctx.fillStyle = k % 2 ? C.steel3 : C.steel2; ctx.fillRect(Math.round(at.x - f.facing * 9 + Math.sin((w.tick + k * 20) / 8) * 3), Math.round(at.y - 16 - tt / 2), 3, 2); ctx.globalAlpha = 1; }
       this.drawFighter(ctx, (bare || this.sprites[f.type])!, tag, t, at.x, at.y, f, danger ? "danger" : "normal");
+      // the steel stance held up: a gleam runs along the level blade, over and over (do not strike into it)
+      if (vd?.counter && f.stateT >= vd.startup && f.stateT < vd.startup + vd.active) { const k = (w.tick % 16) / 16; ctx.fillStyle = C.steel3; ctx.fillRect(Math.round(at.x + f.facing * (4 + k * 24)), at.y - 31, 2, 1); ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(at.x + f.facing * (4 + k * 24)), at.y - 32, 1, 1); }
       this.drawTelegraph(ctx, w, f, at);
     }
     const p = w.player, pa = lerp(p), [ptag, pt] = this.playerTag(w, p);
@@ -493,6 +500,11 @@ export class Presenter {
         ctx.fillStyle = C.green1; ctx.fillRect(x + back * 6, y, 5 * -back, 1);
         ctx.fillStyle = C.green2; ctx.fillRect(x - 2, y - 1, 4, 3);
         ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y, 2, 1);
+      } else if (b.kind === "wave" && b.arc) {
+        // the lightning run along the planks: a white-blue jagged crawl, flickering, a spark ahead of it
+        const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, gy = Math.round(b.y) + 4;
+        for (let k = 0; k < 14; k++) { const px = x - dir * k, h = ((k * 7 + w.tick * 3) % 5); ctx.fillStyle = (w.tick + k) % 3 ? C.steel3 : C.sea5; ctx.fillRect(px, gy - 1 - h, 1, 1 + (k % 3 === 0 ? 2 : 0)); }
+        ctx.fillStyle = C.gold3; ctx.fillRect(x + dir, gy - 4, 2, 2);
       } else if (b.kind === "wave" && b.great) {
         // the great bell's wave: the planks themselves heave as it runs, a gold crest riding it, dust shaken up behind
         const x = Math.round(b.x), dir = b.vx > 0 ? 1 : -1, gy = Math.round(b.y) + 4;
@@ -511,6 +523,7 @@ export class Presenter {
     }
     this.drawWater(ctx, w);
     if (w.storm) this.drawStorm(ctx, w, -ox);
+    this.drawBolt(ctx, -ox);
     for (const t of this.tracers) {
       ctx.fillStyle = t.life > 2 ? C.gold3 : C.gold2;
       if (!t.slope) ctx.fillRect(Math.min(t.x0, t.x1), t.y, Math.abs(t.x1 - t.x0), 1);
@@ -666,12 +679,16 @@ export class Presenter {
       const yd = w.yards.find((y) => y.mastX === this.flickerX), top = yd ? yd.mastTop : 40;
       if ((this.flickerT >> 1) % 3 === 0) { ctx.fillStyle = C.steel3; ctx.fillRect(this.flickerX - 1, top - 4, 3, 3); ctx.fillStyle = C.sea5; ctx.fillRect(this.flickerX + ((w.tick * 7) % 5) - 2, top - 7, 1, 2); }
     }
-    if (this.boltT > 0) {
-      this.boltT--;
-      ctx.fillStyle = C.steel3;
-      let x = this.boltX + 14, y = 0;
-      while (y < this.boltY) { const ny = Math.min(this.boltY, y + 9), nx = this.boltX + ((y * 13 + this.boltX) % 15) - 7; for (let k = 0; k <= 9; k++) ctx.fillRect(Math.round(x + ((nx - x) * k) / 9), Math.round(y + ((ny - y) * k) / 9), 2, 1); x = nx; y = ny; }
-    }
+  }
+
+  /** A lightning bolt, jagged from the cloud down to where it struck (a masthead in a storm, a raised iron blade, the
+   * man the hero's «Громоотвод» called it down on): in a storm or out of one. */
+  private drawBolt(ctx: CanvasRenderingContext2D, x0: number): void {
+    if (this.boltT <= 0) return;
+    this.boltT--;
+    ctx.fillStyle = C.steel3;
+    let x = this.boltX + 14, y = Math.min(0, -x0 * 0);
+    while (y < this.boltY) { const ny = Math.min(this.boltY, y + 9), nx = this.boltX + ((y * 13 + this.boltX) % 15) - 7; for (let k = 0; k <= 9; k++) ctx.fillRect(Math.round(x + ((nx - x) * k) / 9), Math.round(y + ((ny - y) * k) / 9), 2, 1); x = nx; y = ny; }
   }
 
   /** Just aboard by a yard: the line he swung in on, for a moment. */

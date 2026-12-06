@@ -59,6 +59,9 @@ export interface AttackDef {
   pierce?: boolean; // goes on through the man struck to the next in line, once each («Штопор»)
   pull?: boolean; // a clean hit drags him in to the hero (chain modifier «Крюк в клинке»)
   leap?: { at: number; past: number }; // at this windup frame he springs off his staff over the man before him and comes down `past` px beyond, turned to strike his back (the abbot's vault, «Прыжок с посохом»)
+  counter?: boolean; // a guard held up through its live frames: a blow struck into it is turned and answered at once («Стальная стойка»)
+  rod?: boolean; // the iron blade raised to the storm: the lightning comes down into it before the blow («Громоотвод»)
+  arc?: boolean; // its ground wave is the lightning running along the planks (drawn as such), not a ringing
   incense?: boolean; // a man it reaches is smoked: for a while he cannot start a blow («Кадило»)
   refund?: boolean; // a clean hit loads an empty pistol (chain modifier «Возврат»)
   chainHit?: boolean; // a clean hit leaps to the next man within reach of it (chain modifier «Цепной»)
@@ -113,6 +116,8 @@ export const PLAYER_ATTACKS = {
   t_ghost: a({ trail: "thrust", id: "t_ghost", startup: 16, active: 3, recovery: 16, reach: [4, 34], height: [-40, -10], damage: 18, posture: 20, blockPosture: 20, knockback: 2.0, hitstop: 7, trauma: 0.4, parryable: false, step: 0, heavy: true, ghost: true }), // «Призрачный шаг» (the fog-shade's): gone, and at his back
   t_censer: a({ trail: "sweep", id: "t_censer", startup: 14, active: 20, recovery: 20, reach: [2, 44], height: [-40, -6], damage: 7, posture: 14, blockPosture: 12, knockback: 1.4, hitstop: 5, trauma: 0.32, parryable: true, step: 0.2, heavy: true, rehit: 10, mirror: true, incense: true }), // «Кадило» (the abbot's censer): swung round both ways twice, the smoke stops the men it reaches from striking
   t_vault: a({ trail: "heavy", id: "t_vault", startup: 36, active: 4, recovery: 18, reach: [4, 40], height: [-44, -8], damage: 22, posture: 34, blockPosture: 30, knockback: 3.0, hitstop: 8, trauma: 0.5, parryable: false, step: 0, heavy: true, leap: { at: 4, past: 24 } }), // «Прыжок с посохом» (the abbot's vault): over the man before him, and his back struck on landing
+  t_stance: a({ trail: "none", id: "t_stance", startup: 4, active: 36, recovery: 14, reach: [0, 30], height: [-44, 0], damage: 20, posture: 34, blockPosture: 0, knockback: 2.4, hitstop: 8, trauma: 0.45, parryable: true, step: 0, heavy: true, counter: true }), // «Стальная стойка» (the commodore's): held up, the next blow struck into it is turned and answered
+  t_rod: a({ trail: "none", id: "t_rod", startup: 22, active: 2, recovery: 18, reach: [0, 0], height: [0, 0], damage: 24, posture: 40, blockPosture: 0, knockback: 2.0, hitstop: 8, trauma: 0.55, parryable: false, step: 0, heavy: true, rod: true }), // «Громоотвод» (the commodore's): the storm called down on the nearest man before him
   t_harpoon: a({ trail: "none", id: "t_harpoon", startup: 12, active: 2, recovery: 18, reach: [0, 0], height: [0, 0], damage: 6, posture: 14, blockPosture: 0, knockback: 0, hitstop: 5, trauma: 0.3, parryable: false, step: 0, heavy: true, harpoon: true }), // «Гарпун» (the deckhand's hook, on a line): hauls a man across the deck
   t_chain: a({ trail: "none", id: "t_chain", startup: 16, active: 1, recovery: 24, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.5, parryable: false, step: 0, heavy: true, chainshot: true }), // «Книппель» (the gunner's): two balls on a chain, whirling down the deck: every rope on its line parts
   t_torch: a({ trail: "none", id: "t_torch", startup: 14, active: 2, recovery: 20, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0.3, parryable: false, step: 0, heavy: true, torch: true }), // «Брандерный факел» (the grenadier's fire): a line of fire laid along the planks
@@ -231,6 +236,18 @@ export const ABBOT_ATTACKS = {
   jab: a({ trail: "thrust", id: "jab", startup: 18, active: 3, recovery: 18, reach: [4, 44], height: [-36, -14], damage: 1, posture: 0, blockPosture: 18, knockback: 2.4, hitstop: 5, trauma: 0.35, parryable: true, step: 0.9, heavy: false }),
   censer: a({ armour: true, trail: "sweep", tell: [14, -30], id: "censer", startup: 26, active: 33, recovery: 24, reach: [4, 46], height: [-40, -6], damage: 1, posture: 0, blockPosture: 14, knockback: 2.0, hitstop: 5, trauma: 0.32, parryable: true, step: 0.3, heavy: false, rehit: 11 }),
   vault: a({ armour: true, trail: "heavy", tell: [16, -6], id: "vault", startup: 44, active: 4, recovery: 26, reach: [4, 40], height: [-44, -8], damage: 2, posture: 0, blockPosture: 30, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: true, step: 0.4, heavy: true, leap: { at: 8, past: 26 } }),
+} as const;
+
+// The commodore of the Strait (her flagship's captain): a heavy sabre of iron. The cut is his plain blow. The steel
+// stance: he holds his guard up (the read: the blade level before him, gleaming); a blow struck into it is turned and
+// he answers it at once with a riposte (parry that: perfectly, it reads the stance). The lightning rod: he raises the
+// iron to the storm, the lightning comes down into it, and he drives it into the planks: the arc runs both ways along
+// them (jump it).
+export const COMMODORE_ATTACKS = {
+  cut: a({ trail: "light", id: "cut", startup: 18, active: 3, recovery: 18, reach: [4, 36], height: [-42, -8], damage: 1, posture: 0, blockPosture: 22, knockback: 2.6, hitstop: 5, trauma: 0.38, parryable: true, step: 0.8, heavy: false }),
+  stance: a({ armour: true, trail: "none", tell: [14, -28], id: "stance", startup: 18, active: 44, recovery: 14, reach: [0, 0], height: [0, 0], damage: 0, posture: 0, blockPosture: 0, knockback: 0, hitstop: 0, trauma: 0, parryable: true, step: 0, heavy: false, counter: true }),
+  riposte: a({ trail: "heavy", id: "riposte", startup: 30, active: 4, recovery: 22, reach: [4, 40], height: [-44, -8], damage: 2, posture: 0, blockPosture: 34, knockback: 3.4, hitstop: 7, trauma: 0.5, parryable: true, step: 1.0, heavy: true }),
+  rod: a({ armour: true, answer: "jump", rod: true, arc: true, waves: { speed: 4.2, life: 50 }, tell: [10, -54], id: "rod", startup: 46, active: 2, recovery: 30, reach: [0, 0], height: [0, 0], damage: 1, posture: 0, blockPosture: 0, knockback: 2.4, hitstop: 6, trauma: 0.55, parryable: false, step: 0, heavy: true }),
 } as const;
 
 // The sparring dummy on the hero's own deck: a straw man on a post whose stick arm swings round on a cord, slow and

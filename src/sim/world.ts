@@ -10,6 +10,7 @@ import { createFoe, stepFoe } from "./foe.ts";
 import { stepBullets } from "./combat.ts";
 import { stepBoss } from "./boss.ts";
 import { stepBelfry, holdRope } from "./belfry.ts";
+import { stepBattery } from "./battery.ts";
 import { stepHub } from "./hub.ts";
 import { ignite, createBarrels, stepBarrels, createCargo, stepCargo, createYards, stepYards, liveLevel, createChests, stepChests } from "./props.ts";
 import { createFloods, stepFloods, breathe, stepHeel, breachAt } from "./water.ts";
@@ -346,6 +347,7 @@ export function step(w: World, held: number): void {
   stepStorm(w);
   stepBoss(w);
   stepBelfry(w);
+  stepBattery(w);
   stepHub(w);
   stepHeel(w);
   drown(w);

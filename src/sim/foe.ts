@@ -3,7 +3,7 @@ import { attackLength } from "../data/attacks.ts";
 import { MARK, POSTURE, HOP, GUN, FLOOD, MUSKET, VAULT, BOARD, BARREL, CURSED } from "../data/combat.ts";
 import { enemyType, TOKENS, isRangedAttack } from "../data/enemies.ts";
 import { approach, integrate, footsteps, regenPosture, setState, groundBelow, standsAt } from "./body.ts";
-import { attackDef, foeStrikesPlayer, readSignature, stepBurn, stepBleed } from "./combat.ts";
+import { attackDef, foeStrikesPlayer, readSignature, stepBurn, stepBleed, setStartFoeAttack } from "./combat.ts";
 import { carries, charmFired } from "./mods.ts";
 import { cutRope, cutYard, yardOver } from "./props.ts";
 import { wetDepth, swimming, deckDrift } from "./water.ts";
@@ -28,6 +28,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
 const CLIMB_FOE = 0.8; // foes climb at this fraction of the hero's pace: he can get up first, and down again
 const HEX_MAX_SLOPE = 1; // a hex climbs as steeply as it falls short: one px up for each px across
 const BROKEN_FALLS = 300; // frames a man broken at no health stands open before he goes down on his own
+const ROD_LEAD = 8; // frames the rod's lightning strikes the blade before the arc runs
 const SCRIPT_WAIT = 60; // frames a captain waits on a scripted blow he cannot throw yet before he gives it up
 const T_JAB = "jab"; // the blow a refused vault turns into (the abbot's staff)
 const HOLD_LEAVE = 90; // px: a man at his post leaves it only for a hero this close on his own deck
@@ -109,6 +110,10 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
 }
 
 export function startFoeAttack(w: World, f: Foe, id: string, chained = false, vault = false): void {
+  startFoeAttackImpl(w, f, id, chained, vault);
+}
+setStartFoeAttack((w, f, id) => startFoeAttack(w, f, id));
+function startFoeAttackImpl(w: World, f: Foe, id: string, chained: boolean, vault: boolean): void {
   if (f.brain.script[0] === id) f.brain.script.shift();
   f.brain.vault = vault; // set before the impact is booked: a vault strike lands at its own beat
   const AI = enemyType(f.type).ai, d = enemyType(f.type).attacks[id]!;
@@ -265,7 +270,8 @@ export function stepFoe(w: World, f: Foe): void {
       if (manned) {
         want = atGun ? 0 : Math.sign(gunX - f.x);
         if (atGun) f.facing = manned.facing as 1 | -1;
-        if (gun && atGun && b.cooldown === 0 && Math.sign(p.x - gun.x) !== gun.facing) { gun.turn = GUN.turnFrames; b.cooldown = GUN.turnFrames + 10; w.events.push({ t: "gunTurn", x: gun.x, y: gun.y }); }
+        // (a battery's gunner held at his gun leaves its laying and firing to the battery's beat, sim/battery.ts)
+        if (gun && atGun && !b.rope && b.cooldown === 0 && Math.sign(p.x - gun.x) !== gun.facing) { gun.turn = GUN.turnFrames; b.cooldown = GUN.turnFrames + 10; w.events.push({ t: "gunTurn", x: gun.x, y: gun.y }); }
       } else if (waiting) {
         // wait your turn on your own side, in a rank: nearest waiter closest, each next one a slot further out
         const side = f.x >= p.x ? 1 : -1;
@@ -384,7 +390,7 @@ export function stepFoe(w: World, f: Foe): void {
       if (AI.gunCrew) {
         // no gun on this deck: he fights with the rammer
         if (b.cooldown === 0 && dist < AI.farDist && sameLevel && tokenFree(w, f, "rammer")) { f.facing = dx >= 0 ? 1 : -1; startFoeAttack(w, f, "rammer"); }
-        else if (gun && inReach && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
+        else if (gun && inReach && !b.rope && b.cooldown === 0 && atGun && Math.sign(dx) === gun.facing) { const id = choose(w, f, 999); if (tokenFree(w, f, id)) startFoeAttack(w, f, id); }
       } else if ((sameLevel || ((shooter || lobber) && dist > AI.farDist)) && b.cooldown === 0 && dist <= AI.attackDist) { // a gun or a lob reaches a hero on another deck
         const id = choose(w, f, b.pressIn ? 0 : dist), d = T.attacks[id]; // pressing in, he swings
         if (!d) break; // (waiting on a scripted blow he cannot throw yet)
@@ -433,6 +439,8 @@ export function stepFoe(w: World, f: Foe): void {
         startFoeAttack(w, f, d.teleport.into, true);
         break;
       }
+      // the lightning rod: the strike comes down into the raised iron a few frames before he drives it into the planks
+      if (d.rod && f.stateT === d.startup - ROD_LEAD) w.events.push({ t: "lightning", x: f.x + f.facing * 10, y: f.y - 52 });
       if (d.leap && f.stateT === d.leap.at) {
         // the vault: off the staff, up over the hero and down at his back; with no planks for him there (a hatch, a
         // wall, the rail) or the hero on another footing, he stays and strikes from where he stands
@@ -482,7 +490,7 @@ export function stepFoe(w: World, f: Foe): void {
         w.bullets.push({ x: mx, y: by, vx: f.facing * d.bolt.speed, life: 140, owner: f.id, kind: "bolt", slope: Math.abs(slope) > 0.05 ? slope : undefined });
         w.events.push({ t: "shot", x: mx, y: f.y + d.bolt.muzzle[1], dir: f.facing, feet: f.y, by: "foe", bolt: true });
       } else if (d.waves && f.stateT === d.startup) {
-        for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave" });
+        for (const dir of [-1, 1]) w.bullets.push({ x: f.x + dir * 8, y: f.y - 4, vx: dir * d.waves.speed, life: d.waves.life, owner: f.id, kind: "wave", arc: d.arc });
         w.events.push({ t: "toll", x: f.x, y: f.y });
       } else if (d.cutsRope && f.stateT === d.startup) {
         const sling = w.cargo.find((c) => c.id === b.slingId && c.state === "hanging"), yd = w.yards.find((q) => q.id === b.slingId);

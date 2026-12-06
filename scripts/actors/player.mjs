@@ -182,6 +182,10 @@ export const anims = {
   t_censer: [[PA.t_censer.startup, { ...L3_WIND, weapon: "censer" }], ...Array.from({ length: PA.t_censer.active / 5 }, (_, i) => [5, { ...(i % 2 ? TW_B : TW_A), weapon: "censer" }]), [PA.t_censer.recovery, { ...GUARD, crouch: 6, lean: 2, weapon: "censer" }]],
   // «Прыжок с посохом»: the staff planted low ahead, up over it tucked, the blade down at the man's back on landing
   t_vault: [[PA.t_vault.leap.at, { ...SW_WIND, weapon: "staff", two: true, crouch: 12, lean: 7, fx: 16, fy: -8, sa: 1.25 }], [PA.t_vault.startup - PA.t_vault.leap.at - 5, { ...TO_UP, weapon: "staff", y: -3, crouch: 0, lean: 3, fx: 6, fy: -10, sa: 1.5, ffy: -9, fby: -10 }], [5, { ...TT_WIND, crouch: 9 }], [PA.t_vault.active, HB_HIT], [PA.t_vault.recovery, SW_FOL]],
+  // «Стальная стойка»: the blade level across before his chest, both hands on it, still
+  t_stance: [[PA.t_stance.startup, { ...GUARD, two: true, crouch: 6, fx: 12, fy: -28, sa: -0.3 }], [PA.t_stance.active, { ...GUARD, two: true, crouch: 8, lean: -1, fx: 14, fy: -29, sa: -0.05, bx: 2, by: -28, ffx: 12, fbx: -11 }], [PA.t_stance.recovery, GUARD]],
+  // «Громоотвод»: the blade thrown straight up to the storm, then swept down at the man it falls on
+  t_rod: [[8, { ...TO_UP, crouch: 3, fy: -40 }], [PA.t_rod.startup - 8, TO_UP], [PA.t_rod.active + 6, { ...TO_DOWN, crouch: 9 }], [PA.t_rod.recovery - 6, GUARD]],
   t_harpoon: [[PA.t_harpoon.startup, HP_WIND], [PA.t_harpoon.active + 6, HP_HIT], [PA.t_harpoon.recovery - 6, { ...HP_HIT, bx: 12 }]],
   t_volley: [[4, DRAW], [PA.t_volley.startup - 4, AIM], [6, KICK], [PA.t_volley.recovery - 5, { ...AIM, by: -26, sb: 0.2 }]],
   t_chain: [[PA.t_chain.startup, { ...HP_WIND, by: -40 }], [PA.t_chain.active + 8, HP_HIT], [PA.t_chain.recovery - 8, { ...HP_HIT, bx: 12 }]],

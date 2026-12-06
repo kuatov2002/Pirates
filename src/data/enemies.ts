@@ -1,5 +1,5 @@
 // Enemy types as data: body, health, attacks (frame data in attacks.ts) and how the AI picks and spaces them.
-import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, ABBOT_ATTACKS, DUMMY_ATTACKS, type AttackDef } from "./attacks.ts";
+import { DUELIST_ATTACKS, DECKHAND_ATTACKS, MUSKETEER_ATTACKS, GUARD_ATTACKS, COOK_ATTACKS, GRENADIER_ATTACKS, NOVICE_ATTACKS, OFFICER_ATTACKS, MONK_ATTACKS, SHADE_ATTACKS, WITCH_ATTACKS, MARINE_ATTACKS, GUNNER_ATTACKS, ADMIRAL_ATTACKS, ABBOT_ATTACKS, COMMODORE_ATTACKS, DUMMY_ATTACKS, type AttackDef } from "./attacks.ts";
 
 export interface EnemyAI {
   openingDelay: number;
@@ -76,6 +76,13 @@ export const ABBOT_AI: EnemyAI = {
   openingDelay: 50, cooldown: [26, 56], afterHurtCooldown: 22, idealDist: [32, 48], attackDist: 64, farDist: 40, walkSpeed: 1.0,
   weights: { jab: { near: 0.5, far: 0.15 }, censer: { near: 0.35, far: 0.25 }, vault: { near: 0.15, far: 0.6 } },
   guardReactDist: 46, guardChance: 0.5, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "jab",
+};
+
+// the commodore: a sabre's reach, holds his stance when pressed, calls the storm down from further off
+export const COMMODORE_AI: EnemyAI = {
+  openingDelay: 50, cooldown: [24, 52], afterHurtCooldown: 22, idealDist: [28, 44], attackDist: 70, farDist: 44, walkSpeed: 1.05,
+  weights: { cut: { near: 0.5, far: 0.1 }, stance: { near: 0.3, far: 0.05 }, rod: { near: 0.15, far: 0.6 }, riposte: { near: 0, far: 0 } },
+  guardReactDist: 46, guardChance: 0.5, guardFrames: 30, dodgeMinDist: 50, dodgeShotChance: 0.5, punishHits: 2, readsMash: true, riposte: "cut",
 };
 
 // the sparring dummy: stands on his post, swings at a hero in front of him now and then, never moves
@@ -176,6 +183,7 @@ export const ENEMIES: Record<string, EnemyType> = {
   dummy: { id: "dummy", name_ru: "Соломенный болван", sea: "home", hp: 60, w: 14, h: 40, attacks: DUMMY_ATTACKS, ai: DUMMY_AI },
   admiral: { id: "admiral", name_ru: "Адмирал Ганзы", sea: "baltic", hp: 140, w: 15, h: 43, attacks: ADMIRAL_ATTACKS, ai: ADMIRAL_AI },
   abbot: { id: "abbot", name_ru: "Настоятель туманной обители", sea: "skerries", hp: 150, w: 17, h: 44, attacks: ABBOT_ATTACKS, ai: ABBOT_AI, marks: 2 },
+  commodore: { id: "commodore", name_ru: "Коммодор пролива", sea: "strait", hp: 160, w: 16, h: 44, attacks: COMMODORE_ATTACKS, ai: COMMODORE_AI, marks: 2 },
 };
 
 export function enemyType(id: string): EnemyType {

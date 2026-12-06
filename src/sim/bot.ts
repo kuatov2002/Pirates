@@ -129,6 +129,10 @@ function decide(b: Bot, w: World): number {
   const wave = w.bullets.find((q) => q.kind === "wave" && q.owner !== p.id && !w.foes.some((o) => o.id === q.owner) && Math.abs(q.y + 4 - p.y) < 6 &&
     Math.sign(p.x - q.x) === Math.sign(q.vx) && (Math.abs(p.x - q.x) - p.w / 2) / Math.abs(q.vx) < lead);
   if (wave && p.onGround && p.state === "move" && b.policy !== "newbie") hold(b, 0, A.jump, 12);
+  // a loose gun rolling at him along his planks: jumped as it comes
+  const gun = w.gun;
+  if (gun?.loose && !gun.over && b.policy !== "newbie" && p.onGround && p.state === "move" && Math.abs(gun.y - p.y) < 4 && Math.abs(gun.vx ?? 0) > 0.6 &&
+    Math.sign(p.x - gun.x) === Math.sign(gun.vx ?? 0) && (Math.abs(p.x - gun.x) - 18) / Math.abs(gun.vx!) < lead) hold(b, 0, A.jump, 14);
   const danger = puddle ?? falling ?? (shell ? { x: shell.tx } : undefined);
   if (b.policy !== "newbie" && (danger || yard)) {
     const away = yard ? (p.x - yard.x0 < yard.x1 - p.x ? A.left : A.right) : p.x >= danger!.x ? A.right : A.left;

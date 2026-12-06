@@ -259,10 +259,24 @@ export const BELFRY = {
 // a captain's deathblow mark taken (D099): down, his health back, up untouchable, then blows nothing interrupts
 export const MARK = { down: 40, getUp: 16, armour: 110, press: 0.55, steady: 0.65 }; // press: his pauses between blows, times this, once a mark is gone; steady: his balance takes this share of what rocks it
 
+// the Strait flagship (D102): her battery, her loose gun on the heaving deck, her commodore
+export const BATTERY = {
+  rollTop: 2.4, // px a frame the loose gun rolls at, at the full swell
+  rollAccel: 0.05, // how quickly it gathers way
+  bounce: 0.45, // of its way it keeps rebounding off a wall or a hatch's edge
+  crushHero: 2, crushFoe: 45, crushPosture: 70, // what a rolling gun does to a man in its path (above `crushSpeed`)
+  crushSpeed: 0.7,
+  beat: 120, // frames from shot to shot while a gunner works the gun (the battery fires on its own beat, low and high by turns)
+  firstShot: 60,
+  marines: 2, // iron marines up from below when the gun breaks loose
+  climb: 24, // frames they take up the ladder through the hatch
+};
+
 // G7: the Skerries abbot's two, taken (D097)
 export const TROPHY_G7 = {
   vaultRange: 70, // px: the man «Прыжок с посохом» springs over must stand this near before him, on his footing
   censerSmoke: 90, // frames a man reached by «Кадило» cannot start a blow
+  rodRange: 160, rodReel: 40, // «Громоотвод»: how far before him the storm can be called down; how long the man struck reels
 };
 
 export const TROPHY_G6 = {

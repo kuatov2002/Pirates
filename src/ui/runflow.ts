@@ -8,6 +8,7 @@ import { startStorm } from "../sim/storm.ts";
 import { boardIn } from "../sim/props.ts";
 import { rigFlagship } from "../sim/boss.ts";
 import { rigBelfry } from "../sim/belfry.ts";
+import { rigBattery } from "../sim/battery.ts";
 import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
@@ -84,6 +85,18 @@ export function skerriesFlagship(seed: number): World {
   return w;
 }
 
+/** The Strait flagship: a man-of-war with a deck gun (the first of her seed's that has one), in a gale; her gun's two
+ * gunners and her commodore (her marines come up from below once the gun is loose). */
+export function straitFlagship(seed: number): World {
+  let level = generateShip(seed % 100000, "warship").level;
+  for (let k = 1; !level.cannon && k < 20; k++) level = generateShip((seed + k * 7919) % 100000, "warship").level;
+  const w = createWorld(seed, "chainshot-gunner,chainshot-gunner,commodore*", level);
+  w.endless = false;
+  startStorm(w);
+  rigBattery(w);
+  return w;
+}
+
 /** The crew of a ship: drawn from her type's pool, one per post; the flagship's last post is the captain. */
 export function boardingWorld(fl: RunFlow, node: SeaNode): World {
   // the Baltic flagship is her own fight: mortar, heel, admiral
@@ -91,6 +104,14 @@ export function boardingWorld(fl: RunFlow, node: SeaNode): World {
     const w = balticFlagship(node.seed);
     w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp;
     w.sea = "baltic";
+    beginBoarding(w);
+    return w;
+  }
+  // the Strait flagship: the battery, the loose gun, the commodore
+  if (node.kind === "flagship" && fl.run.sea === 2) {
+    const w = straitFlagship(node.seed);
+    w.build = fl.build; w.mods = fl.mods; w.player.hp = fl.run.hp; w.wind = fl.run.wind;
+    boardIn(w, "strait");
     beginBoarding(w);
     return w;
   }

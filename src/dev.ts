@@ -9,7 +9,7 @@ import { generateShip, shipCrew } from "./sim/shipgen.ts";
 import type { ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
 import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
-import { startRun, balticFlagship, skerriesFlagship } from "./ui/runflow.ts";
+import { startRun, balticFlagship, skerriesFlagship, straitFlagship } from "./ui/runflow.ts";
 import { openPort } from "./ui/port.ts";
 import { loadVoyage } from "./ui/save.ts";
 import { openReward } from "./ui/reward.ts";
@@ -168,6 +168,7 @@ export function installDevHook(game: Game): void {
       // "hub": the hero's own ship between voyages
       if (id === "hub") { game.world = createHub(); game.prev.clear(); queue.length = 0; bot = null; voyager = null; sturdy = false; game.paused = true; return; }
       // "boss:<seed>": the Baltic flagship, aboard at the bow
+      if (id.startsWith("boss3:")) { game.world = straitFlagship(Number(id.slice(6)) || 1); boardIn(game.world, "strait"); game.prev.clear(); queue.length = 0; bot = null; voyager = null; sturdy = false; game.paused = true; return; }
       if (id.startsWith("boss2:")) { game.world = skerriesFlagship(Number(id.slice(6)) || 1); boardIn(game.world, "skerries"); game.prev.clear(); queue.length = 0; bot = null; voyager = null; sturdy = false; game.paused = true; return; }
       if (id.startsWith("boss:")) { game.world = balticFlagship(Number(id.slice(5)) || 1); game.prev.clear(); queue.length = 0; bot = null; voyager = null; sturdy = false; game.paused = true; return; }
       // "duel:<type>" is a duel against any enemy type, for captures and the critic

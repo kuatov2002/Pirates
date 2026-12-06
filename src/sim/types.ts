@@ -147,6 +147,7 @@ export interface Bullet {
   kind?: "ball" | "kettle" | "grenade" | "wave" | "bolt" | "roundshot" | "chainshot" | "dirk";
   fuse?: number; // grenades lie on the deck this long, then blow
   dud?: boolean; // wet powder: the fuse fizzles out
+  arc?: boolean; // the lightning rod's arc along the planks (drawn as lightning, not a ringing)
   great?: boolean; // a great bell's wave: the planks themselves heave (drawn as such, never as a monk's)
   climbTo?: number; // an elevated shot rises out of the muzzle to this height, then flies level
   hitIds?: number[]; // a wave that rolls on through: whom it has already struck
@@ -161,6 +162,15 @@ export interface Coin { x: number; y: number; vx: number; vy: number; taken: boo
 export interface Cargo { id: number; x: number; y: number; vy: number; state: "hanging" | "cut" | "falling" | "gone"; t: number; yardY: number }
 
 /** The Baltic flagship: her mortar and its powder, the shells in the air, her phase, the men at the mortar, her admiral. */
+/** The Strait flagship's three phases (sim/battery.ts). */
+export interface Battery {
+  phase: 1 | 2 | 3;
+  gunners: number[]; marines: number[]; // the gun's crew; the iron marines up from below when it breaks loose
+  commodore: number;
+  hit: Record<number, number>; // the tick the loose gun last went over each man (once a pass, not a grind)
+  nextShot: number; high: boolean; // the battery's beat: the tick of the next shot, and whether it is the high one
+}
+
 /** The Skerries flagship's three phases (sim/belfry.ts). */
 export interface Belfry {
   phase: 1 | 2 | 3;
@@ -276,6 +286,7 @@ export interface World {
   level: Level;
   seed: number;
   sea?: import("../data/seas.ts").SeaId; // the sea she was boarded in (its sky, its far shore); none in a duel or at home
+  battery?: Battery; // the Strait flagship: her battery, her loose gun, her commodore
   belfry?: Belfry; // the Skerries flagship: her great bell, her drowned, her abbot
   tick: number;
   rng: Rng;
@@ -293,7 +304,7 @@ export interface World {
   purse: number;
   charms: Record<string, number>; // per fight, what a charm has counted or spent (a once-a-fight charm, parries counted)
   lastFoeAttack: number; // tick the last foe attack started (the turn rules' watchdog) // coins picked up aboard this ship: they come away with the loot
-  gun: { x: number; y: number; facing: number; turn: number; reload: number } | null; // the deck gun: anyone at its breech may fire or swing it
+  gun: { x: number; y: number; facing: number; turn: number; reload: number; loose?: boolean; vx?: number; rolled?: number; over?: boolean } | null; // the deck gun: anyone at its breech may fire or swing it (loose: broken from its breeching, rolling with the deck)
   cargo: Cargo[];
   yards: Yard[];
   floods: Flood[]; // the compartments below deck, each with its water line

@@ -3,7 +3,7 @@
 // Heavy with up uses the first, heavy with down the second.
 import type { PlayerAttackId } from "./attacks.ts";
 
-export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley" | "chain" | "torch" | "net" | "cannon" | "vortex" | "censer" | "vault";
+export type TrophyId = "thrust" | "whirl" | "toll" | "gust" | "cleave" | "bosun" | "anchor" | "axe" | "halberd" | "ghost" | "harpoon" | "volley" | "chain" | "torch" | "net" | "cannon" | "vortex" | "censer" | "vault" | "stance" | "rod";
 
 export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string; attack: string }; attack: PlayerAttackId }> = {
   thrust: { name_ru: "Дуэльный выпад", from: { type: "duelist", attack: "thrust" }, attack: "t_thrust" }, // unblockable, long
@@ -28,6 +28,9 @@ export const TROPHIES: Record<TrophyId, { name_ru: string; from: { type: string;
   // the Skerries flagship's abbot has two
   censer: { name_ru: "Кадило", from: { type: "abbot", attack: "censer" }, attack: "t_censer" }, // round both ways; the smoke stops a blow
   vault: { name_ru: "Прыжок с посохом", from: { type: "abbot", attack: "vault" }, attack: "t_vault" }, // over the man and into his back
+  // the Strait flagship's commodore has two (the stance is read through the riposte it answers with)
+  stance: { name_ru: "Стальная стойка", from: { type: "commodore", attack: "riposte" }, attack: "t_stance" }, // a guard that turns a blow and answers it
+  rod: { name_ru: "Громоотвод", from: { type: "commodore", attack: "rod" }, attack: "t_rod" }, // the storm called down on a man
 };
 
 export const TROPHY_SLOTS = 2;

@@ -254,6 +254,15 @@ function vaultOver(w: World, p: Player, d: AttackDef): void {
   p.vx = (tx - p.x) / T; p.vy = -v; p.onGround = false; p.jumpHeld = false; p.vaultAt = f.id;
 }
 
+/** «Громоотвод»: the storm called down on the nearest man before him (on his footing or near it): struck, reeling. */
+function callStorm(w: World, p: Player, d: AttackDef): void {
+  const f = w.foes.filter((o) => o.state !== "dead" && !o.over && Math.sign(o.x - p.x) === p.facing && Math.abs(o.x - p.x) < TROPHY_G7.rodRange && Math.abs(o.y - p.y) < 40).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  w.events.push({ t: "lightning", x: f ? f.x : p.x + p.facing * 60, y: f ? f.y - f.h : p.y - 60 });
+  if (!f) return;
+  hurtFoe(w, f, d.damage, d.posture, p.facing * d.knockback, { x: f.x, y: f.y - 24 }, true, d.hitstop);
+  if (f.state !== "stagger" && f.state !== "dead") { setState(f, "parried", TROPHY_G7.rodReel); f.brain.cooldown = Math.max(f.brain.cooldown, TROPHY_G7.rodReel); }
+}
+
 /** «Гарпун»: the line flies to the first man in front within its throw and hauls him across the deck. */
 function harpoonIn(w: World, p: Player): void {
   const f = w.foes.filter((o) => o.state !== "dead" && !o.over && Math.sign(o.x - p.x) === p.facing && Math.abs(o.x - p.x) < TROPHY_G6.harpoonRange && Math.abs(o.y - p.y) < 24).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
@@ -521,7 +530,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
           addPosture(f, d.posture, POSTURE.enemyMax);
         }
       }
-      if (!d.waves && !d.gust && !d.dirk && !d.harpoon && !d.volley && !d.chainshot && !d.torch && !d.net && !d.vortex) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
+      if (!d.waves && !d.gust && !d.dirk && !d.harpoon && !d.volley && !d.chainshot && !d.torch && !d.net && !d.vortex && !d.counter && !d.rod) for (const f of w.foes) playerStrikesFoe(w, p, d, f);
       if (p.stateT >= d.startup && p.stateT < d.startup + d.active) { batGrenades(w, p, d); cutSlings(w, p, d.ropes ? { ...d, height: [d.height[0] - 90, d.height[1]] } : d); strikeChests(w, p, d); strikeBell(w, p, d); }
       if (p.state === "finisher") p.invuln = Math.max(p.invuln, 2); // untouchable through the finisher
       if (d.burn && p.stateT === d.startup) lightBarrels(w, p, d);
@@ -532,6 +541,7 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (d.splinter && p.stateT === d.startup && p.onGround) splitPlanks(w, p, d);
       if (d.ghost && p.stateT === d.startup - 4) ghostStep(w, p);
       if (d.leap && p.stateT === d.leap.at) vaultOver(w, p, d);
+      if (d.rod && p.stateT === d.startup) callStorm(w, p, d);
       // down at his back: turned to the man he went over before the blow
       if (d.leap && p.onGround && p.stateT > d.leap.at + 2 && p.stateT < d.startup) { const f = w.foes.find((o) => o.id === p.vaultAt); if (f) p.facing = f.x >= p.x ? 1 : -1; }
       // «Маяк»: the blade flashes as it strikes: the men just past its reach, facing it, are dazzled and reel

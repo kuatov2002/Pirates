@@ -21,6 +21,11 @@ export function attackDef(f: Fighter): AttackDef {
   return d;
 }
 
+const foeDef = (f: Foe) => enemyType(f.type).attacks[f.attack];
+// (foe.ts imports this module: the riposte is started through a hook it sets, not an import back)
+let startFoeAttackHook: (w: World, f: Foe, id: string) => void = () => {};
+export function setStartFoeAttack(fn: (w: World, f: Foe, id: string) => void): void { startFoeAttackHook = fn; }
+
 export const isActive = (f: Fighter, d: AttackDef) => f.stateT >= d.startup && f.stateT < d.startup + d.active;
 
 function overlaps(att: Fighter, d: AttackDef, def: Fighter): boolean {
@@ -41,7 +46,9 @@ const clashAt = (a: Fighter, b: Fighter) => ({ x: (a.x + b.x) / 2, y: b.y - 33 }
 export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): void {
   if (foe.swingHit || !isActive(foe, d) || !overlaps(foe, d, p)) return;
   if (p.state === "dead") return;
-  const guarding = (p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe);
+  // («Стальная стойка»: the hero's guard held up turns any blow that meets it in its live frames, as a perfect parry)
+  const counterOn = p.state === "attack" && !!attackDef(p).counter && isActive(p, attackDef(p)) && facingTo(p, foe);
+  const guarding = ((p.state === "parry" || p.state === "block" || p.state === "blockhit" || p.state === "deflect") && facingTo(p, foe)) || counterOn;
   // a swing that meets him still reeling passes through him: it is spent, never held to land late on a parry
   // that met it in time (his guard turns it all the same)
   if (p.invuln > 0 && !(d.parryable && guarding)) { foe.swingHit = true; return; }
@@ -50,8 +57,8 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
   const dir = Math.sign(p.x - foe.x) || 1;
   const at = d.parryable && guarding ? clashAt(foe, p) : contact(foe, p);
   if (d.parryable && guarding) {
-    const sincePress = w.tick - p.lastParryPress;
-    if (sincePress < p.parryWindow) { // presses 0..window-1 frames before impact deflect
+    const sincePress = w.tick - p.lastParryPress, stance = counterOn ? attackDef(p) : null;
+    if (stance || sincePress < p.parryWindow) { // presses 0..window-1 frames before impact deflect
       // perfect: the attacker is thrown back, posture jumps, both freeze on the clash
       p.parryWindow = PARRY.perfectWindow;
       addPosture(p, PARRY.perfectPostureCost, POSTURE.playerMax);
@@ -68,6 +75,8 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
       w.events.push({ t: "parry", x: at.x, y: at.y, dir, target: "player" });
       if (!more) readSignature(w, foe); // a perfect parry of an elite's signature reads it (a string's: its last cut)
       rechargeTrophies(w);
+      // the stance answers what it turned: a cut back into him at once
+      if (stance && foe.state !== "stagger") hurtFoe(w, foe, stance.damage, stance.posture, dir * -stance.knockback, at, true, stance.hitstop);
       return;
     }
     // block: posture takes it, pushed back
@@ -131,6 +140,15 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   const behind = !!d.mirror && !p.backHit && isActive(p, d) && overlaps({ ...p, facing: -p.facing as 1 | -1 }, d, foe);
   if (!behind && (p.swingHit || !isActive(p, d) || !overlaps(p, d, foe))) return;
   if (foe.state === "dead" || foe.state === "dodge") return;
+  // the steel stance: a blow struck into his guard while it is held up is turned, and he answers it at once
+  if (foe.state === "attack" && foeDef(foe)?.counter && isActive(foe, foeDef(foe)!)) {
+    p.swingHit = true; freeze(p, 6); freeze(foe, 6);
+    const dir = Math.sign(foe.x - p.x) || 1, at = clashAt(p, foe);
+    setState(p, "recoil", 16); p.vx = -dir * 2.0;
+    w.events.push({ t: "block", x: at.x, y: at.y, dir, heavy: true, target: "foe" });
+    foe.facing = (p.x >= foe.x ? 1 : -1) as 1 | -1; startFoeAttackHook(w, foe, "riposte");
+    return;
+  }
   // «Кадило»: the smoke reaches him whether the blow lands or rings off his guard
   if (d.incense) { if (foe.brain.smokeT === 0) w.events.push({ t: "incense", x: foe.x, y: foe.y - foe.h + 6 }); foe.brain.smokeT = TROPHY_G7.censerSmoke; }
   // a man on the ratlines has a fist round them: a light blow rings off his hold, a heavy tears him loose (his balance,

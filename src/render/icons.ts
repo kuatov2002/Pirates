@@ -23,6 +23,8 @@ export const TROPHY_ICONS: Record<TrophyId, readonly string[]> = {
   vortex: ["..#####..", ".#.....#.", "#..###..#", "#.#...#.#", "#.#.#.#.#", "#.#..#..#", "#..##...#", ".#.....#.", "..#####.."], // a spiral of wind
   anchor: ["....o....", "...o.o...", "..#####..", "....#....", "....#....", "....#....", "#...#...#", ".#..#..#.", "..#####.."],
   censer: ["....#....", "....#....", "....#....", "...ooo...", "..oo.oo..", "..ooooo..", "...ooo...", ".w.....w.", "w...w...w"], // a censer on its chain, its smoke curling
+  stance: ["....#....", "....#....", "....#....", "....#....", "o###o###o", "....w....", "....w....", ".o.....o.", "o.......o"], // a blade held level across, turning blows to either side
+  rod: ["....o....", "...oo....", "..oo.....", ".ooooo...", "....oo...", "...oo....", "..#......", ".#.......", "#........"], // a bolt down into an iron blade
   vault: ["..w......", "...w.....", "....w..o.", ".....w...", "......w..", "..#.#..w.", "...#....w", "..#.#....", "........."], // a staff planted, a body sprung over a man
 };
 
