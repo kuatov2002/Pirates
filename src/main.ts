@@ -1,4 +1,5 @@
 import { createWorld, step, type World } from "./sim/world.ts";
+import { HEART } from "./data/combat.ts";
 import { Keyboard } from "./input/keyboard.ts";
 import { Gamepad } from "./input/gamepad.ts";
 import { Presenter } from "./render/presenter.ts";
@@ -66,11 +67,16 @@ const query = new URLSearchParams(location.search);
 const journal = loadJournal(localStorage);
 /** A voyage kept from an earlier session, still to be sailed on (the chest stays shut: an heirloom is for a new one). */
 const keptVoyage = (g: { journal: Journal }) => loadVoyage(localStorage, lockedBy(g.journal)) !== null;
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal), loadPrefs(localStorage).hearts) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false, chestIn: 0 };
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal), loadPrefs(localStorage).hearts * HEART) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false, chestIn: 0 };
 // the very first launch (no articles kept yet): the ship's articles open once over his deck, so the keys are seen
 // before the first press; any key, button or click closes them. Kept at once, so it is only ever the first time.
 // (not for a browser driven by a script: the checks and captures start on the game itself)
-if (localStorage.getItem(PREFS_KEY) === null && !navigator.webdriver) { game.articles = openArticles(0, true); savePrefs(localStorage, game.prefs); }
+// (?first: as a first launch even under a script: a playtest sees what a newcomer sees)
+const firstLaunch = (localStorage.getItem(PREFS_KEY) === null && !navigator.webdriver) || query.has("first");
+if (firstLaunch) { game.articles = openArticles(0, true); savePrefs(localStorage, game.prefs); }
+// until his first ship is taken, a launch is a voyage already begun: the chart, its first course under the cursor, not
+// his own ship at anchor (a newcomer left on the home ship found no way off it in four tries: D128)
+if ((firstLaunch || !navigator.webdriver) && !journal.deeds.length && !query.has("run") && !keptVoyage({ journal })) game.flow = startRun((Date.now() >>> 3) & 0xffffff, lockedBy(journal), game.prefs.hearts * HEART);
 applyPrefs(game.prefs);
 let keptAs = "";
 
@@ -119,7 +125,7 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
   if (g.heirlooms) {
     const rw = g.heirlooms, dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
     if (dir) { rw.cursor = (rw.cursor + dir + rw.wares.length) % rw.wares.length; g.presenter.uiSound("uiMove"); }
-    else if (pressed & (A.light | A.jump)) { g.heirloom = rw.wares[rw.cursor]!; g.heirlooms = null; g.presenter.flowSound("loot"); }
+    else if (pressed & (A.light | A.jump)) { g.heirloom = rw.wares[rw.cursor]!; g.heirlooms = null; g.presenter.flowSound("loot"); g.world.prevHeld = held; } // (the press that chose is not also a swing)
     return true;
   }
   // (on the chart there is no deck and no chain at rest to take up: pause there opens nothing)
@@ -155,7 +161,7 @@ export function simStep(g: Game, held: number): void {
   // sim) with the heirloom taken from the chest
   if (g.world.hub?.sail && !g.flow) {
     const locked = lockedBy(g.journal), kept = loadVoyage(localStorage, locked);
-    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked, g.prefs.hearts);
+    g.flow = kept ?? startRun((Date.now() >>> 3) & 0xffffff, locked, g.prefs.hearts * HEART);
     if (!kept && g.heirloom) apply(g.flow, g.heirloom);
     g.heirloom = null;
     g.presenter.flowSound("sail");
@@ -200,6 +206,14 @@ export function render(g: Game, alpha: number): void {
   if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos, inks: g.world.build.inks });
 }
 
+/** One step of the game as it is played: the keyboard and the pad read, the menus first, then the voyage or the deck. */
+export function liveStep(g: Game): void {
+  const kb = keyboard.held(), pd = pad.held(), held = g.override ?? (kb | pd);
+  if (pd) g.padLast = true; else if (kb) g.padLast = false; // (the articles open on the pad's column for a pad player)
+  if (!menuStep(g, held)) { if (g.flow) runStep(g, held & ~A.pause); else simStep(g, held & ~A.pause); }
+  tickPreview(); // (a ware's preview runs on the game's own step)
+}
+
 let acc = 0;
 let last = performance.now();
 function frame(): void {
@@ -210,13 +224,7 @@ function frame(): void {
   acc += Math.min(now - last, 250);
   last = now;
   if (!game.paused) {
-    while (acc >= STEP_MS) {
-      const kb = keyboard.held(), pd = pad.held(), held = game.override ?? (kb | pd);
-      if (pd) game.padLast = true; else if (kb) game.padLast = false; // (the articles open on the pad's column for a pad player)
-      if (!menuStep(game, held)) { if (game.flow) runStep(game, held & ~A.pause); else simStep(game, held & ~A.pause); }
-      tickPreview(); // (a ware's preview runs on the game's own step)
-      acc -= STEP_MS;
-    }
+    while (acc >= STEP_MS) { liveStep(game); acc -= STEP_MS; }
   } else acc = 0;
   render(game, game.paused || game.menu ? 1 : acc / STEP_MS);
 }

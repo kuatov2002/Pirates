@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { createWorld, step } from "../src/sim/world.ts";
 import { createBot, botInput } from "../src/sim/bot.ts";
 import { A } from "../src/sim/actions.ts";
+import { HEALTH, HEART } from "../src/data/combat.ts";
 
 // every: frames between presses, or "random" for a human-ish 10-24 f rhythm
 function mash(foe: string, seed: number, every: number | "random") {
@@ -14,7 +15,7 @@ function mash(foe: string, seed: number, every: number | "random") {
     if (Math.abs(dx) <= 30 && f >= nextPress) { held = A.heavy | to; r = (r * 16807) % 2147483647; nextPress = f + (every === "random" ? 10 + (r % 15) : every); }
     step(w, held);
   }
-  return { won: w.phase === "won", lost: 4 - Math.max(0, p.hp), frames: f };
+  return { won: w.phase === "won", lost: (HEALTH.player - Math.max(0, p.hp)) / HEART, frames: f }; // (in hearts)
 }
 function skilled(foe: string, seed: number) {
   const w = createWorld(seed, foe), b = createBot("skilled", seed);

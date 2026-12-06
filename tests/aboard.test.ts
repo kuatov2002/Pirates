@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { HEALTH } from "../src/data/combat.ts";
 import { createWorld, step } from "../src/sim/world.ts";
 import { generateShip, DECK_Y } from "../src/sim/shipgen.ts";
 import { WATERLINE } from "../src/data/modules.ts";
@@ -116,7 +117,7 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
         for (let t = 0; t < 3600 && !hurt && w.phase === "fight"; t++) {
           if (p.state === "move") { p.x = x; p.y = s.y; p.vx = 0; p.vy = 0; p.onGround = true; }
           const hp = p.hp; step(w, 0);
-          hurt = p.hp < hp || w.events.some((e) => e.t === "yardCut"); p.hp = 4;
+          hurt = p.hp < hp || w.events.some((e) => e.t === "yardCut"); p.hp = HEALTH.player;
         }
         if (!hurt) refuges.push(`${type} ${seed} ${s.x0}-${s.x1}@${s.y}`);
       }
@@ -133,7 +134,7 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
       const stillSince = new Map<number, number>(), attacked = new Set<number>(), last = new Map<number, number>();
       for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
         if (p.state === "move") { p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.onGround = true; }
-        step(w, 0); p.hp = 4;
+        step(w, 0); p.hp = HEALTH.player;
         for (const f of w.foes) {
           if (f.state === "attack") attacked.add(f.id);
           const moved = Math.abs(f.x - (last.get(f.id) ?? f.x)) > 0.3 || f.state !== "move";
@@ -173,7 +174,7 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
       const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), p = w.player;
       let idle = 0;
       for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
-        step(w, 0); p.hp = 4;
+        step(w, 0); p.hp = HEALTH.player;
         const near = w.foes.filter((f) => f.state !== "dead" && f.onGround && Math.abs(f.y - p.y) < 4 && Math.abs(f.x - p.x) < 80);
         const started = w.foes.some((f) => f.state === "attack" && f.stateT === 1);
         if (near.length >= 2) { crowdF++; if (started) starts++; }
@@ -236,7 +237,7 @@ describe("routes a crew can really take (G3 critic pass 2, blocker 2)", () => {
       const w = createWorld(seed, shipCrew(seed, type, level.spawns!.length).join(","), level), b = createBot("skilled", seed), p = w.player;
       const fresh = new Map<number, number>(), scr: number[] = [];
       for (let t = 0; t < 3600 && w.phase === "fight"; t++) {
-        step(w, bot ? botInput(b, w) : 0); if (!bot) p.hp = 4;
+        step(w, bot ? botInput(b, w) : 0); if (!bot) p.hp = HEALTH.player;
         for (const f of w.foes) { const n = f.state === "hurt" && f.stateT <= 1 ? (fresh.get(f.id) ?? 0) + 1 : 0; fresh.set(f.id, n); if (n >= 30) held++; }
         for (const e of w.events) if (e.t === "scrape" && w.foes.some((f) => Math.abs(f.x - e.x) < 1)) scr.push(t);
         while (scr.length && t - scr[0]! >= 60) scr.shift();

@@ -7,7 +7,7 @@ import type { Foe, World } from "../sim/types.ts";
 import { setState, addPosture } from "../sim/body.ts";
 import { ignite } from "../sim/props.ts";
 import { next, int } from "../sim/rng.ts";
-import { POSTURE, HEALTH } from "./combat.ts";
+import { POSTURE, HEALTH, HEART } from "./combat.ts";
 import type { Slot, TattooId } from "./chain.ts";
 import type { TrophyId } from "./trophies.ts";
 import type { World as W } from "../sim/types.ts";
@@ -113,7 +113,7 @@ export const MODS: Record<string, ModRecord> = {
       onParryPerfect: (c) => {
         const w = c.w, n = (w.charms["brass-earring"] = (w.charms["brass-earring"] ?? 0) + 1);
         if (n % 3 !== 0 || w.player.hp >= (w.player.maxHp ?? HEALTH.player)) return; // (every perfect parry healing made the parry a fountain)
-        w.player.hp++;
+        w.player.hp = Math.min(w.player.maxHp ?? HEALTH.player, w.player.hp + HEART);
         fired(c, "brass-earring");
       },
     },
@@ -326,7 +326,7 @@ export const MODS: Record<string, ModRecord> = {
     id: "cursed-doll", name_ru: "Проклятая кукла", kind: "cursed", tags: ["Парирование"], rarity: "rare", archetype: "parry",
     desc_ru: "Каждое парирование, что не вышло идеальным, стоит сердца; каждое идеальное возвращает сердце.", stacking: "none", testScenario: "mod-cursed-doll",
     hooks: {
-      onParryPerfect: (c) => { const p = c.w.player; c.w.charms.dollPress = 0; if (p.hp >= (p.maxHp ?? HEALTH.player)) return; p.hp++; fired(c, "cursed-doll"); },
+      onParryPerfect: (c) => { const p = c.w.player; c.w.charms.dollPress = 0; if (p.hp >= (p.maxHp ?? HEALTH.player)) return; p.hp = Math.min(p.maxHp ?? HEALTH.player, p.hp + HEART); fired(c, "cursed-doll"); },
     },
     readBySim: "src/sim/world.ts", // where a parry stance runs out without a perfect parry: it costs a heart (D091)
   },

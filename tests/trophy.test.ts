@@ -3,7 +3,7 @@ import { createWorld, step, type World } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
 import { startFoeAttack } from "../src/sim/foe.ts";
 import { ENEMIES } from "../src/data/enemies.ts";
-import { POSTURE } from "../src/data/combat.ts";
+import { POSTURE, HEART } from "../src/data/combat.ts";
 import { TROPHIES } from "../src/data/trophies.ts";
 import { PLAYER_ATTACKS, attackLength } from "../src/data/attacks.ts";
 
@@ -41,7 +41,7 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     startFoeAttack(w, f, "thrust");
     const d = ENEMIES.duelist!.attacks.thrust!;
     for (let i = 1; i <= d.startup + d.active + d.recovery + 1; i++) step(w, i >= st - 12 && i < st + 2 ? A.jump : 0); // a full jump over the point, through to the thrust's end
-    expect(w.player.hp).toBe(4);
+    expect(w.player.hp).toBe(4 * HEART);
     expect(f.brain.read).toBe(true);
   });
 
@@ -93,7 +93,7 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
       const { w, f } = eliteDuel("duelist", gap);
       startFoeAttack(w, f, "thrust");
       for (let i = 0; i <= d.startup + d.active + d.recovery + 1; i++) step(w, hold);
-      expect(w.player.hp).toBe(4);
+      expect(w.player.hp).toBe(4 * HEART);
       expect(f.brain.read).toBe(false);
     }
   });
@@ -122,7 +122,7 @@ describe("trophy techniques (g4.trophy-read, g4.trophy-steal)", () => {
     const d = ENEMIES["monk-bell"]!.attacks.toll!, arrive = d.startup + Math.floor((130 - 8) / d.waves!.speed);
     startFoeAttack(w, f, "toll");
     for (let i = 1; i <= d.startup + d.waves!.life + 4; i++) step(w, i >= arrive - 8 && i < arrive - 6 ? A.jump : 0);
-    expect(w.player.hp).toBe(4);
+    expect(w.player.hp).toBe(4 * HEART);
     expect(f.brain.read).toBe(true);
   });
 

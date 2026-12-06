@@ -2,6 +2,7 @@
 // from node to node; each leg costs provisions, more against the wind, and the wind veers after every node. With
 // the stores gone, the legs are paid in health. Deterministic: one PRNG for the run, separate from any fight's.
 import { makeRng, next, int, type Rng } from "./rng.ts";
+import { HEALTH, HEART } from "../data/combat.ts";
 import { SEAS, RUN, type SeaId } from "../data/seas.ts";
 import type { ShipType } from "../data/modules.ts";
 
@@ -28,7 +29,7 @@ const ROWS = 4; // a chart is at most four lanes tall
 /** `locked`: ship types not yet in the pool (the ship's log opens them). */
 /** `extra`: more columns than the sea's own («Сломанный компас»: lost, he sails more legs). */
 export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> = new Set(), extra = 0): Sea {
-  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]) + extra, stormCol = int(r, 1, boardings - 1);
+  const def = { ...SEAS[seaIx]!, ships: SEAS[seaIx]!.ships.filter((s) => !locked.has(`ship:${s}`)) }, boardings = int(r, def.boardings[0], def.boardings[1]) + extra, stormCol = int(r, seaIx === 0 ? 2 : 1, boardings - 1); // (never the first sea's first two stops: D127)
   const nodes: SeaNode[] = [], cols: number[][] = [];
   const add = (col: number, row: number, kind: NodeKind) => {
     const n: SeaNode = { id: nodes.length, col, row, kind, seed: Math.floor(next(r) * 1e9), next: [] };
@@ -60,7 +61,7 @@ export function generateSea(r: Rng, seaIx: number, locked: ReadonlySet<string> =
   return { id: def.id, nodes, cols: cols.length };
 }
 
-export function createRun(seed: number, locked: ReadonlySet<string> = new Set(), maxHp = 4): Run {
+export function createRun(seed: number, locked: ReadonlySet<string> = new Set(), maxHp = HEALTH.player): Run {
   const rng = makeRng(seed ^ 0x9e3779b9);
   const seas = SEAS.map((_, i) => generateSea(rng, i, locked));
   return { seed, rng, sea: 0, seas, at: -1, visited: [], wind: int(rng, 0, 7), provisions: RUN.provisions, gold: RUN.gold, hp: maxHp, maxHp, state: "chart" };
@@ -99,7 +100,7 @@ export function sail(run: Run, toId: number): SeaNode {
   if (!to || run.state !== "chart") throw new Error(`cannot sail to ${toId}`);
   const cost = legCost(run, to), paid = Math.min(cost, run.provisions);
   run.provisions -= paid;
-  if (paid < cost) run.hp = Math.max(0, run.hp - RUN.hunger * (cost - paid));
+  if (paid < cost) run.hp = Math.max(0, run.hp - RUN.hunger * HEART * (cost - paid));
   run.at = to.id;
   run.visited.push(to.id);
   // («Сломанный компас»: the wind lurches to any quarter, not a point or two)

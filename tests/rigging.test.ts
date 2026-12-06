@@ -3,7 +3,7 @@ import { createWorld, step } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
 import { startFoeAttack } from "../src/sim/foe.ts";
 import { groundBelow } from "../src/sim/body.ts";
-import { YARD } from "../src/data/combat.ts";
+import { YARD, HEART } from "../src/data/combat.ts";
 import { generateShip, DECK_Y } from "../src/sim/shipgen.ts";
 import { SHIP_TYPES } from "../src/data/modules.ts";
 
@@ -30,7 +30,7 @@ describe("[Такелаж] yards come down", () => {
     expect(w.level.platforms.some((q) => q.y === yardY)).toBe(false);
     expect(w.level.anchors.some((a) => Math.abs(a.y - yardY) < 8)).toBe(false);
     w.foes.forEach((f, i) => expect(f.hp).toBeLessThanOrEqual(Math.max(0, hp[i]! - YARD.damageFoe)));
-    expect(p.hp).toBe(4);
+    expect(p.hp).toBe(4 * HEART);
     expect(w.cargo.every((c) => c.state === "gone")).toBe(true); // the slung crates came down with it
   });
 
@@ -67,7 +67,7 @@ describe("[Такелаж] yards come down", () => {
     w.yards[0]!.state = "cut"; w.yards[0]!.t = YARD.warn - 1;
     run(w, 60);
     expect(p.y).toBeGreaterThan(yardY + 60);
-    expect(p.hp).toBe(4);
+    expect(p.hp).toBe(4 * HEART);
   });
 
   it("a deckhand at the pin brings the yard down on a hero under it; the hero who stays is crushed", () => {
@@ -79,7 +79,7 @@ describe("[Такелаж] yards come down", () => {
     expect(target).toBe(w.yards[0]!.id);
     for (let i = 0; i < 140 && w.yards[0]!.state !== "down"; i++) { step(w, 0); p.x = 240; }
     expect(w.yards[0]!.warn).toBe(YARD.foeWarn);
-    expect(p.hp).toBe(4 - YARD.damagePlayer);
+    expect(p.hp).toBe((4 - YARD.damagePlayer) * HEART);
   });
 
   it("the witch never drops a yard from across the deck, and no cutter drops one on a hero still reeling", () => {
@@ -98,7 +98,7 @@ describe("[Такелаж] yards come down", () => {
     w.yards[0]!.state = "cut"; w.yards[0]!.t = YARD.warn - 1;
     run(w, 60);
     expect(w.level.platforms.some((q) => q.y === yardY)).toBe(false);
-    w.player.hp = 0; w.player.state = "dead"; w.phase = "dead";
+    w.player.hp = 0 * HEART; w.player.state = "dead"; w.phase = "dead";
     for (let i = 0; i < 400 && (w.phase as string) !== "fight"; i++) step(w, i % 2 ? A.jump : 0);
     expect(w.phase).toBe("fight");
     expect(w.yards[0]!.state).toBe("up");
@@ -344,6 +344,6 @@ describe("a slung crate on a generated ship", () => {
     let landed = -1;
     for (let i = 0; i < 120 && landed < 0; i++) { step(v, 0); if ((c.state as string) === "gone") landed = c.y; }
     expect(landed).toBe(deck);
-    expect(p.hp).toBeLessThan(4);
+    expect(p.hp).toBeLessThan(4 * HEART);
   });
 });

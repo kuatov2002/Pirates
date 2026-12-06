@@ -5,7 +5,7 @@ import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
 import { nextInChain, techniqueDef, TATTOOS, inkOn } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, TROPHY_G7, LIGHTHOUSE, CURSED } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, TROPHY_G7, LIGHTHOUSE, CURSED, HEALTH } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture, groundBelow, standsAt } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe, hurtFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
@@ -22,7 +22,7 @@ const COMBO_GRACE = 24;
 export function createPlayer(x: number, y: number): Player {
   return {
     id: 1, kind: "player", x, y, vx: 0, vy: 0, w: 12, h: 38, onGround: true, dropThrough: 0, facing: 1,
-    hp: 4, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
+    hp: HEALTH.player, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
     comboGrace: 0, lastParryPress: -9999, parryWindow: PARRY.perfectWindow,
     bufferAction: 0, bufferLeft: 0, bufferDir: 0, lastDir: 0, lastDirT: 99, coyote: 0, jumpBuffer: 0, jumpHeld: false, airJumped: false, loaded: true, hook: null,
@@ -113,7 +113,7 @@ function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
   let tx = hx + p.facing * 100, ty = hy - 10, best = Infinity;
   const anchors = () => w.level.anchors.forEach((a) => {
     const dx = a.x - hx, dy = a.y - hy, d = Math.hypot(dx, dy);
-    if (d > reach || Math.sign(dx) !== p.facing && Math.abs(dx) > 24) return;
+    if (d > reach || Math.sign(dx) !== p.facing && Math.abs(dx) > 24 || !inSight(w, hx, hy, a.x, a.y)) return; // (not through a deck: from the hold, only up the hatch)
     if (d < best) { best = d; tx = a.x; ty = a.y; }
   });
   const foes = () => {
@@ -140,6 +140,16 @@ function aimHook(w: World, p: Player, preferRigging: boolean): Hook {
   return { x: hx, y: hy, vx: (dx / d) * HOOK.speed, vy: (dy / d) * HOOK.speed, travelled: 0, attached: "none", anchorIx: -1, foeId: -1, retract: false };
 }
 
+/** No deck, wall or cabin between the two points (the hook's line, sampled every 4 px). */
+function inSight(w: World, x0: number, y0: number, x1: number, y1: number): boolean {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4);
+  for (let i = 1; i < n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
+    if (w.level.solids.some((s) => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1)) return false;
+  }
+  return true;
+}
+
 /** The hook's throw: farther with «Смоляная перчатка». */
 const hookRange = (w: World) => HOOK.range * (carries(w, "tar-glove") ? 1.3 : 1);
 
@@ -158,6 +168,8 @@ function stepHook(w: World, p: Player): void {
   h.x += h.vx;
   h.y += h.vy;
   h.travelled += HOOK.speed;
+  // (a deck, a wall or a cabin in its way: it clatters off and comes back)
+  if (w.level.solids.some((s) => h.x > s.x0 && h.x < s.x1 && h.y > s.y0 && h.y < s.y1)) { h.retract = true; w.events.push({ t: "fizzle", x: h.x, y: h.y }); return; }
   const ai = w.level.anchors.findIndex((a) => Math.hypot(a.x - h.x, a.y - h.y) < 9);
   if (ai >= 0) {
     h.attached = "anchor";
@@ -628,7 +640,8 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
     case "zip": {
       const h = p.hook;
       const a = h ? w.level.anchors[h.anchorIx] : undefined;
-      if (!h || !a) { setState(p, "move"); break; }
+      // (a zip that has not arrived by twice its longest run met something on the way: he lets go and drops)
+      if (!h || !a || p.stateT > (2 * HOOK.range * 1.3) / HOOK.zipSpeed) { p.hook = null; setState(p, "move"); break; }
       const dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
       suspended = true;
       if (d < HOOK.zipSpeed + 1) {

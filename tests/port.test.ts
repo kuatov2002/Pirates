@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { HEART } from "../src/data/combat.ts";
 import { A } from "../src/sim/actions.ts";
 import { startRun } from "../src/ui/runflow.ts";
 import { openPort, stepPort, PORT, BELL, PLANK, price } from "../src/ui/port.ts";
@@ -39,9 +40,9 @@ describe("the port (g5.port)", () => {
     if (t >= 0) { const id = (p.wares[t] as { id: string }).id; go(fl, p, t); stepPort(fl, p, A.light); expect(fl.mods.map((m) => m.id)).toContain(id); }
     const s = p.wares.findIndex((w) => w?.kind === "stores"), before = fl.run.provisions;
     go(fl, p, s); stepPort(fl, p, A.light); expect(fl.run.provisions).toBe(before + PORT.stores);
-    fl.run.hp = 2;
+    fl.run.hp = 2 * HEART;
     const h = p.wares.findIndex((w) => w?.kind === "surgeon");
-    go(fl, p, h); stepPort(fl, p, A.light); expect(fl.run.hp).toBe(4);
+    go(fl, p, h); stepPort(fl, p, A.light); expect(fl.run.hp).toBe(4 * HEART);
   });
   it("the gangplank leaves the quay", () => {
     const { fl, p } = quay(0);

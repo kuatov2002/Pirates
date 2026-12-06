@@ -29,9 +29,12 @@ export const RUN = {
   debtGold: 8, // «Долг ганзе»: coins at once
   flaskLoot: 1.5, // «Пробитая фляга»: a ship's coins ×this
   rumSway: 60, // «Бутылка рома»: frames he sways as he comes aboard the next ship
-  crewEvery: 2,
+  crewEvery: [3, 2, 2] as const, // (by sea: the first sea's crews grow slower, every third column: D127)
   // hearts back when a flagship's strongroom is taken (the next sea is not begun on his last heart: sakurai #211)
   flagshipHeal: 2,
+  // hearts back when an ordinary ship is taken, by sea: in the first sea the prize's surgeon binds a wound (a naive
+  // first voyage lost two hearts a ship and died on the second or third, inside half a minute: D127)
+  takenHeal: [1, 0, 0] as const,
   // the very first ship of a voyage always carries one of these (men whose blows can be parried)
   parryable: ["deckhand", "merchant-guard"] as readonly string[],
 };

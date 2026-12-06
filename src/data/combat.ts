@@ -25,8 +25,10 @@ export const POSTURE = {
   staggerFrames: 100, // enemy broken stance: the finisher window
 } as const;
 
+/** Health units in one heart: the hero's health counts half hearts (a blow in the first sea costs half a heart; D127). */
+export const HEART = 2;
 export const HEALTH = {
-  player: 4,
+  player: 4 * HEART, // four hearts
   duelist: 70, // about seven clean hits: health and posture race, either one opens the finisher
 } as const;
 
@@ -38,7 +40,7 @@ export const MASH = {
 export const HURT = {
   tripExtra: 24, // a swept foe stays down this much longer than a heavy hit holds him
   playerHitstun: 22,
-  playerInvuln: 40,
+  playerInvuln: 40, // frames he cannot be hurt again after a hit (longer in the early seas: TOKENS.invulnBySea, D127)
   playerHitstop: 7,
   playerTrauma: 0.55,
   enemyHitstun: 14,

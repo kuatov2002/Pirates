@@ -1,5 +1,6 @@
 // mod.leaky-flask: «Пробитая фляга», cursed: no healing in port; more gold.
 import { describe, it, expect } from "vitest";
+import { HEART } from "../../src/data/combat.ts";
 import { playScene } from "./scene.ts";
 import { startRun, stepFlow, AFTER_WIN, SAIL_FRAMES } from "../../src/ui/runflow.ts";
 import { grantMod } from "../../src/data/modifiers.ts";
@@ -9,7 +10,7 @@ import { A } from "../../src/sim/actions.ts";
 describe("Пробитая фляга (mod.leaky-flask)", () => {
   it("the surgeon turns him away: two hearts he came with, two he leaves with, and his coin kept", () => {
     const fl = playScene("mod-leaky-flask").fl!;
-    expect(fl.run.hp).toBe(2);
+    expect(fl.run.hp).toBe(2 * HEART);
     expect(fl.run.gold).toBe(9);
   });
   it("a ship taken gives half again her coin", () => {

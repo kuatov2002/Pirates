@@ -137,6 +137,7 @@ export interface FoeBrain {
   gripWait: number; // frames hanging at the head of the ratlines, waiting for his vault strike's turn
   torn: boolean; // torn off the ratlines: no posture back until he stands on the yard
   tollImmune: number; // tick before which the hero's toll does not knock him again
+  teacher: boolean; // the voyage's first man: he throws only blows that can be parried
 }
 
 export interface Player extends Fighter, PlayerExtra {}

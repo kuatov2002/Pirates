@@ -5,7 +5,7 @@ import { straitFlagship, startRun, boardingWorld } from "../src/ui/runflow.ts";
 import { createWorld, step, type World } from "../src/sim/world.ts";
 import { startFoeAttack } from "../src/sim/foe.ts";
 import { A } from "../src/sim/actions.ts";
-import { BATTERY, STORM, BELFRY, STANCE } from "../src/data/combat.ts";
+import { BATTERY, STORM, BELFRY, STANCE, HEART } from "../src/data/combat.ts";
 import { ignite } from "../src/sim/props.ts";
 import { stepStorm } from "../src/sim/storm.ts";
 
@@ -43,7 +43,7 @@ describe("the battery (phase 1)", () => {
     for (let seed = 1; seed <= 10; seed++) {
       const w = straitFlagship(seed), b = createBot("expert", seed);
       for (let t = 0; t < 6000 && w.battery!.phase === 1 && w.phase === "fight"; t++) {
-        step(w, botInput(b, w)); w.player.hp = 4;
+        step(w, botInput(b, w)); w.player.hp = 4 * HEART;
         for (const id of w.battery!.gunners) { const f = w.foes.find((o) => o.id === id)!; if (f.state === "dead") continue; n++; if (Math.abs(f.x - f.brain.holdX) <= BELFRY.ropeReach + 0.5) at++; }
       }
     }
@@ -75,9 +75,9 @@ describe("the loose gun (phase 2)", () => {
       w2.storm = null; w2.heel.target = STORM.swell; w2.heel.angle = STORM.swell; g2.vx = BATTERY.rollTop;
       p2.x = g2.x + 40; p2.y = g2.y; p2.onGround = true; const hp = p2.hp;
       for (let i = 0; i < 40; i++) { const near = p2.x - g2.x < 30; step(w2, jump && (near || !p2.onGround) && i < 30 ? A.jump : 0); if (!jump) p2.x = Math.max(p2.x, g2.x + 2); }
-      if (jump) expect(p2.hp).toBe(hp); else expect(p2.hp).toBe(hp - BATTERY.crushHero);
+      if (jump) expect(p2.hp).toBe(hp); else expect(p2.hp).toBe(hp - BATTERY.crushHero * HEART);
     }
-    expect(p.hp).toBeGreaterThan(0);
+    expect(p.hp).toBeGreaterThan(0 * HEART);
   });
   it("crushes the marines it meets too (turn the deck against them)", () => {
     const w = straitFlagship(3), g = w.gun!; kill(w, "chainshot-gunner"); run(w, 30);

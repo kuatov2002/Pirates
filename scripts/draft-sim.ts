@@ -4,6 +4,7 @@
 // when all four ships are taken. Only what acts in a fight is drafted (the voyage's charms act on the chart and the
 // quay, which this does not play). Deterministic: one seed per run.
 import { createWorld, beginBoarding, step } from "../src/sim/world.ts";
+import { HEALTH, HEART } from "../src/data/combat.ts";
 import { generateShip, shipCrew } from "../src/sim/shipgen.ts";
 import { createBot, botInput, type Policy } from "../src/sim/bot.ts";
 import { makeRng, next, int } from "../src/sim/rng.ts";
@@ -34,7 +35,7 @@ export function draftRun(seed: number, policy: Policy, pick: Pick): DraftRun {
       : offer[int(r, 0, 2)]!;
     taken.push(choice); grantMod(held, choice);
   }
-  let hp = 4, ships = 0;
+  let hp = HEALTH.player, ships = 0;
   for (let i = 0; i < 4; i++) {
     const s = seed * 7 + i, type = SHIPS[i]!, { level } = generateShip(s, type);
     const w = createWorld(s, shipCrew(s, type, level.spawns?.length ?? 2).slice(0, CREWS[i]).join(","), level);
@@ -43,7 +44,7 @@ export function draftRun(seed: number, policy: Policy, pick: Pick): DraftRun {
     const bot = createBot(policy, s);
     for (let t = 0; t < CAP && (w.phase === "fight" || w.phase === "board"); t++) step(w, w.phase === "board" ? (t % 2 ? 0 : A.light) : botInput(bot, w));
     if (w.phase !== "won") break;
-    ships++; hp = Math.min(4, w.player.hp + 1);
+    ships++; hp = Math.min(HEALTH.player, w.player.hp + HEART);
     if (next(r) < 0) break; // (keeps the draw order fixed if a later rule adds draws between ships)
   }
   return { seed, policy, pick, archetype: favourite, mods: taken, won: ships === 4, ships };

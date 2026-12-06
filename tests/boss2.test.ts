@@ -5,7 +5,7 @@ import { skerriesFlagship, startRun, boardingWorld } from "../src/ui/runflow.ts"
 import { createWorld, step, type World } from "../src/sim/world.ts";
 import { startFoeAttack } from "../src/sim/foe.ts";
 import { A } from "../src/sim/actions.ts";
-import { BELFRY, TROPHY_G7 } from "../src/data/combat.ts";
+import { BELFRY, TROPHY_G7, HEART } from "../src/data/combat.ts";
 import { DECK_Y } from "../src/sim/shipgen.ts";
 import { standsAt, groundBelow } from "../src/sim/body.ts";
 
@@ -106,7 +106,7 @@ describe("the ringers fought at the rope", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const w = skerriesFlagship(seed), b = createBot("expert", seed); let tolls = 0, len = 0;
       for (let t = 0; t < 8000 && w.belfry!.phase === 1 && w.phase === "fight"; t++) {
-        step(w, botInput(b, w)); w.player.hp = 4; len++;
+        step(w, botInput(b, w)); w.player.hp = 4 * HEART; len++;
         if (w.events.some((e) => e.t === "greatToll")) tolls++;
         for (const [i, id] of w.belfry!.ringers.entries()) { const f = w.foes.find((o) => o.id === id)!; if (f.state === "dead") continue; frames++; if (Math.abs(f.x - w.belfry!.posts[i]!) <= 8 && Math.abs(f.y - w.belfry!.deck) < 4) atPost++; }
       }
@@ -163,7 +163,7 @@ describe("the abbot", () => {
       expect(landedBehind).toBe(true);
       expect(ev).toContain("vault");
       if (turn) { expect(p.hp).toBe(hp); expect(ev).toContain("parry"); expect(f.brain.readT).toBe("vault"); }
-      else expect(p.hp).toBe(hp - 2);
+      else expect(p.hp).toBe(hp - 2 * HEART);
     }
   });
   it("the censer passes three times, each parryable; the third perfectly parried reads it", () => {

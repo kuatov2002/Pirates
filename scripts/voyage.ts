@@ -1,6 +1,7 @@
 // One whole voyage played by the bot through the game's own flow (scripts/run-bot.ts plays them at scale; the voyage
 // test plays a few). The chart, the quay and the strongroom are answered by a plain shopper's sense.
 import { startRun, stepFlow, type RunFlow } from "../src/ui/runflow.ts";
+import { HEALTH } from "../src/data/combat.ts";
 import { step } from "../src/sim/world.ts";
 import { createBot, botInput, type Policy } from "../src/sim/bot.ts";
 import { A } from "../src/sim/actions.ts";
@@ -36,7 +37,7 @@ export function voyage(seed: number, policy: Policy, sturdy = false, cap = CAP):
       const w = fl.world;
       const held = w && w.phase !== "board" ? botInput(bot, w) : w ? (t % 2 ? 0 : A.light) : menuInput(fl, t, tried); // (aboard by the first way offered)
       const s = stepFlow(fl, held);
-      if (fl.world) { if (!wasWorld) fights++; step(fl.world, held); if (sturdy) { fl.world.player.hp = Math.max(fl.world.player.hp, 4); fl.run.hp = Math.max(fl.run.hp, 4); } }
+      if (fl.world) { if (!wasWorld) fights++; step(fl.world, held); if (sturdy) { fl.world.player.hp = Math.max(fl.world.player.hp, HEALTH.player); fl.run.hp = Math.max(fl.run.hp, HEALTH.player); } }
       if (fl.port !== port) { port = fl.port; tried = new Set(); }
       wasWorld = !!fl.world;
       seaFrames[Math.min(2, fl.run.sea)]!++;

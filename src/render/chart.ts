@@ -9,6 +9,8 @@ import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 import { drawVoyageEnd } from "./voyageend.ts";
 import { storesBarrel, coin } from "./port.ts";
+import { drawHearts } from "./hearts.ts";
+import { HEART } from "../data/combat.ts";
 
 // 13x9 icons: # ink outline, w hull wood, s sail, r red, o gold, g pale ghost-green, k storm grey, l lamp
 export const SHIP_ICONS: Record<string, readonly string[]> = {
@@ -161,13 +163,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
     storesBarrel(ctx, 9 + i * 8, 40 - (fresh ? Math.round(fl.gainedT / 20) : 0));
   }
-  for (let i = 0; i < run.maxHp; i++) {
-    const x = 10 + i * 10, y = 10, full = i < run.hp;
-    ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
-    // (hearts a strongroom gave back fill one after the other, gold, then red)
-    const mendAt = fl.mendT && fl.mended ? i - (run.hp - fl.mended) : -1, mending = mendAt >= 0 && fl.mendT! > 0, filled = !mending || MEND_FRAMES - fl.mendT! > mendAt * 14;
-    ctx.fillStyle = mending && filled && MEND_FRAMES - fl.mendT! < mendAt * 14 + 10 ? C.gold3 : fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : full && filled ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
-  }
+  // (hearts a strongroom gave back fill one after the other, gold; a leg paid in health flashes them all)
+  const mendFrom = Math.floor((run.hp - (fl.mended ?? 0)) / HEART);
+  drawHearts(ctx, fl.mendT ? run.hp - (fl.mended ?? 0) + Math.min(fl.mended ?? 0, Math.floor((MEND_FRAMES - fl.mendT) / 14) * HEART) : run.hp, run.maxHp, 10, 10, (i) =>
+    fl.hungerT > 0 && (fl.hungerT >> 2) % 2 === 0 ? C.gold3 : fl.mendT && fl.mended && i >= mendFrom && (MEND_FRAMES - fl.mendT) % 14 < 6 && i === mendFrom + Math.floor((MEND_FRAMES - fl.mendT) / 14) ? C.gold3 : null);
   // which sea: one, two or three anchors top right
   for (let s = 0; s <= run.sea; s++) { const x = W - 16 - s * 12, y = 8; ctx.fillStyle = C.gold1; ctx.fillRect(x, y, 1, 8); ctx.fillRect(x - 3, y + 6, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1); ctx.fillRect(x - 3, y + 5, 1, 1); ctx.fillRect(x + 3, y + 5, 1, 1); }
   if (run.state === "dead" || run.state === "won") {

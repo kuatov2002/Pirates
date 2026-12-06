@@ -17,7 +17,7 @@ describe("a voyage from the first chart to the last flagship (g5.bot-run)", () =
       fl.run.sea = sea;
       for (const node of fl.run.seas[sea]!.nodes.filter((n) => n.kind === "boarding")) {
         const w = boardingWorld(fl, node), posts = w.level.spawns!.length;
-        expect(w.foes.length).toBe(Math.min(posts, base + Math.floor(node.col / RUN.crewEvery)));
+        expect(w.foes.length).toBe(sea === 0 && node.col === 0 ? 1 : Math.min(posts, base + Math.floor(node.col / RUN.crewEvery[sea]!))); // (the first ship: one man, D127)
       }
     }
   });

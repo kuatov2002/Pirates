@@ -11,12 +11,15 @@ import { wetDepth, swimming } from "./water.ts";
 import { groundBelow } from "./body.ts";
 import { FLOOD, THROWN } from "../data/combat.ts";
 
-export type Policy = "newbie" | "skilled" | "expert";
+export type Policy = "naive" | "newbie" | "skilled" | "expert";
 
 // jumpLead: frames before an unparryable lands that the jump goes; a newbie's is as sloppy as his parry
 // readsChain: fences at the reach of the next blow in the chain (a player who knows his row) instead of one fixed band
-export interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number; readsChain?: boolean }
+// blind: cannot tell an unparryable blow from another (tries to parry it); lapse: the share of windups he does not
+// answer at all (looking elsewhere, still learning the keys): a first-time player, as near as a bot comes to one
+export interface Profile { reaction: [number, number]; parryLead: [number, number]; jumpLead: [number, number]; aggression: number; usePistol: number; jumpThrust: number; readsChain?: boolean; blind?: boolean; lapse?: number }
 const PROFILES: Record<Policy, Profile> = {
+  naive: { reaction: [18, 32], parryLead: [-8, 26], jumpLead: [-2, 24], aggression: 0.6, usePistol: 0.05, jumpThrust: 0, blind: true, lapse: 0.35 },
   newbie: { reaction: [14, 26], parryLead: [-4, 20], jumpLead: [-2, 24], aggression: 0.5, usePistol: 0.1, jumpThrust: 0.15 },
   skilled: { reaction: [9, 16], parryLead: [-3, 17], jumpLead: [9, 16], aggression: 0.35, usePistol: 0.4, jumpThrust: 0.65 },
   expert: { reaction: [6, 10], parryLead: [1, 12], jumpLead: [10, 14], aggression: 0.45, usePistol: 0.6, jumpThrust: 0.9 },
@@ -81,9 +84,10 @@ function decide(b: Bot, w: World): number {
     if (d.waves && Math.abs(o.y - p.y) > 4) continue; // a wave runs along its own planks only: one struck on another deck never comes
     const arrive = Math.max(1, impactTick(w, o, o.attack) - w.tick);
     const react = int(b.rng, pr.reaction[0], pr.reaction[1]);
+    if (pr.lapse && next(b.rng) < pr.lapse) continue; // (not seen in time)
     // (a vault comes down at his back: the parry is turned the other way, to where he will land)
     const ahead = (o.x > p.x) !== !!d?.leap, to = ahead ? A.right : A.left, from = ahead ? A.left : A.right;
-    if (!d.parryable) {
+    if (!d.parryable && !pr.blind) {
       const right = next(b.rng) < pr.jumpThrust; // how often this player reads the answer correctly
       // backing off a long reach only works with room behind: another man, the hull or the rail there, and he jumps it
       const shut = (side: number, room: number) => alive.some((q) => q !== o && Math.sign(q.x - p.x) === side && Math.abs(q.x - p.x) < room && Math.abs(q.y - p.y) < 20) ||
@@ -107,7 +111,7 @@ function decide(b: Bot, w: World): number {
       // face this attacker just before the parry (a foe behind you, or the second of two)
       for (let i = Math.max(0, at - 3); i < at + 3; i++) b.plan[i] = (b.plan[i] ?? 0) & ~(A.left | A.right); // stop backing off for the turn
       hold(b, Math.max(0, at - 3), to, 2);
-      hold(b, at, A.parry, b.policy === "newbie" ? 2 : 3);
+      hold(b, at, A.parry, b.policy === "newbie" || b.policy === "naive" ? 2 : 3);
     }
   }
   // a string of passes (a censer, a squall): every pass after the first parried as it comes, off his own frames

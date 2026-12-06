@@ -2,7 +2,7 @@ import { A } from "./actions.ts";
 import { makeRng } from "./rng.ts";
 import { DECK_ARENA, type Level } from "../data/arena.ts";
 import { FEEL } from "../data/feel.ts";
-import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD, HURT, SYNERGY, PARRY } from "../data/combat.ts";
+import { DEATH, FINISH, OVERBOARD, THROWN, FLOOD, BOARD, HURT, SYNERGY, PARRY, HEART } from "../data/combat.ts";
 import { hurtPlayer, attackDef, setAlight } from "./combat.ts";
 import { setState, groundBelow } from "./body.ts";
 import { createPlayer, stepPlayer } from "./player.ts";
@@ -123,7 +123,7 @@ function overboard(w: World): void {
     p.x = back.x; p.y = back.y - 30; p.vx = 0; p.vy = 0;
     // («Стеклянный поплавок»: a float keeps him up: hauled back aboard unhurt)
     if (carries(w, "glass-float")) charmFired(w, "glass-float");
-    else p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage);
+    else p.hp = Math.max(0, p.hp - OVERBOARD.playerDamage * HEART);
     if (p.hp === 0) { setState(p, "dead"); w.phase = "dead"; w.phaseT = 0; w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" }); }
     else { setState(p, "move"); p.invuln = 60; }
   }
@@ -211,7 +211,7 @@ function dollStep(w: World): void {
   const at = w.charms.dollPress ?? 0;
   if (at > 0 && w.tick - at >= PARRY.stanceFrames) {
     w.charms.dollPress = 0;
-    if (p.hp > 1 && p.state !== "dead") { p.hp--; charmFired(w, "cursed-doll"); }
+    if (p.hp > HEART && p.state !== "dead") { p.hp -= HEART; charmFired(w, "cursed-doll"); }
   }
 }
 

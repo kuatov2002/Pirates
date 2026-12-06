@@ -19,7 +19,7 @@ export function createFoe(type: string, id: number, x: number, y: number): Foe {
     id, kind: "foe", type, x, y, vx: 0, vy: 0, w: T.w, h: T.h, onGround: true, dropThrough: 0, facing: -1,
     hp: T.hp, posture: 0, postureIdle: 0, state: "move", stateT: 0, stateLen: 0, attack: "", swingHit: false, swings: 0, blocked: false,
     freeze: 0, invuln: 0, flash: 0, walkPhase: 0, over: false, breath: FLOOD.breath, burnT: 0, bleedT: 0,
-    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], scriptWait: 0, riseTo: NaN, rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0 },
+    brain: { cooldown: AI.openingDelay, blocksInRow: 0, heavyBlocked: false, guardLeft: 0, riposte: false, thinkIn: 0, passive: false, taken: 0, aimY: 0, slingId: -1, shield: !!T.shield, lastRanged: -1e9, offGun: GUN.leaveAfter, aimSlope: 0, pressIn: false, shroud: -1, climbT: 0, climbLost: 0, read: false, readT: null, sigHp: 0, sigNear: false, goingTo: NaN, lastMelee: -1e9, queueT: 0, netT: 0, smokeT: 0, marks: T.marks ?? 1, script: [], scriptWait: 0, riseTo: NaN, rope: false, guardT: 0, armourT: 0, stuckAt: -1e9, gunOffUntil: 0, answerHeavy: false, tripped: false, waveFrom: -1, breakNow: false, lastHitT: -1e9, holdX: -1, crushedT: -1e9, brokenT: 0, vault: false, noClimbUntil: 0, hopX: 0, hopY: 0, hopUp: false, gripWait: 0, torn: false, tollImmune: 0, teacher: false },
     elite: false,
   };
 }
@@ -108,7 +108,8 @@ export function tokenFree(w: World, f: Foe, id: string): boolean {
   // every frame this attack can land (a whirl lands again each rehit) must keep clear of the others' booked impacts
   const at = impactTick(w, f, id), d = enemyType(f.type).attacks[id]!, ats = [at];
   if (d.rehit) for (let k = d.rehit; k < d.active; k += d.rehit) ats.push(at + k);
-  return !w.impacts.some((i) => i.foe !== f.id && ats.some((t) => Math.abs(i.tick - t) < TOKENS.impactGap));
+  const gap = (w.sea && TOKENS.impactGapBySea[w.sea]) || TOKENS.impactGap;
+  return !w.impacts.some((i) => i.foe !== f.id && ats.some((t) => Math.abs(i.tick - t) < gap));
 }
 
 export function startFoeAttack(w: World, f: Foe, id: string, chained = false, vault = false): void {
@@ -143,7 +144,8 @@ function startFoeAttackImpl(w: World, f: Foe, id: string, chained: boolean, vaul
     f.brain.slingId = yd ? yd.id : sling ? sling.id : -1;
   }
   // («Чёрная метка»: the elites hunt him; a captain who has lost a mark comes on harder)
-  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]) * (f.elite && carries(w, "black-spot") ? CURSED.spotCooldown : 1) * (f.brain.marks < (enemyType(f.type).marks ?? 1) ? MARK.press : 1));
+  // (the first sea's men wait longer between blows, the second sea's a little: the voyage's pace rises with it; D127)
+  f.brain.cooldown = Math.round(range(w.rng, AI.cooldown[0], AI.cooldown[1]) * (f.elite && carries(w, "black-spot") ? CURSED.spotCooldown : 1) * (f.brain.marks < (enemyType(f.type).marks ?? 1) ? MARK.press : 1) * ((w.sea && TOKENS.paceBySea[w.sea]) || 1));
   w.events.push({ t: "telegraph", id: f.id, attack: id, x: f.x, y: f.y, unparryable: !d.parryable, facing: f.facing });
 }
 
@@ -174,7 +176,8 @@ export function canLeap(w: World, f: Foe, d: { leap?: { past: number } }): boole
 
 function choose(w: World, f: Foe, dist: number): string {
   // (a vault only with planks at the hero's back to land on; a ringer has both fists on the rope: no hand-bell tolled)
-  const T = enemyType(f.type), ok = (id: string) => (!T.attacks[id]?.leap || canLeap(w, f, T.attacks[id]!)) && !(f.brain.rope && T.attacks[id]?.waves);
+  // (a teacher, the voyage's first man, throws only blows that can be parried: one lesson at a time; D127)
+  const T = enemyType(f.type), ok = (id: string) => (!T.attacks[id]?.leap || canLeap(w, f, T.attacks[id]!)) && !(f.brain.rope && T.attacks[id]?.waves) && !(f.brain.teacher && !T.attacks[id]?.parryable);
   // a captain's script first (taken off it when it is actually thrown): a blow that cannot be thrown yet (a vault with
   // no planks at the hero's back) is waited for, not swapped for a jab; after SCRIPT_WAIT frames it is given up
   if (f.brain.script.length) {

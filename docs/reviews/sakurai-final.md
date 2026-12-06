@@ -165,3 +165,81 @@ Checked live (keys and mouse in real time, the first launch with webdriver maske
 
 ## Resolution (lead, D125)
 S10/P2-3: the preview plays the modifier's own scene (src/ui/scene.ts, shared with the modifier tests), a 1× crop round the hero, no HUD of its own, on the fixed step; a test checks every modifier's scene comes out differently with it than without. P2-1: on the death chart of a first-sea loss on four hearts, six hearts with four lit and a gold arrow; up opens the articles at the hearts line. P2-2: the hearts given back fill one after the other in gold, with their own sound. P2-4 (fixed in D122's follow-up), P2-5 (flash and appear), P2-6, P2-7 fixed. P2-8 left.
+
+## Pass 3 (feel-critic, 2026-12-07): PASS, no critical finding remains
+
+How it was checked:
+- **Build reviewed.** HEAD `b3f3ee9` (D125 plus D126). While I worked, the tree had uncommitted edits in progress in 17 files. On that tree the full suite failed: first 5 tests, then 531 with `ReferenceError: HEALTH is not defined`. So I exported HEAD with `git archive` to the scratchpad. There the suite passes (156 files, 695 tests) and `tests/preview.test.ts` passes 2/2. Every live check was run against `:5173` and then again on a server built from HEAD (`:5181`), with the same results.
+- **The S10 gate, live.** Headless Chromium on the quay (`port:3`) and the strongroom (`reward:2`). The cursor was moved with presses and rested 200–230 steps on each kind of ware: a technique (dirk), a chain modifier (overboard-push), a charm (salt-pinch, dry-fuse), a voyage charm (needleless-compass) and a captain's blow.
+- **The S10 gate, measured.** For all 96 modifiers that are sold or offered, I drew the preview exactly as `src/render/preview.ts` crops it (hero-centred 160×90, no HUD), once with the modifier and once without, and counted the pixels that differ inside the window. I did the same for the voyage charms' shrunk chart and quay. Ware frequencies come from Node over 500–1000 first ports and strongrooms.
+- **P2-1 and P2-2, live.** A newbie bot sailed seed 41 to death. Then real key presses on the death chart: ArrowUp, ArrowRight, Escape, J. For the strongroom: `reward:2` with hp set to 3 and 2 hearts mended.
+- **Not done.** Sound was not heard. No human played. D126's S9 and S16 were checked in code and tests, not replayed.
+
+### Rubric
+| Item | Score | Evidence |
+|---|---|---|
+| Responsiveness | 4 | A ware's preview opens 20 steps after the cursor rests on it (rew2/w0-f020). From step 40 of the death beat a press goes straight to the chart (`runflow.ts:266`). The first presses already answered in pass 2. |
+| Readability of threats | 4 | The mint glint now marks only foe telegraphs, a foe's counter stance, the flagship horn and a gun being laid (`presenter.ts:203-205, 250, 266, 328`). A shade appearing is dust and spray (`:322`). |
+| Weight of hits | 4 | Unchanged. Even the preview keeps it: the overboard-push window shows the hitstop, the man flying over the rail and the splash (s_w1z). |
+| Parry satisfaction | 4 | Unchanged since pass 2. |
+| Cause-and-effect clarity | 4 | The windows for 80 of 96 modifiers show the effect itself (cropdiff). It is not a 5: the tattoo, one ware in every port, has no window, and some other wares show nothing (P3-1). |
+| Want-another-run | 3 | Fixed: the death chart now shows the next deed and the offer of more hearts, and it works live (death2h). Still open: 10 deeds against about 100 modifiers (S12), the hero about 4 px tall at the voyage's end (S13), and the newbie bot never finishes a voyage. |
+
+### Status of findings open after passes 1–2
+- **S10 / P2-3 (critical): resolved as critical.**
+  - A ware's preview now plays its modifier's own scene.
+  - Overboard-push: the hit, the man over the rail, the splash, then the loop restarts (scratchpad s_w1z.png).
+  - Salt-pinch: the finisher, then the charm's pop and his posture bar emptying (s_w4z.png).
+  - Disarm-hook and dry-fuse in the strongroom: the window sits clear above the three wares (rew2/w1-f060.png, s_rew.png).
+  - Some wares still have no preview or a weak one. That is tracked as P3-1 (important).
+- **S5: fixed.** The hearts offer is found where a stuck player looks (P2-1). The healed hearts have feedback (P2-2), with one flaw (P3-4). Retuning waits for S33.
+- **S20: fixed.** «Маяк»'s flash and a shade's appearance are off the glint. `guardUp` keeps the glint, which is right: a foe's counter stance is a threat.
+- **S2, S9, S16: fixed per D126.** Tests pass at HEAD; not replayed.
+- **S35: partly fixed.** A meta description was added; there is still no README GIF and no `og:image`.
+- **S13: partly fixed, unchanged since pass 2.** In captures/voyage-end/0200.png the hero on the bow is about 4 px tall.
+- **S19: partly fixed, unchanged.**
+- **S12, S27, S33: deferred, unchanged.** S33 remains the most urgent of the three.
+- **S8, S18, S22, S23, S26, S29, S30, S31, S32, S34, S36: untouched (minor).**
+- **P2-1: fixed, checked live.** After a first-sea death on 4 hearts, the chart shows six hearts with four lit and a gold arrow. Up opens the articles on the hearts line, right sets 5 (saved to prefs as `"hearts":5`), and the offer then goes away (death2h/01-up.png, 02-right.png, 03-esc.png).
+- **P2-2: fixed, with a regression (P3-4).**
+- **P2-4: fixed per D122's follow-up.** Not re-checked.
+- **P2-5: fixed** (`presenter.ts:322`; the lighthouse flash has its own spark and sound).
+- **P2-6: fixed.**
+  - On the quay the window sits at x ≥ 104, clear of the purse and stores (port3/w0-f030.png).
+  - The preview draws no HUD of its own.
+- **P2-7: fixed.** `tickPreview` runs inside `liveStep` on the 60 Hz accumulator (`main.ts:217`). Measured live: the scene plays for its own number of steps (70 for dirk), holds 40, then restarts.
+- **P2-8: open (minor).**
+
+### New
+| # | Finding | Evidence | Fix | Severity |
+|---|---|---|---|---|
+| P3-1 | **Some wares still show no effect when tried (#180).** (a) The tattoo, sold in every port, has no window. Its scenes exist (`mod-whale`, `mod-lighthouse`, …) but `modOfWare` returns null for a tattoo. (b) The chain modifiers keen, lead and long have no modifier record, so they get no window. One of them is on 11.5% of first quays and 7% of strongrooms, and keen is in the chest. (c) Some windows show nothing or almost nothing different. Shoal-chart and rum-bottle: 0 px. Needleless-compass: 2 px per frame, because the chart is shrunk 3× by nearest-neighbour and that drops 8 of every 9 pixels. Refund: 14 px per frame. (d) Some effects land in the HUD, which the preview does not draw. For scorched-palms and rope-knife the pistol is charged; for brass-earring and cursed-doll a heart comes back. Pistol and hearts are not drawn, and those windows differ by the same 1826 px: only the charm's pop icon. Whalebone, spyglass and shark-tooth also differ by only 1.7–2.7k px. (e) Some effects happen outside the hero-centred crop. Powder-horn's double blast happens off the window: only smoke at the edge. Dirk-throw's cut halyard is off it too: crates bob at the top edge, while a passive foe at the other edge points his sword at the hero for the whole loop. Taken together: at least one ware with a blank window or no window on about a quarter of first quays (15.7% blank, 11.5% none), on top of the tattoo on all of them. Only the charm's icon differs on 40.5%. | scratchpad cropdiff-head.json, pair-refund.png, pair-powder-horn.png, s_w0z.png (dirk), s_w3big.png (compass), freq.ts output | (a) One line in `modOfWare`: `if (w.kind === "tattoo") return Object.values(MODS).find((m) => m.ink === (w.ink ?? "whale"))?.id ?? null;`. (b) Give keen, lead and long modifier records and scenes. (c, d) Have the preview draw a small HUD strip with only what its scene changes: hearts, pistol, posture. (c) Voyage charms: crop the chart or quay at 1× around the node or stall the scene touches, instead of shrinking the whole screen. (e) Frame each scene once: run it headless and crop to the box around the hero and every event position, or put a `frame` rect in the capture definition. | important |
+| P3-2 | **The preview test passes things the player cannot see.** For voyage charms, `outcome()` includes `s.fl.mods.length`, which always differs once the charm is given. Needleless-compass, hansa-medal, shoal-chart and rum-bottle pass only because of it. The test compares sim state, not the window, so effects off the crop or in the hidden HUD (P3-1 d, e) pass. It skips tattoos (`m.ink ? null`) and walks MODS, so keen, lead and long are never checked. | scratchpad hole.ts output; tests/preview.test.ts:16-35 | Drop `mods.length` from the outcome. Walk the stock pools (TECHS, CMODS, charms, TATTOO_IDS), not MODS. Add a Playwright check that compares pixels inside the window as the preview crops it, with and without the modifier, with a floor such as 1500 px over the loop that excludes the charm's pop icon. | important |
+| P3-3 | **The mended hearts' fill overruns.** In `chart.ts:168` the gold flash is not limited to `i < run.hp`. When the hearts after the mend are below the maximum, an empty heart flashes gold too: with 3 of 4 after +2, three hearts flash for two given back. | scratchpad s_mend3h.png (frames 9–11: the 4th, empty heart goes gold, then dark) | `mending = mendAt >= 0 && i < run.hp && fl.mendT! > 0`. The working tree is rewriting this (`src/render/hearts.ts`), so carry the bound across. | minor |
+| P3-4 | **A short hitch resets the preview.** `tickPreview` resets once 4 steps pass without a draw. A 70 ms hitch (GC, tab switch) restarts the 20-step rest and the scene. | preview.ts:37 | Reset only when a draw reports a different ware or none, not on missed steps. | minor |
+| P3-5 | **The loop idles most of its length.** Overboard-push is over by step 40 of 80, then holds another 40: about 60% of the loop is a still deck (s_w1z). | s_w1z.png | End each scene's preview 20 steps after its last effect event and hold 20. | minor |
+
+### Counts (open after pass 3)
+- **Critical: 0.**
+- **Important: 6.** New: P3-1, P3-2. Carried: S12, S13 (partly), S27, S33.
+- **Minor: 17.** New: P3-3, P3-4, P3-5. Carried: P2-8, S8, S18, S19 (partly), S22, S23, S26, S29, S30, S31, S32, S34, S35 (partly), S36.
+
+**No critical finding remains.** The pass-2 defect is gone: the generic duel came out the same as no modifier for 84 of 102 wares, and now 80 of 96 modifier windows show that modifier's own effect firing. What is left (P3-1) is a minority of wares, and a player meeting them is let down, not lost. The gate condition for g10.sakurai-pass2 is met. Fix P3-1 (a) and P3-2 first: both are a line or two, and the tattoo is on every quay.
+
+---
+
+- **Clean-tree caveat.** On the working tree (uncommitted edits in 17 files) the suite fails: 531 tests at one point, `HEALTH is not defined`. Run the full suite again before marking anything passed.
+- **Not checked.** The sound of the previews and of the hearts filling (not heard), D126's S9 and S16 live, P2-4. Captures in `captures/` predate HEAD by minutes, so I judged from live runs, not from them.
+
+Scratch evidence is in `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad`, most useful first:
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\cropdiff-head.json`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\s_w1z.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\s_w0z.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\s_w3big.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\pair-refund.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\pair-powder-horn.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\s_mend3h.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\s_d2h.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\s_rew.png`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\hole.ts`
+- `C:\Users\chann\AppData\Local\Temp\claude\s\068594007666\scratchpad\freq.ts`

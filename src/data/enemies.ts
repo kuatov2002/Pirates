@@ -51,6 +51,17 @@ export const TOKENS = {
   windupGuard: 20, // no ranged attack starts while a melee windup is this close to landing
   afterFinisher: 12, // foes hold their attacks this long after the hero's finisher ends
   impactGap: 40, // two foes' attacks never reach the hero closer together than this: each threat gets its own answer
+  // (in the first sea and its flagship, wider: a newcomer's first fights give one threat at a time and room to answer
+  // it; the second sea closes in, the third keeps the old pace: research/onboarding.md, D127)
+  impactGapBySea: { baltic: 100, skerries: 70, strait: 40 } as Record<string, number>,
+  // a foe's wait between blows, times this, by sea (the same reasoning)
+  paceBySea: { baltic: 1.6, skerries: 1.25, strait: 1 } as Record<string, number>,
+  // the most hearts one blade can take at once, by sea (none named: as the blow is written)
+  maxHitBySea: { baltic: 1 } as Record<string, number>,
+  // what a blow costs the hero, times this, by sea: in the first sea a heart's blow takes half a heart
+  hurtBySea: { baltic: 0.5 } as Record<string, number>,
+  // frames the hero cannot be hurt again after a hit, by sea (a hit in the first sea buys more than a second of breath)
+  invulnBySea: { baltic: 70, skerries: 55 } as Record<string, number>,
   watchdog: 90, // frames with no foe attack start after which the turn rules stand aside for one pick
   slotGap: 28, // waiting foes hold places this far apart on their own side
   waiterRangedGap: 120,

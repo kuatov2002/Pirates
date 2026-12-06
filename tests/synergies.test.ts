@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { playScene } from "./mods/scene.ts";
 import { CAPTURES } from "../scripts/capture-scripts.mjs";
-import { PISTOL, SPYGLASS } from "../src/data/combat.ts";
+import { PISTOL, SPYGLASS, HEART } from "../src/data/combat.ts";
 
 /** The scene with its steps changed (a piece taken out). */
 function variant(id: string, change: (s: [number, string, ...unknown[]]) => [number, string, ...unknown[]] | null, frames?: number) {
@@ -29,7 +29,7 @@ describe("«Брандер изнутри» (g6.syn-fireship)", () => {
     expect(events.some((e) => e.t === "breach")).toBe(true);
     expect(Math.abs(w.heel.target)).toBeGreaterThan(0.05);
     expect(w.floods[0]!.level).toBeLessThan(w.floods[0]!.floor);
-    expect(w.player.hp).toBe(4); // and the hero clear of it
+    expect(w.player.hp).toBe(4 * HEART); // and the hero clear of it
     // the same cut with a cold blade: nothing
     expect(variant("syn-fireship", chain(["light1", null, null, null])).events.some((e) => e.t === "explosion")).toBe(false);
   });

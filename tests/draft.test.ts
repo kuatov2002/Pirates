@@ -1,6 +1,7 @@
 // g6.bots-2000 / g6.anti-dominance: the draft runs are deterministic, and the archetype check flags a build that wins
 // well past the median, not one that crossed it on two lucky wins (D091).
 import { describe, it, expect } from "vitest";
+import { HEART } from "../src/data/combat.ts";
 import { draftRun, readDraft, wilsonLow, POOL, type DraftRun } from "../scripts/draft-sim.ts";
 import { MODS } from "../src/data/modifiers.ts";
 import { playScene } from "./mods/scene.ts";
@@ -35,8 +36,8 @@ describe("draft runs (g6.bots-2000, g6.anti-dominance)", () => {
     const rings = events.filter((e) => e.t === "shipBell").map((e) => e.f);
     expect(parries).toHaveLength(3);
     expect(rings).toEqual([parries[0], parries[2]]);
-    expect(playScene("draft-parry", 140).w.player.hp).toBe(4); // two perfect parries: the doll gave one back
-    expect(playScene("draft-parry", 200).w.player.hp).toBe(3); // the parry into the air took it
-    expect(w.player.hp).toBe(4);
+    expect(playScene("draft-parry", 140).w.player.hp).toBe(4 * HEART); // two perfect parries: the doll gave one back
+    expect(playScene("draft-parry", 200).w.player.hp).toBe(3 * HEART); // the parry into the air took it
+    expect(w.player.hp).toBe(4 * HEART);
   });
 });

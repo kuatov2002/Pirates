@@ -5,7 +5,7 @@ import { A } from "../src/sim/actions.ts";
 import { step } from "../src/sim/world.ts";
 import { startFoeAttack } from "../src/sim/foe.ts";
 import { balticFlagship, startRun, stepFlow, boardingWorld } from "../src/ui/runflow.ts";
-import { BOSS, POSTURE } from "../src/data/combat.ts";
+import { BOSS, POSTURE, HEART } from "../src/data/combat.ts";
 import { ADMIRAL_ATTACKS } from "../src/data/attacks.ts";
 import type { World } from "../src/sim/types.ts";
 
@@ -82,7 +82,7 @@ describe("the Baltic flagship (g5.boss1)", () => {
       a.posture = Math.min(a.posture, POSTURE.enemyMax - 30); // keep his balance: this test is about the string, not the break
     }
     expect(parries).toBe(5);
-    expect(p.hp).toBe(4);
+    expect(p.hp).toBe(4 * HEART);
     expect(a.brain.readT).toBe("bosun");
   });
 
@@ -94,7 +94,7 @@ describe("the Baltic flagship (g5.boss1)", () => {
     startFoeAttack(w, a, "anchor");
     const d = ADMIRAL_ATTACKS.anchor;
     for (let t = 0; t < d.startup + d.active + 6; t++) step(w, t >= d.startup - 18 ? A.left : 0); // under it as it gathers, then back out
-    expect(p.hp).toBe(4);
+    expect(p.hp).toBe(4 * HEART);
     expect(a.brain.readT).toBe("anchor");
     a.posture = POSTURE.enemyMax - 1; a.brain.marks = 1; // (his first mark already taken: this finisher is the one that fells him)
     for (let i = 0; i < 90 && a.state !== "stagger"; i++) { p.x = a.x - 24; step(w, i % 30 === 0 ? A.heavy | A.right : 0); }

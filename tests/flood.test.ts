@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createWorld, step, type World } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
-import { FLOOD } from "../src/data/combat.ts";
+import { FLOOD, HEALTH } from "../src/data/combat.ts";
 import { FEEL } from "../src/data/feel.ts";
 import { generateShip } from "../src/sim/shipgen.ts";
 import { explodeAt } from "../src/sim/props.ts";
@@ -100,9 +100,9 @@ describe("[Трюм] holds flood", () => {
     const hold = () => { p.x = s.x0 + 100; p.y = fl.floor; p.vy = 0; f.x = s.x0 + 140; f.y = fl.floor; f.vy = 0; };
     hold();
     let wounded = -1;
-    for (let i = 0; i < FLOOD.breath + FLOOD.drownEvery + 10 && wounded < 0; i++) { step(w, 0); hold(); if (p.hp < 4) wounded = i; }
+    for (let i = 0; i < FLOOD.breath + FLOOD.drownEvery + 10 && wounded < 0; i++) { step(w, 0); hold(); if (p.hp < HEALTH.player) wounded = i; }
     expect(wounded).toBeGreaterThanOrEqual(FLOOD.breath - 2);
-    for (let i = 0; i < 600 && f.state !== "dead"; i++) { step(w, 0); hold(); p.hp = 4; p.state = p.state === "dead" ? "move" : p.state; w.phase = "fight"; }
+    for (let i = 0; i < 600 && f.state !== "dead"; i++) { step(w, 0); hold(); p.hp = HEALTH.player; p.state = p.state === "dead" ? "move" : p.state; w.phase = "fight"; }
     expect(f.state).toBe("dead");
   });
 

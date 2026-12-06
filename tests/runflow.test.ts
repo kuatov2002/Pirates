@@ -3,6 +3,8 @@ import { A } from "../src/sim/actions.ts";
 import { step } from "../src/sim/world.ts";
 import { startRun, stepFlow, boardingWorld, SAIL_FRAMES, AFTER_WIN, VOYAGE_WON, DEATH_END, END, LEG_HURRY } from "../src/ui/runflow.ts";
 import { choices } from "../src/sim/run.ts";
+import { RUN } from "../src/data/seas.ts";
+import { HEART } from "../src/data/combat.ts";
 
 const press = (fl: ReturnType<typeof startRun>, a: number) => { stepFlow(fl, a); stepFlow(fl, 0); };
 
@@ -32,7 +34,7 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     for (let i = 0; i < AFTER_WIN + 2; i++) { step(w, 0); stepFlow(fl, 0); }
     expect(fl.world).toBe(null);
     expect(fl.run.state).toBe("chart");
-    expect(fl.run.hp).toBe(3);
+    expect(fl.run.hp).toBe(3 + RUN.takenHeal[0] * HEART); // (the wounds kept, less the first sea's heart back: D127)
     expect(fl.run.provisions).toBeGreaterThan(stores);
     expect(fl.build.chain[3]).toBe("keen");
   });

@@ -7,7 +7,8 @@ import { TROPHY_SLOTS, TROPHY_TOLL_IMMUNE, trophyFor, trophyOf, type TrophyId } 
 import { groundBelow } from "./body.ts";
 import { ARENA } from "../data/arena.ts";
 import { addPosture, setState } from "./body.ts";
-import { enemyType } from "../data/enemies.ts";
+import { enemyType, TOKENS } from "../data/enemies.ts";
+import { HEART } from "../data/combat.ts";
 import type { Fighter, Foe, Player, World } from "./types.ts";
 
 export function attackDef(f: Fighter): AttackDef {
@@ -104,12 +105,16 @@ export function foeStrikesPlayer(w: World, foe: Foe, d: AttackDef, p: Player): v
     }
     return;
   }
-  hurtPlayer(w, p, d.damage, dir * d.knockback, at, d.heavy || d.damage >= 2); // half the hero's health lands like a heavy
+  // (in the first sea no blow costs more than one heart: two hits never end a newcomer's fight; D127)
+  const dmg = Math.min(d.damage, (w.sea && TOKENS.maxHitBySea[w.sea]) || d.damage);
+  hurtPlayer(w, p, dmg, dir * d.knockback, at, d.heavy || d.damage >= 2); // half the hero's health lands like a heavy
   freeze(foe, HURT.playerHitstop);
 }
 
-export function hurtPlayer(w: World, p: Player, damage: number, push: number, at: { x: number; y: number }, heavy: boolean): void {
+/** `hearts`: what the blow costs as written, in hearts; the hero loses it in half hearts, fewer in the first sea. */
+export function hurtPlayer(w: World, p: Player, hearts: number, push: number, at: { x: number; y: number }, heavy: boolean): void {
   p.wounds++; // (counted, not read off his health: a signature is read by coming through it untouched, whatever heals him)
+  const damage = hearts <= 0 ? 0 : Math.max(1, Math.round(hearts * HEART * ((w.sea && TOKENS.hurtBySea[w.sea]) || 1))); // (a blow written harmless stays so)
   p.hp = Math.max(0, p.hp - damage);
   p.vx = push;
   p.vy = Math.min(p.vy, -1.5);
@@ -125,7 +130,7 @@ export function hurtPlayer(w: World, p: Player, damage: number, push: number, at
     w.events.push({ t: "death", x: p.x, y: p.y, kind: "player" });
     return;
   }
-  p.invuln = HURT.playerInvuln;
+  p.invuln = (w.sea && TOKENS.invulnBySea[w.sea]) || HURT.playerInvuln; // (more breath after a hit in the early seas)
   // («Якорь»: a blow from an anchored slot goes on through the wound: he takes it, and his blade keeps coming)
   if (p.state === "attack" && p.chainDef?.steadfast) { p.vx = 0; p.vy = 0; p.onGround = true; return; }
   setState(p, "hurt", HURT.playerHitstun);

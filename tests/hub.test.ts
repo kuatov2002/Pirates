@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { A } from "../src/sim/actions.ts";
 import { step } from "../src/sim/world.ts";
 import { createHub, HUB } from "../src/sim/hub.ts";
-import { POSTURE } from "../src/data/combat.ts";
+import { POSTURE, HEALTH } from "../src/data/combat.ts";
 
 describe("the hero's own ship (g5.hub-ship, g5.hub-teach)", () => {
   it("is walkable end to end, with a dummy on the deck, ratlines up to the bell, and a hatch down into the hold", () => {
@@ -31,7 +31,7 @@ describe("the hero's own ship (g5.hub-ship, g5.hub-teach)", () => {
       p.x = Math.min(p.x, d.x - 22);
     }
     expect(swings).toBeGreaterThanOrEqual(5);
-    expect(p.hp).toBe(4);
+    expect(p.hp).toBe(HEALTH.player);
     expect(parries).toBeGreaterThanOrEqual(1);
     expect(Math.abs(d.x - w.hub!.dummyX)).toBeLessThan(4); // he keeps to his post
   });

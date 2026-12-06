@@ -19,6 +19,7 @@ export const DEFAULT_KEYS: Record<ActionName, string[]> = {
 
 export class Keyboard {
   private down = new Set<string>();
+  private tapped = new Set<string>(); // pressed since the last sample (a tap let go between two frames still counts once)
   private map = new Map<string, number>();
   private last: string | null = null; // the last key pressed, raw (for rebinding in the settings)
   capture = false; // a settings line waiting for its key: every key is kept from the browser (F5, Tab, ...)
@@ -28,12 +29,12 @@ export class Keyboard {
     target.addEventListener("keydown", (e) => {
       if (this.capture || this.map.has(e.code)) e.preventDefault();
       if (!e.repeat) this.last = e.code;
-      this.down.add(e.code);
+      this.down.add(e.code); this.tapped.add(e.code);
     });
     target.addEventListener("keyup", (e) => this.down.delete(e.code));
     target.addEventListener("blur", () => this.down.clear());
     // the mouse's buttons as keys of their own (Mouse0 left, Mouse2 right); the right one opens no menu over the game
-    target.addEventListener("mousedown", (e) => { const c = `Mouse${e.button}`; this.last = c; this.down.add(c); });
+    target.addEventListener("mousedown", (e) => { const c = `Mouse${e.button}`; this.last = c; this.down.add(c); this.tapped.add(c); });
     target.addEventListener("mouseup", (e) => this.down.delete(`Mouse${e.button}`));
     target.addEventListener("contextmenu", (e) => e.preventDefault());
   }
@@ -50,6 +51,8 @@ export class Keyboard {
   held(): number {
     let m = 0;
     for (const c of this.down) m |= this.map.get(c) ?? 0;
+    for (const c of this.tapped) m |= this.map.get(c) ?? 0;
+    this.tapped.clear();
     return m;
   }
 }

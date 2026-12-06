@@ -1,5 +1,6 @@
 // mod.broken-compass: «Сломанный компас», cursed: the wind changes at random; more nodes on the map.
 import { describe, it, expect } from "vitest";
+import { HEALTH } from "../../src/data/combat.ts";
 import { playScene } from "./scene.ts";
 import { without } from "./without.ts";
 import { createRun, choices, sail, leaveNode } from "../../src/sim/run.ts";
@@ -16,7 +17,7 @@ describe("Сломанный компас (mod.broken-compass)", () => {
     const lurches = (broken: boolean) => {
       const run = createRun(9); run.charms = broken ? ["broken-compass"] : [];
       let big = 0;
-      for (let k = 0; k < 40 && run.state === "chart"; k++) { const w0 = run.wind; sail(run, choices(run)[0]!.id); const d = Math.abs(run.wind - w0) % 8; if (Math.min(d, 8 - d) > 2) big++; leaveNode(run); run.provisions = 10; run.hp = 4; }
+      for (let k = 0; k < 40 && run.state === "chart"; k++) { const w0 = run.wind; sail(run, choices(run)[0]!.id); const d = Math.abs(run.wind - w0) % 8; if (Math.min(d, 8 - d) > 2) big++; leaveNode(run); run.provisions = 10; run.hp = HEALTH.player; }
       return big;
     };
     expect(lurches(true)).toBeGreaterThan(0);

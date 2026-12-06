@@ -1,4 +1,5 @@
 import { boardIn } from "./sim/props.ts";
+import { HEALTH } from "./data/combat.ts";
 import { createWorld, beginBoarding } from "./sim/world.ts";
 import { A, type ActionName } from "./sim/actions.ts";
 import { SCENARIOS, type Scenario } from "./data/scenarios.ts";
@@ -8,7 +9,7 @@ import { startFoeAttack } from "./sim/foe.ts";
 import { generateShip, shipCrew } from "./sim/shipgen.ts";
 import type { ShipType } from "./data/modules.ts";
 import { createBot, botInput, type Bot, type Policy } from "./sim/bot.ts";
-import { simStep, render, menuStep, runStep, type Game } from "./main.ts";
+import { simStep, render, menuStep, runStep, liveStep, type Game } from "./main.ts";
 import { tickPreview } from "./render/preview.ts";
 import { startRun, balticFlagship, skerriesFlagship, straitFlagship } from "./ui/runflow.ts";
 import { openPort } from "./ui/port.ts";
@@ -57,8 +58,8 @@ export function installDevHook(game: Game): void {
         const input = queue.shift() ?? (voyager && game.flow && bot ? voyageInput(voyager) : bot && (!game.flow || game.flow.world) ? botInput(bot, game.world) : 0);
         if (game.heirlooms) { menuStep(game, input); continue; } // the open chest takes the keys, as in play
         if (game.flow) runStep(game, input); else simStep(game, input);
-        if (sturdy && !game.flow) game.world.player.hp = Math.max(game.world.player.hp, 4); // (a long fight filmed whole: his wounds undone)
-        if (voyager?.sturdy && game.flow?.world) { game.flow.world.player.hp = Math.max(game.flow.world.player.hp, 4); game.flow.run.hp = Math.max(game.flow.run.hp, 4); } // wounds undone: a check of the flow
+        if (sturdy && !game.flow) game.world.player.hp = Math.max(game.world.player.hp, HEALTH.player); // (a long fight filmed whole: his wounds undone)
+        if (voyager?.sturdy && game.flow?.world) { game.flow.world.player.hp = Math.max(game.flow.world.player.hp, HEALTH.player); game.flow.run.hp = Math.max(game.flow.run.hp, HEALTH.player); } // wounds undone: a check of the flow
       }
       render(game, 1);
       return api.getState();
@@ -118,6 +119,18 @@ export function installDevHook(game: Game): void {
     /** Let a scripted player drive (null to stop). */
     /** The hero's wounds undone as they come, for the loaded scene (not a voyage: that has its own). */
     sturdy: (on = true) => { sturdy = on; },
+    /** Plays the game as a person does, with time held still between looks: these keys (KeyboardEvent codes, the mouse
+     * as "Mouse0"/"Mouse2") are pressed, the game runs this many steps exactly as in play (the keyboard read, the menus
+     * first), then they are let go and the frame is drawn. For a playtest without knowledge of the game's insides. */
+    hold: (codes: string[], frames = 1) => {
+      game.paused = true;
+      const ev = (type: string, code: string) => code.startsWith("Mouse") ? window.dispatchEvent(new MouseEvent(type === "keydown" ? "mousedown" : "mouseup", { button: Number(code.slice(5)) })) : window.dispatchEvent(new KeyboardEvent(type, { code }));
+      for (const c of codes) ev("keydown", c);
+      for (let i = 0; i < frames; i++) liveStep(game);
+      for (const c of codes) ev("keyup", c);
+      render(game, 1);
+      return { frames: game.world.tick };
+    },
     /** The music's state: the audio context, the place wanted, the song playing, the songs rendered and asked for. */
     audio: () => game.presenter.sfx.music.state(),
     bot: (policy: Policy | null, seed = 1, readsChain = false) => { bot = policy ? createBot(policy, seed, readsChain ? { readsChain } : undefined) : null; voyager = null; },

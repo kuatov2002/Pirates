@@ -3,7 +3,7 @@ import { createWorld, step, type World } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
 import { setState } from "../src/sim/body.ts";
 import { PLAYER_ATTACKS, DUELIST_ATTACKS, attackLength } from "../src/data/attacks.ts";
-import { PARRY, PISTOL, POSTURE, HOOK } from "../src/data/combat.ts";
+import { PARRY, PISTOL, POSTURE, HOOK, HEART } from "../src/data/combat.ts";
 import { ARENA } from "../src/data/arena.ts";
 import { isActive, attackDef } from "../src/sim/combat.ts";
 import type { SimEvent } from "../src/sim/types.ts";
@@ -69,7 +69,7 @@ describe("parry", () => {
     const { w, log } = tryParry(PARRY.perfectWindow + 6);
     expect(log.some((e) => e.t === "parry")).toBe(false);
     expect(log.some((e) => e.t === "block")).toBe(true);
-    expect(w.player.hp).toBe(4);
+    expect(w.player.hp).toBe(4 * HEART);
     expect(w.player.posture).toBeGreaterThan(0);
   });
   it("perfect parry throws the attacker back and spikes its posture", () => {
@@ -191,13 +191,13 @@ describe("hitstop and buffers", () => {
 describe("death and restart", () => {
   it("dies, then restarts on a press after a short delay", () => {
     const w = duel();
-    w.player.hp = 1;
+    w.player.hp = 1 * HEART;
     foeAttack(w, "slash");
     run(w, 30, 0);
     expect(w.phase).toBe("dead");
     run(w, 45, 0);
     step(w, A.jump);
     expect(w.phase).toBe("fight");
-    expect(w.player.hp).toBe(4);
+    expect(w.player.hp).toBe(4 * HEART);
   });
 });

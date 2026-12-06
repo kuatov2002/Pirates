@@ -2,7 +2,7 @@
 import type { World, Fighter } from "../sim/world.ts";
 import type { Foe, Player } from "../sim/types.ts";
 import { FEEL } from "../data/feel.ts";
-import { STANCE, POSTURE, HEALTH, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT, BELFRY } from "../data/combat.ts";
+import { STANCE, POSTURE, HEALTH, HEART, SHAKE, HURT, CARGO, THROWN, GUN, YARD, FLOOD, BOARD, VAULT, BELFRY } from "../data/combat.ts";
 import { ARENA } from "../data/arena.ts";
 import { enemyType } from "../data/enemies.ts";
 import { PLAYER_ATTACKS, type AttackDef } from "../data/attacks.ts";
@@ -21,6 +21,7 @@ import { waterAt, deckDrift } from "../sim/water.ts";
 import { stepCamera, cameraOffset, type Camera } from "./camera.ts";
 import type { TrophyId } from "../data/trophies.ts";
 import { TROPHY_ICONS, TALISMAN_ICONS, ICON_COLORS } from "./icons.ts";
+import { drawHearts } from "./hearts.ts";
 import { chainIcon } from "./chainui.ts";
 import { isChainMod, type TechId, type ChainModId } from "../data/chain.ts";
 
@@ -1120,15 +1121,8 @@ export class Presenter {
 
   private drawHud(ctx: CanvasRenderingContext2D, p: Player) {
     this.drawChainStrip(ctx);
-    const most = p.maxHp ?? HEALTH.player;
-    for (let i = 0; i < most; i++) {
-      const x = 10 + i * 10, y = 10, full = i < p.hp;
-      ctx.fillStyle = C.ink;
-      for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1);
-      ctx.fillStyle = full ? C.red2 : C.red0;
-      for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1);
-      if (full) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 1, y - 2, 1, 1); }
-    }
+    const most = Math.ceil((p.maxHp ?? HEALTH.player) / HEART);
+    drawHearts(ctx, p.hp, p.maxHp ?? HEALTH.player, 10, 10);
     // the flintlock: bright when loaded, dull when it needs a reload
     const x = 10 + most * 10 + 4, y = 7;
     ctx.fillStyle = C.ink;

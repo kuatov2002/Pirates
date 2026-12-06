@@ -1,5 +1,6 @@
 // mod.deck-slash: «Палубный срез», a chain technique [Порох]: a cut along the deck that throws splinters and breaks barrels.
 import { describe, it, expect } from "vitest";
+import { HEART } from "../../src/data/combat.ts";
 import { playScene } from "./scene.ts";
 
 describe("Палубный срез (mod.deck-slash)", () => {
@@ -7,6 +8,6 @@ describe("Палубный срез (mod.deck-slash)", () => {
     const { w, events } = playScene("mod-deck-slash");
     const cut = events.find((e) => e.t === "splinters")!;
     expect(events.find((e) => e.t === "explosion")!.f).toBeGreaterThan(cut.f + 20);
-    expect(w.player.hp).toBe(4);
+    expect(w.player.hp).toBe(4 * HEART);
   });
 });
