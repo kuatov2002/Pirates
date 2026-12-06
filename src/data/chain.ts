@@ -2,9 +2,10 @@
 // slot and wraps round. A slot holds a technique (the blow) or a chain modifier, which changes the next technique
 // along the row. The order is the build: two chains of the same pieces fight differently.
 import { PLAYER_ATTACKS, type AttackDef } from "./attacks.ts";
+import { OVERBOARD } from "./combat.ts";
 
 export type TechId = "light1" | "light2" | "light3" | "lunge" | "sweep" | "pommel" | "chop";
-export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust";
+export type ChainModId = "keen" | "lead" | "long" | "heavy-hand" | "salt-edge" | "burning-blade" | "twin" | "recoil" | "rust" | "long-reach" | "quickdraw" | "breach" | "overboard-push" | "uplift" | "hooked-blade" | "bosun-pause" | "refund";
 export type Slot = TechId | ChainModId | null;
 
 export const TECHNIQUES: Record<TechId, { name_ru: string; attack: AttackDef }> = {
@@ -27,7 +28,15 @@ export const CHAIN_MODS: Record<ChainModId, { name_ru: string; apply: (d: Attack
   "burning-blade": { name_ru: "Горящий клинок", apply: (d) => ({ ...d, burn: true }) }, // sets the man struck alight, and powder in its reach
   twin: { name_ru: "Двойник", apply: (d) => ({ ...d, twin: true }) }, // the blow comes twice
   recoil: { name_ru: "Отдача", apply: (d) => ({ ...d, recoil: true }) },
-  rust: { name_ru: "Ржавчина", apply: (d) => ({ ...d, bleed: true }) }, // a rusty notch in the edge: the wound bleeds // thrown while the smoke of a shot hangs: three times the knockback
+  rust: { name_ru: "Ржавчина", apply: (d) => ({ ...d, bleed: true }) }, // a rusty notch in the edge: the wound bleeds
+  "long-reach": { name_ru: "Длинная рука", apply: (d) => ({ ...d, reach: [d.reach[0], d.reach[1] + 16] as const, step: d.step + 0.4 }) }, // a long arm and a lean into it
+  quickdraw: { name_ru: "Быстрый замах", apply: (d) => ({ ...d, startup: Math.max(3, d.startup - 3) }) }, // out of the scabbard before the eye follows
+  breach: { name_ru: "Пробой", apply: (d) => ({ ...d, parryable: false }) }, // through the raised guard (D073: an unparryable blow of his passes a guard)
+  "overboard-push": { name_ru: "За борт", apply: (d) => ({ ...d, knockback: Math.max(d.knockback * 1.6 + 1, OVERBOARD.speed + 0.4) }) }, // thrown hard enough to carry a reeling man over a low rail
+  uplift: { name_ru: "Подъём", apply: (d) => ({ ...d, lift: true }) }, // takes him off his feet into the air
+  "hooked-blade": { name_ru: "Крюк в клинке", apply: (d) => ({ ...d, pull: true }) }, // the barb drags him in
+  "bosun-pause": { name_ru: "Пауза боцмана", apply: (d) => ({ ...d, hitstop: d.hitstop + 6, posture: d.posture + 20, blockPosture: d.blockPosture + 20, trauma: d.trauma + 0.1 }) }, // a held beat on the blade: the weight goes through
+  refund: { name_ru: "Возврат", apply: (d) => ({ ...d, refund: true }) }, // a clean hit loads an empty pistol // thrown while the smoke of a shot hangs: three times the knockback
 };
 
 export const CHAIN = {

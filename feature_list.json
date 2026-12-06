@@ -1639,7 +1639,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.quickdraw",
@@ -1652,7 +1652,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.recoil",
@@ -1691,7 +1691,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.uplift",
@@ -1704,7 +1704,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.breach",
@@ -1717,7 +1717,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.overboard-push",
@@ -1730,7 +1730,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.powder-charge",
@@ -1808,7 +1808,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.bosun-pause",
@@ -1821,7 +1821,7 @@
       "sound and animation present",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "mod.mirror",

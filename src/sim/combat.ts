@@ -189,6 +189,9 @@ export function playerStrikesFoe(w: World, p: Player, d: AttackDef, foe: Foe): v
   if (reeling && foe.bleedT <= 0 && carries(w, "moray-fang")) { openWound(w, foe); charmFired(w, "moray-fang"); }
   if (d.burn) setAlight(w, foe);
   if (d.bleed) openWound(w, foe);
+  if (d.lift && foe.state !== "stagger") { foe.vy = -4.6; foe.onGround = false; } // up off the planks: he comes down where he was thrown
+  if (d.pull) foe.vx = -dir * 2.6; // the barb drags him in to the hero's blade
+  if (d.refund && !p.loaded) { p.loaded = true; w.events.push({ t: "reloaded", x: p.x, y: p.y }); }
   // the sweep takes his feet: down for a long count, the heavy reaction, open to the next slot of the chain
   if (d.trip && foe.state === "hurt" && !foe.brain.tripped) { setState(foe, "hurt", HURT.heavyHitstun + HURT.tripExtra); foe.brain.tripped = true; foe.vy = -1.4; foe.onGround = false; w.events.push({ t: "trip", x: foe.x, y: foe.y }); }
 }

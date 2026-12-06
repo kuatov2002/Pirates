@@ -343,6 +343,38 @@ export const MODS: Record<string, ModRecord> = {
     id: "twin", name_ru: "Двойник", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "twin",
     desc_ru: "Следующий приём повторяется.", stacking: "none", testScenario: "mod-twin", hooks: {},
   },
+  "long-reach": {
+    id: "long-reach", name_ru: "Длинная рука", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "long-reach",
+    desc_ru: "Следующий приём достаёт дальше.", stacking: "none", testScenario: "mod-long-reach", hooks: {},
+  },
+  "quickdraw": {
+    id: "quickdraw", name_ru: "Быстрый замах", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "quickdraw",
+    desc_ru: "Следующий приём начинается быстрее.", stacking: "none", testScenario: "mod-quickdraw", hooks: {},
+  },
+  "breach": {
+    id: "breach", name_ru: "Пробой", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "breach",
+    desc_ru: "Следующий приём проходит сквозь блок и щит.", stacking: "none", testScenario: "mod-breach", hooks: {},
+  },
+  "overboard-push": {
+    id: "overboard-push", name_ru: "За борт", kind: "chain-modifier", tags: ["За бортом"], rarity: "rare", archetype: "rail", slot: "overboard-push",
+    desc_ru: "Следующий приём отбрасывает так, что у низкого борта враг летит за борт.", stacking: "none", testScenario: "mod-overboard-push", hooks: {},
+  },
+  "uplift": {
+    id: "uplift", name_ru: "Подъём", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "uplift",
+    desc_ru: "Следующий приём подбрасывает врага.", stacking: "none", testScenario: "mod-uplift", hooks: {},
+  },
+  "hooked-blade": {
+    id: "hooked-blade", name_ru: "Крюк в клинке", kind: "chain-modifier", tags: [], rarity: "common", archetype: "rigging", slot: "hooked-blade",
+    desc_ru: "Следующий приём подтягивает врага к герою.", stacking: "none", testScenario: "mod-hooked-blade", hooks: {},
+  },
+  "bosun-pause": {
+    id: "bosun-pause", name_ru: "Пауза боцмана", kind: "chain-modifier", tags: [], rarity: "rare", archetype: "blade", slot: "bosun-pause",
+    desc_ru: "Следующий приём держит долгую паузу и бьёт по равновесию наверняка.", stacking: "none", testScenario: "mod-bosun-pause", hooks: {},
+  },
+  "refund": {
+    id: "refund", name_ru: "Возврат", kind: "chain-modifier", tags: ["Пистоль"], rarity: "common", archetype: "pistol", slot: "refund",
+    desc_ru: "Следующий приём при попадании заряжает пустой пистоль.", stacking: "none", testScenario: "mod-refund", hooks: {},
+  },
   rust: {
     id: "rust", name_ru: "Ржавчина", kind: "chain-modifier", tags: [], rarity: "common", archetype: "blade", slot: "rust",
     desc_ru: "Следующий приём оставляет кровоточащую рану.", stacking: "none", testScenario: "mod-rust", hooks: {},
