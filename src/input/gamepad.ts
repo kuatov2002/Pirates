@@ -19,9 +19,24 @@ export function maskFromPad(buttons: readonly { pressed: boolean }[], axes: read
 }
 
 export class Gamepad {
+  private map: Record<ActionName, number[]> = DEFAULT_PAD;
+  private was = new Set<number>(); // buttons down at the last look (to find one newly pressed)
+
+  /** Put the actions on these buttons (the settings' rebinding). */
+  rebind(map: Record<ActionName, number[]>): void { this.map = map; }
+
   held(): number {
     let m = 0;
-    for (const p of navigator.getGamepads?.() ?? []) if (p && p.connected) m |= maskFromPad(p.buttons, p.axes);
+    for (const p of navigator.getGamepads?.() ?? []) if (p && p.connected) m |= maskFromPad(p.buttons, p.axes, this.map);
     return m;
+  }
+
+  /** A button newly pressed since the last call, if any (for rebinding in the settings). */
+  takeButton(): number | null {
+    let found: number | null = null;
+    const now = new Set<number>();
+    for (const p of navigator.getGamepads?.() ?? []) if (p && p.connected) p.buttons.forEach((b, i) => { if (b.pressed) { now.add(i); if (!this.was.has(i) && found === null) found = i; } });
+    this.was = now;
+    return found;
   }
 }

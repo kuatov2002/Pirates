@@ -1,0 +1,45 @@
+// g9.death-screen: a short expressive moment, an instant path to a new run, no stats. His fall plays out aboard (the
+// world's slow fall and the dark round him) and cannot be pressed through; then the chart, where his boat goes down
+// with a splash; a press after the hold takes him home stood on the yard by the bell, where one swing sets out again.
+import { describe, it, expect } from "vitest";
+import { startRun, stepFlow, DEATH_END, SAIL_FRAMES } from "../src/ui/runflow.ts";
+import { createHub } from "../src/sim/hub.ts";
+import { step } from "../src/sim/world.ts";
+import { A } from "../src/sim/actions.ts";
+
+describe("the end of a lost voyage", () => {
+  it("his fall plays out aboard, then the boat goes under with a splash, then a press takes him home", () => {
+    const fl = startRun(4);
+    stepFlow(fl, A.light); stepFlow(fl, 0);
+    for (let i = 0; i < SAIL_FRAMES + 2; i++) stepFlow(fl, 0);
+    const w = fl.world!;
+    w.player.hp = 0; w.phase = "dead"; w.phaseT = 0;
+    const seen: [number, string][] = [];
+    let home = -1;
+    for (let t = 0; t < DEATH_END.beat + DEATH_END.hold + 40 && home < 0; t++) {
+      if (fl.world) { w.phaseT++; } // (the world's own step counts its phase; here only the clock matters)
+      const s = stepFlow(fl, t % 2 ? A.light : 0); // (pressing all the while)
+      if (s === "home") home = t; else if (s) seen.push([t, s]);
+    }
+    expect(seen).toEqual([[DEATH_END.beat + DEATH_END.under, "seaSplash"]]);
+    expect(home).toBeGreaterThanOrEqual(DEATH_END.beat + DEATH_END.hold);
+    expect(home).toBeLessThan(DEATH_END.beat + DEATH_END.hold + 3); // and at once after the hold
+  });
+  it("the beat and the hold together stay short: under three seconds from the blow to the press", () => {
+    expect(DEATH_END.beat + DEATH_END.hold).toBeLessThanOrEqual(180);
+    expect(DEATH_END.under).toBeLessThan(DEATH_END.hold);
+  });
+  it("home from a lost voyage, he stands on the yard by the bell, and one swing rings it", () => {
+    const w = createHub(true), b = w.hub!.bell;
+    for (let i = 0; i < 20; i++) step(w, 0);
+    expect(w.player.y).toBe(b.y); // (still on the yard: he did not fall through it)
+    expect(Math.abs(w.player.x - b.x)).toBeLessThan(24);
+    let rang = false;
+    for (let i = 0; i < 40 && !rang; i++) { step(w, i === 0 ? A.light : 0); rang = w.events.some((e) => e.t === "shipBell"); }
+    expect(rang).toBe(true);
+  });
+  it("home from a won voyage (or at the start) he comes up the side as before, not at the bell", () => {
+    const at = createHub(true).player, plain = createHub().player;
+    expect(plain.y).not.toBe(at.y);
+  });
+});

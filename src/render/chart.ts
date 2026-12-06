@@ -3,7 +3,7 @@
 // the wind is pale streaks drifting across the whole chart; the hero's boat sits where he is and sails the leg he
 // chose. The stores are a row of barrels, his health the hearts, both top left.
 import type { RunFlow } from "../ui/runflow.ts";
-import { SAIL_FRAMES } from "../ui/runflow.ts";
+import { SAIL_FRAMES, DEATH_END } from "../ui/runflow.ts";
 import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
@@ -48,6 +48,29 @@ function barrel(ctx: CanvasRenderingContext2D, x: number, y: number, full: boole
   ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, 6, 8);
   ctx.fillStyle = full ? C.wood2 : C.wood0; ctx.fillRect(x, y, 4, 6);
   ctx.fillStyle = full ? C.wood4 : C.wood1; ctx.fillRect(x, y + 1, 4, 1); ctx.fillRect(x, y + 4, 4, 1);
+}
+
+/** His boat on the chart at (x, y), `d` px down into the water (what is under the waterline is not drawn), her mast
+ * leaning as she goes. */
+function boat(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
+  const wl = y + 3, lean = Math.floor(d / 3);
+  const part = (col: string, ax: number, ay: number, w: number, h: number, leans: boolean) => {
+    ctx.fillStyle = col;
+    for (let j = 0; j < h; j++) if (d === 0 || ay + d + j < wl) ctx.fillRect(ax - (leans ? Math.round(lean * (1 - j / h)) : 0), ay + d + j, w, 1);
+  };
+  part(C.ink, x - 5, y, 11, 3, false); part(C.ink, x, y - 7, 1, 7, true);
+  part(C.wood3, x - 4, y, 9, 2, false);
+  part(C.red2, x + 1, y - 7, 4, 3, true);
+}
+/** A lost voyage: lit in the dark of the chart, his boat goes down where she was; then the rings and the last air. */
+function sinking(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, tick: number) {
+  const wl = y + 3, under = DEATH_END.under, u = Math.min(1, t / under);
+  boat(ctx, x, y, Math.round(u * u * 11));
+  ctx.fillStyle = C.sea4; ctx.fillRect(x - 9, wl, 19, 1); // the water she lies on
+  if (t < under) return;
+  const g = t - under;
+  for (const [r0, col] of [[0, C.sea5], [8, C.sea4]] as const) { const r = Math.floor((g - r0) / 3); if (r > 0 && r < 14) { ctx.fillStyle = col; ctx.fillRect(x - r - 2, wl + 1, 3, 1); ctx.fillRect(x + r, wl + 1, 3, 1); } } // the rings, out along the water
+  if (g < 36) { ctx.fillStyle = C.sea5; for (let k = 0; k < 3; k++) { const a = (g + k * 11) % 18; ctx.fillRect(x - 2 + k * 2 + (((tick >> 3) + k) % 2), wl - 1 - Math.floor(a / 3), 1, 1); } } // the last air coming up
 }
 
 export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: number): void {
@@ -111,9 +134,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   let bp = start;
   if (fl.sailing) { const b = nodeXY(fl, fl.sailing.to), t = fl.sailing.t / SAIL_FRAMES; bp = { x: start.x + (b.x - start.x) * t, y: start.y + (b.y - start.y) * t + Math.sin(tick / 5) }; }
   const bx = Math.round(bp.x), by = Math.round(bp.y) + 10;
-  ctx.fillStyle = C.ink; ctx.fillRect(bx - 5, by, 11, 3); ctx.fillRect(bx, by - 7, 1, 7);
-  ctx.fillStyle = C.wood3; ctx.fillRect(bx - 4, by, 9, 2);
-  ctx.fillStyle = C.red2; ctx.fillRect(bx + 1, by - 7, 4, 3);
+  if (run.state !== "dead") boat(ctx, bx, by, 0);
   // the stores and the hero's health
   // the purse: a row of coins under the stores, new ones blinking
   for (let i = 0; i < run.gold && i < 30; i++) {
@@ -138,6 +159,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     ctx.globalAlpha = 0.6; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
     // the end of a voyage: the boat sunk; a won one has its own sequence (render/voyageend.ts)
     if (run.state === "won") { drawVoyageEnd(ctx, fl, tick); return; }
-    else { ctx.fillStyle = C.sea4; for (let i = 0; i < 9; i++) ctx.fillRect(W / 2 - 8 + i * 2, H / 2 + (i % 2), 1, 1); }
+    // (at 3x, round where she was: the moment the voyage ended, not a mark on a map)
+    else { ctx.setTransform(3, 0, 0, 3, -2 * bx, -2 * by); sinking(ctx, bx, by, fl.endT, tick); ctx.setTransform(1, 0, 0, 1, 0, 0); }
   }
 }

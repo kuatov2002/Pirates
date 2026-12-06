@@ -7,15 +7,23 @@ import { wareIcon } from "./port.ts";
 import { SHIP_ICONS, SHIP_PAL } from "./chart.ts";
 import type { Ware } from "../ui/port.ts";
 import type { TechId, ChainModId } from "../data/chain.ts";
+import type { TrophyId } from "../data/trophies.ts";
 import { C } from "./scene.ts";
 import { W } from "./screen.ts";
 
-function asWare(u: Unlock, j: Journal): Ware | null {
+function asWare(u: Unlock, keepsake: TrophyId | null): Ware | null {
   if (u.kind === "talisman") return { kind: "talisman", id: u.id };
   if (u.kind === "tech") return { kind: "tech", id: u.id as TechId };
   if (u.kind === "chainMod") return { kind: "chainMod", id: u.id as ChainModId };
   if (u.kind !== "heirloom") return null;
-  return u.id === "purse" ? { kind: "coins" } : u.id === "hanger" ? { kind: "slot" } : u.id === "keepsake" ? { kind: "trophy", id: j.keepsake ?? "thrust" } : { kind: "stores" };
+  return u.id === "purse" ? { kind: "coins" } : u.id === "hanger" ? { kind: "slot" } : u.id === "keepsake" ? { kind: "trophy", id: keepsake ?? "thrust" } : { kind: "stores" };
+}
+
+/** What a log entry opens, in its own colours, in a 14 px cell at (x, y): a charm, a blow, a kind of ship, an heirloom. */
+export function drawUnlock(ctx: CanvasRenderingContext2D, u: Unlock, keepsake: TrophyId | null, x: number, y: number): void {
+  const ware = asWare(u, keepsake);
+  if (ware) wareIcon(ctx, ware, x, y);
+  else SHIP_ICONS[u.id]?.forEach((row, jj) => { for (let k = 0; k < row.length; k++) { const c = SHIP_PAL[row[k]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + k, y + 1 + jj, 1, 1); } } });
 }
 
 export function drawJournal(ctx: CanvasRenderingContext2D, j: Journal, tick: number): void {
@@ -31,9 +39,7 @@ export function drawJournal(ctx: CanvasRenderingContext2D, j: Journal, tick: num
     ctx.fillStyle = C.ink; ctx.fillRect(x + 2, y + 2, 14, 14);
     const before = ctx.globalAlpha;
     if (!done) ctx.globalAlpha = 0.22; // a place waiting to be filled
-    const ware = asWare(e.unlock, j);
-    if (ware) wareIcon(ctx, ware, x + 3, y + 3);
-    else SHIP_ICONS[e.unlock.id]?.forEach((row, jj) => { for (let k = 0; k < row.length; k++) { const c = SHIP_PAL[row[k]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + 3 + k, y + 4 + jj, 1, 1); } } });
+    drawUnlock(ctx, e.unlock, j.keepsake, x + 3, y + 3);
     ctx.globalAlpha = before;
     // the newest deed glints
     if (done && j.deeds[j.deeds.length - 1] === e.id && (tick >> 3) % 2) { ctx.fillStyle = C.gold2; ctx.fillRect(x, y, 18, 1); ctx.fillRect(x, y + 17, 18, 1); }

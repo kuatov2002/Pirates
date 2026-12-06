@@ -41,3 +41,6 @@ export const trophyFor = (type: string, attack: string): TrophyId | undefined =>
 
 /** The (first) trophy an enemy type can teach, and the attack of his that must be perfect-parried to read it. */
 export const trophyOf = (type: string): TrophyId | undefined => (Object.keys(TROPHIES) as TrophyId[]).find((k) => TROPHIES[k].from.type === type);
+
+/** The three flagship captains' blows, by whose emblem (0 admiral, 1 abbot, 2 commodore) they glint from at the voyage's end. */
+export const CAPTAIN_OF: Partial<Record<TrophyId, 0 | 1 | 2>> = { anchor: 0, bosun: 0, censer: 1, vault: 1, rod: 2, stance: 2 };

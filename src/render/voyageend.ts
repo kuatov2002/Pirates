@@ -1,26 +1,56 @@
 // The end of a won voyage, after the third flagship: no words, no tally. Out of the dark, dusk at sea; the three
 // captains he felled come up one by one, each with his own voice (the admiral's horn, the abbot's great bell, the
-// commodore's far thunder); under them, in two gold frames, the blows he carries home (a blow taken from one of them
-// glints down from his emblem; a slot he left empty stays dark); then his ship comes in from the edge under the dawn
-// and eases in under the harbour light, which answers; if the voyage opened something in his log, it is waiting on the
-// quay. A press, once she is in, takes him home (VOYAGE_WON). One scale for the scene, one for the icons.
+// commodore's lightning, with its bolt); under them, in two gold frames, the blows he carries home (a blow taken from
+// one of them glints down from his emblem; a slot he left empty stays dark); then his ship comes in from the edge under
+// the dawn and eases in under the harbour light, which answers; whatever the voyage opened in his log lands in the
+// log's own cells, each glinting from where it was won (a flagship's captain, or his ship). Every beat's frame arrives
+// first; its picture snaps in whole, with a flash, on the frame its sound plays. A press, once she is in and all has
+// landed, takes him home (wonHold). One scale for the scene, one for the icons.
 import type { RunFlow } from "../ui/runflow.ts";
-import { END } from "../ui/runflow.ts";
+import { END, endUnlocks, unlockLands } from "../ui/runflow.ts";
 import { TROPHY_ICONS, ICON_COLORS } from "./icons.ts";
-import { TROPHY_SLOTS, type TrophyId } from "../data/trophies.ts";
-import { wareIcon } from "./port.ts";
+import { TROPHY_SLOTS, CAPTAIN_OF } from "../data/trophies.ts";
+import type { Unlock } from "../data/journal.ts";
+import { drawUnlock } from "./journal.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 
 const CAPTAINS = ["anchor", "censer", "rod"] as const; // one blow of each captain: his emblem here
-const OWNER: Partial<Record<TrophyId, number>> = { anchor: 0, bosun: 0, censer: 1, vault: 1, rod: 2, stance: 2 }; // whose emblem a taken blow glints from
-const ICON = 3, LIGHT_X = W - 46, HORIZON = 160;
+const DEED_CAPTAIN: Record<string, number> = { flagship: 0, skerries: 1, voyage: 2 }; // a flagship's deed glints from her captain
+const ICON = 3, LIGHT_X = W - 46, HORIZON = 160, FRAME = 27, SUN_X = W - 120;
+
+/** Where each beat sits: a captain's emblem, a carried blow's frame, a cell of what was opened (n of them). */
+export const captainBox = (i: number) => ({ x: W / 2 - 73 + i * 60, y: 30, size: FRAME });
+export const carriedBox = (i: number) => ({ x: W / 2 - 34 + i * 40, y: 76, size: FRAME });
+export function unlockBox(i: number, n: number) {
+  const s = n <= 4 ? ICON : 2, size = 14 * s + 4, gap = 8; // (more than four would not fit across at 3x: then 2x)
+  return { x: Math.round(W / 2 - (n * (size + gap) - gap) / 2) + i * (size + gap), y: HORIZON - 4 - size, size, s };
+}
 
 function pixels(ctx: CanvasRenderingContext2D, rows: readonly string[], x: number, y: number, scale = 1) {
   rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = ICON_COLORS[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i * scale, y + j * scale, scale, scale); } } });
 }
-function frame(ctx: CanvasRenderingContext2D, x: number, y: number, rim: string) {
-  ctx.fillStyle = C.ink; ctx.fillRect(x - 2, y - 2, 31, 31); ctx.fillStyle = rim; ctx.fillRect(x - 1, y - 1, 29, 29); ctx.fillStyle = C.sea0; ctx.fillRect(x, y, 27, 27);
+function frame(ctx: CanvasRenderingContext2D, x: number, y: number, rim: string, size = FRAME, fill: string = C.sea0) {
+  ctx.fillStyle = C.ink; ctx.fillRect(x - 2, y - 2, size + 4, size + 4); ctx.fillStyle = rim; ctx.fillRect(x - 1, y - 1, size + 2, size + 2); ctx.fillStyle = fill; ctx.fillRect(x, y, size, size);
+}
+/** A beat landing: its frame filled with light for 2 frames, then a gold line above and below it for 6. */
+function land(ctx: CanvasRenderingContext2D, x: number, y: number, since: number, size = FRAME, light: string = C.gold3) {
+  if (since < 2) { ctx.fillStyle = light; ctx.fillRect(x, y, size, size); }
+  if (since < 6) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 3, y - 3, size + 6, 1); ctx.fillRect(x - 3, y + size + 2, size + 6, 1); }
+}
+/** A frame arriving before its beat: sliding down 8 px into place (opaque: a translucent frame read olive on the gold). */
+const arriving = (t: number, beat: number) => Math.max(0, Math.round(((beat - t) / END.rise) * 8));
+/** A star of light on its way from (fx, fy) to (tx, ty), u of the way. */
+function star(ctx: CanvasRenderingContext2D, fx: number, fy: number, tx: number, ty: number, u: number) {
+  const gx = Math.round(fx + (tx - fx) * u), gy = Math.round(fy + (ty - fy) * u);
+  ctx.fillStyle = C.gold2; ctx.fillRect(gx - 1, gy - 3, 3, 7); ctx.fillRect(gx - 3, gy - 1, 7, 3); ctx.fillStyle = C.gold3; ctx.fillRect(gx - 1, gy - 1, 3, 3);
+}
+/** The bounds of an unlock's picture at 1x, to centre it in its cell. */
+function bounds(u: Unlock, keepsake: RunFlow["keepsake"]) {
+  let x0 = 99, y0 = 99, x1 = 0, y1 = 0;
+  const rec = { fillStyle: "", fillRect: (x: number, y: number, w: number, h: number) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); } };
+  drawUnlock(rec as unknown as CanvasRenderingContext2D, u, keepsake, 0, 0);
+  return { x0, y0, w: x1 - x0, h: y1 - y0 };
 }
 /** Where his ship is at end-frame t: from just off the left edge, easing in under the light (null before she sails). */
 export function shipAt(t: number): number | null {
@@ -30,40 +60,49 @@ export function shipAt(t: number): number | null {
 }
 
 export function drawVoyageEnd(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: number): void {
-  const t = fl.endT, dawn = Math.min(1, Math.max(0, (t - END.dawn) / END.sail)), arrived = t >= END.ship + END.sail;
+  const t = fl.endT, dawn = Math.min(1, Math.max(0, (t - END.dawn) / END.sail)), inAt = END.ship + END.sail, arrived = t >= inAt;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  // the sky: dusk navy warming to dawn, rose high up and gold at the horizon
+  // the sky: dusk navy warming to dawn
   ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = dawn * 0.55; ctx.fillStyle = C.sea2; ctx.fillRect(0, 0, W, HORIZON); ctx.globalAlpha = 1;
-  for (let y = 0; y < 60; y += 2) { ctx.globalAlpha = dawn * 0.5 * (1 - y / 60); ctx.fillStyle = y < 20 ? C.gold2 : C.red2; ctx.fillRect(0, HORIZON - 2 - y, W, 2); }
-  ctx.globalAlpha = 1;
+  // the glow: opaque bands that climb as the dawn comes (gold on the water's edge, then gold1, then rose in alternate
+  // rows; thin, so the sun stands out of it), and brighter under the sun itself, so it is a glow, not a banner
+  for (let y = 0; y < 24; y += 2) if (dawn * 26 > y + 2 && (y < 10 || (y / 2) % 2 === 0)) {
+    ctx.fillStyle = y < 4 ? C.gold2 : y < 10 ? C.gold1 : C.red2; ctx.fillRect(0, HORIZON - 2 - y, W, 2);
+    if (y < 10) { const wd = 120 - y * 10; ctx.fillStyle = y < 4 ? C.gold3 : C.gold2; ctx.fillRect(SUN_X - wd / 2, HORIZON - 2 - y, wd, 2); }
+  }
   // the sun up out of the sea: red-rimmed while it is low, gold as it climbs
   const sy = HORIZON + 14 - Math.round(dawn * 52), low = dawn < 0.5;
-  for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) { const r = x * x + y * y; if (r > 121 || sy + y >= HORIZON) continue; ctx.fillStyle = r > 72 ? (low ? C.red2 : C.gold1) : r > 40 ? C.gold2 : C.gold3; ctx.fillRect(W - 120 + x, sy + y, 1, 1); }
+  for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) { const r = x * x + y * y; if (r > 121 || sy + y >= HORIZON) continue; ctx.fillStyle = r > 72 ? (low ? C.red2 : C.gold1) : r > 40 ? C.gold2 : C.gold3; ctx.fillRect(SUN_X + x, sy + y, 1, 1); }
   // the sea, its swell catching the light, and the sun's road on it
   ctx.fillStyle = C.sea1; ctx.fillRect(0, HORIZON, W, H - HORIZON);
   for (let k = 0; k < 40; k++) { const x = (k * 53 + Math.floor(tick / 3) * (k % 2 ? 1 : -1)) % W, y = HORIZON + 4 + ((k * 17) % 100); ctx.fillStyle = k % 3 ? C.sea2 : dawn > 0.4 ? C.gold1 : C.sea3; ctx.fillRect((x + W) % W, y, 3 + (k % 4), 1); }
-  ctx.globalAlpha = 0.55 * dawn; ctx.fillStyle = C.gold2; for (let k = 0; k < 12; k++) ctx.fillRect(W - 128 + ((k * 7) % 18), HORIZON + 3 + k * 3, 5 + (k % 3) * 4, 1); ctx.globalAlpha = 1;
-  // the harbour: a low headland, its quay and its light (flashing gold, and brighter as she comes in under it)
+  if (dawn > 0.3) { ctx.fillStyle = C.gold2; for (let k = 0; k < 12; k++) if ((k + (tick >> 4)) % 3) ctx.fillRect(SUN_X - 8 + ((k * 7) % 18), HORIZON + 3 + k * 3, 5 + (k % 3) * 4, 1); }
+  // the harbour: a low headland, its quay and its light (flashing gold; as she comes in under it, it answers in rays)
   ctx.fillStyle = C.ink; ctx.fillRect(LIGHT_X - 22, HORIZON - 8, W - LIGHT_X + 22, 10); ctx.fillRect(LIGHT_X - 3, HORIZON - 30, 6, 22);
-  const answer = arrived && t - (END.ship + END.sail) < 40;
+  const answer = arrived && t - inAt < 40;
   ctx.fillStyle = answer ? C.steel3 : (tick >> 4) % 2 ? C.gold3 : C.gold2; ctx.fillRect(LIGHT_X - 2, HORIZON - 34, 4, 4);
-  if (answer) { ctx.globalAlpha = 0.5; ctx.fillStyle = C.gold3; ctx.fillRect(LIGHT_X - 14, HORIZON - 33, 28, 2); ctx.globalAlpha = 1; }
-  // the captains he felled, one by one
-  const ex = (i: number) => W / 2 - 60 + i * 60 - 13;
+  if (answer && (t - inAt) % 8 < 5) { ctx.fillStyle = C.gold3; ctx.fillRect(LIGHT_X - 14, HORIZON - 32, 10, 1); ctx.fillRect(LIGHT_X + 4, HORIZON - 32, 10, 1); ctx.fillRect(LIGHT_X - 9, HORIZON - 36, 5, 1); ctx.fillRect(LIGHT_X + 4, HORIZON - 36, 5, 1); }
+  // the captains he felled, one by one: each frame arrives, then his emblem snaps in with his voice
   CAPTAINS.forEach((id, i) => {
-    const at = END.captain + i * END.gap; if (t < at) return;
-    const k = Math.min(1, (t - at) / 12), x = ex(i), y = 30 - Math.round((1 - k) * 8);
-    ctx.globalAlpha = k; frame(ctx, x, y, C.gold0); pixels(ctx, TROPHY_ICONS[id], x, y, ICON); ctx.globalAlpha = 1;
-    if (t - at < 6) { ctx.fillStyle = C.gold3; ctx.fillRect(x - 3, y - 3, 33, 1); ctx.fillRect(x - 3, y + 29, 33, 1); } // the stroke
+    const beat = END.captain + i * END.gap; if (t < beat - END.rise) return;
+    const b = captainBox(i), y = b.y - arriving(t, beat);
+    frame(ctx, b.x, y, C.gold0);
+    if (t < beat) return;
+    pixels(ctx, TROPHY_ICONS[id], b.x, y, ICON);
+    land(ctx, b.x, y, t - beat, FRAME, i === 2 ? C.steel3 : C.gold3);
+    // the commodore's voice is lightning: it comes down out of the sky onto his frame, as his rod's did on the deck
+    if (i === 2 && t - beat < 3) { ctx.fillStyle = C.steel3; let x = b.x + 14; for (let yy = 0; yy < y - 2; yy += 4) { ctx.fillRect(x, yy, 1, 4); x += ((yy >> 2) % 2 ? -2 : 2); } }
   });
   // what he carries home: two frames, the same size as theirs, his blows in gold (a slot he left empty stays dark)
-  if (t >= END.carried) for (let i = 0; i < TROPHY_SLOTS; i++) {
-    const id = fl.build.trophies[i], x = W / 2 - 34 + i * 40, y = 76, k = Math.min(1, (t - END.carried) / 12);
-    ctx.globalAlpha = k; frame(ctx, x, y, id ? C.gold2 : C.wood0); if (id) pixels(ctx, TROPHY_ICONS[id], x, y, ICON); ctx.globalAlpha = 1;
-    // taken from one of them: a glint runs down from his emblem to it
-    const own = id ? OWNER[id] : undefined, g = t - END.carried;
-    if (own !== undefined && g < 24) { const fx = ex(own) + 13, fy = 58, tx = x + 13, ty = y - 2, u = g / 24; ctx.fillStyle = C.gold3; ctx.fillRect(Math.round(fx + (tx - fx) * u) - 1, Math.round(fy + (ty - fy) * u) - 1, 3, 3); }
+  if (t >= END.carried - END.rise) for (let i = 0; i < TROPHY_SLOTS; i++) {
+    const id = fl.build.trophies[i], b = carriedBox(i), y = b.y - arriving(t, END.carried);
+    frame(ctx, b.x, y, id ? C.gold2 : C.wood0);
+    if (!id) continue;
+    // taken from one of them: a glint runs down from his emblem, and the blow is there only once it lands
+    const own = CAPTAIN_OF[id], lands = END.carried + (own === undefined ? 0 : END.glint);
+    if (t >= lands) { pixels(ctx, TROPHY_ICONS[id], b.x, y, ICON); land(ctx, b.x, y, t - lands); }
+    else if (own !== undefined && t >= END.carried) { const c = captainBox(own); star(ctx, c.x + 13, c.y + 28, b.x + 13, b.y + 13, (t - END.carried) / END.glint); }
   }
   // his ship: in from the edge, easing in under the light; drawn at the scene's own scale, her masthead clear of the frames
   const sx = shipAt(t);
@@ -72,17 +111,27 @@ export function drawVoyageEnd(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: 
     ctx.fillStyle = C.ink; ctx.fillRect(x - 16, y - 5, 34, 6); ctx.fillRect(x - 13, y - 8, 7, 3); ctx.fillRect(x + 12, y - 7, 6, 2);
     ctx.fillStyle = C.wood1; ctx.fillRect(x - 15, y - 4, 32, 2);
     ctx.fillStyle = C.ink; ctx.fillRect(x, y - 34, 1, 29); ctx.fillRect(x - 10, y - 28, 21, 1);
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 10, y - 28, 20, 13); ctx.fillRect(x - 8, y - 16, 16, 10); // the sails' edge: they never melt into the sun
     ctx.fillStyle = dawn > 0.3 ? C.wood4 : C.steel1; ctx.fillRect(x - 9, y - 27, 18, 11); ctx.fillRect(x - 7, y - 15, 14, 8);
     ctx.fillStyle = C.wood3; ctx.fillRect(x - 9, y - 27, 18, 1);
     ctx.fillStyle = C.red2; ctx.fillRect(x + 1, y - 37, 5, 2); // his pennant
-    if (!arrived) { ctx.globalAlpha = 0.5; ctx.fillStyle = C.sea4; ctx.fillRect(x - 26, y + 1, 9, 1); ctx.fillRect(x - 36, y + 2, 7, 1); ctx.globalAlpha = 1; } // her wake
+    if (!arrived) { ctx.fillStyle = C.sea4; ctx.fillRect(x - 26, y + 1, 9, 1); ctx.fillRect(x - 36, y + 2, 7, 1); } // her wake
   }
-  // what the voyage opened in his log, waiting on the quay as she comes in
-  if (arrived && fl.deeds.includes("voyage") && fl.locked.has("tech:corkscrew")) {
-    const k = Math.min(1, (t - END.ship - END.sail) / 20); ctx.globalAlpha = k;
-    ctx.fillStyle = C.gold2; ctx.fillRect(LIGHT_X - 22, HORIZON - 30, 20, 20); ctx.fillStyle = C.ink; ctx.fillRect(LIGHT_X - 21, HORIZON - 29, 18, 18);
-    wareIcon(ctx, { kind: "tech", id: "corkscrew" }, LIGHT_X - 20, HORIZON - 28); ctx.globalAlpha = 1;
-  }
+  // what the voyage opened in his log: the log's own cells (wood rim, as on its page) rise as she comes in; each one's
+  // glint comes from where it was won (a flagship's captain, or his ship) and the thing snaps in with the log's sound
+  const opened = endUnlocks(fl), cellsAt = inAt + END.rise;
+  if (opened.length && t >= inAt) opened.forEach((e, i) => {
+    const b = unlockBox(i, opened.length), y = b.y + Math.round(Math.max(0, cellsAt - t) / END.rise * 10), at = unlockLands(i);
+    frame(ctx, b.x, y, C.wood3, b.size, C.sea2);
+    if (t >= at) {
+      const bd = bounds(e.unlock, fl.keepsake), ox = Math.floor((14 - bd.w) / 2) - bd.x0, oy = Math.floor((14 - bd.h) / 2) - bd.y0;
+      ctx.setTransform(b.s, 0, 0, b.s, b.x + 2 + ox * b.s, y + 2 + oy * b.s); drawUnlock(ctx, e.unlock, fl.keepsake, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      land(ctx, b.x, y, t - at, b.size);
+    } else if (t >= at - END.glint) {
+      const c = DEED_CAPTAIN[e.id], from = c === undefined ? { x: (shipAt(t) ?? LIGHT_X - 34), y: HORIZON - 12 } : { x: captainBox(c).x + 13, y: captainBox(c).y + 28 };
+      star(ctx, from.x, from.y, b.x + b.size / 2, b.y + b.size / 2, (t - (at - END.glint)) / END.glint);
+    }
+  });
   // out of the dark: the fight's last frame gives way to the sea
   if (t < END.fade) { ctx.globalAlpha = 1 - t / END.fade; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }

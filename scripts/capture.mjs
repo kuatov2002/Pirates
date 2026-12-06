@@ -53,7 +53,7 @@ for (const id of ids) {
         if (op === "foe" && at === f) s.forceFoe(a);
         if (op === "set" && at === f) s.set(a, b);
         if (op === "bot" && at === f) s.bot(a, b, c);
-        if (op === "menu" && at === f) s.menu(a);
+        if (op === "menu" && at === f) s.menu(a, b ?? null, c ?? null); // (b, c: a raw key or pad button, for the articles' rebinding)
         if (op === "give" && at === f) s.give(a);
         if (op === "resume" && at === f) s.resume();
         if (op === "log" && at === f) s.log(a, b);

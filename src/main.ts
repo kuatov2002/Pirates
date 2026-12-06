@@ -6,7 +6,9 @@ import { fitCanvas } from "./render/screen.ts";
 import { A } from "./sim/actions.ts";
 import { openMenu, stepMenu, type ChainMenu } from "./ui/chainmenu.ts";
 import { drawChainMenu } from "./render/chainui.ts";
-import { startRun, stepFlow, type RunFlow } from "./ui/runflow.ts";
+import { startRun, stepFlow, lastFight, AFTER_WIN, END, type RunFlow } from "./ui/runflow.ts";
+import { C } from "./render/scene.ts";
+import { W, H } from "./render/screen.ts";
 import { drawChart } from "./render/chart.ts";
 import { drawPort } from "./render/port.ts";
 import { loadVoyage, saveVoyage, voyageKey } from "./ui/save.ts";
@@ -16,6 +18,8 @@ import { loadJournal, saveJournal, lockedBy, recordDeeds, type Journal } from ".
 import { drawJournal } from "./render/journal.ts";
 import { heirloomWares, apply, type Ware } from "./ui/port.ts";
 import type { Reward } from "./ui/reward.ts";
+import { loadPrefs, savePrefs, openArticles, stepArticles, type Prefs, type Articles } from "./ui/settings.ts";
+import { drawSettings } from "./render/settings.ts";
 
 const STEP_MS = 1000 / 60;
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
@@ -27,6 +31,11 @@ addEventListener("resize", () => fitCanvas(canvas));
 const keyboard = new Keyboard(window);
 const pad = new Gamepad();
 const presenter = new Presenter();
+/** The ship's articles put to work: the keys and buttons on the inputs, the levels on the presenter and its sound. */
+function applyPrefs(p: Prefs): void {
+  keyboard.rebind(p.keys); pad.rebind(p.pad);
+  presenter.settings.shake = p.shake; presenter.settings.flash = p.flash; presenter.sfx.volume = p.sfx;
+}
 
 export interface Game {
   world: World;
@@ -40,13 +49,16 @@ export interface Game {
   journal: Journal; // the ship's log (meta, kept between sessions)
   heirlooms: Reward | null; // the old chest in the hold, open: its heirlooms laid out to choose from
   heirloom: Ware | null; // the one taken, for the next new voyage
+  prefs: Prefs; // the ship's articles: the player's settings, kept between sessions
+  articles: Articles | null; // the articles open (from the chain at rest, up): they take the keys
 }
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
 const query = new URLSearchParams(location.search);
 // otherwise the hero is aboard his own ship (the hub): the voyage, kept or new, starts at its bell
 const journal = loadJournal(localStorage);
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null };
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null };
+applyPrefs(game.prefs);
 let keptAs = "";
 
 /** One step of a voyage: the chart and its legs, or the ship being fought on. */
@@ -57,20 +69,30 @@ export function runStep(g: Game, held: number): void {
   // deeds done write themselves into the ship's log at once
   if (recordDeeds(g.journal, fl.deeds, fl.keepsake)) saveJournal(localStorage, g.journal);
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
-  if (s === "home") { g.flow = null; g.world = createHub(); g.prev.clear(); return; }
+  // (after a death he comes home stood by the bell: one swing and he sets out again)
+  if (s === "home") { g.flow = null; g.world = createHub(fl.run.state === "dead"); g.prev.clear(); return; }
   const key = voyageKey(fl);
   if (key !== keptAs) { keptAs = key; saveVoyage(localStorage, fl); } // written only when the voyage moves on
   if (fl.world) {
     if (g.world !== fl.world) { g.world = fl.world; g.prev.clear(); }
-    simStep(g, held);
+    simStep(g, fl.world.phase === "dead" ? 0 : held); // (his fall is not to be pressed through: the world's own restart is for the practice deck)
   }
 }
 
-/** Outside the sim: pause toggles the chain at rest; while it is open its keys work the chain instead of the hero.
- * The open heirloom chest takes the keys the same way: left and right look, light or jump takes one. */
-export function menuStep(g: Game, held: number): boolean {
+/** Outside the sim: pause toggles the chain at rest; while it is open its keys work the chain instead of the hero, and
+ * up opens the ship's articles over it (the settings; pause closes them again, back to the chain). The open heirloom
+ * chest takes the keys the same way: left and right look, light or jump takes one. `key`, `button`: the raw key or
+ * pad button newly pressed this step, for the articles' rebinding (taken every step, so none is left over). */
+export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button = pad.takeButton()): boolean {
   const pressed = held & ~g.lastHeld;
   g.lastHeld = held;
+  if (g.articles) {
+    const s = stepArticles(g.articles, g.prefs, pressed, key, button);
+    if (s === "close") { g.articles = null; g.presenter.uiSound("uiDrop"); }
+    else if (s) g.presenter.uiSound(s);
+    if (s) { applyPrefs(g.prefs); savePrefs(localStorage, g.prefs); }
+    return true;
+  }
   if (g.heirlooms) {
     const rw = g.heirlooms, dir = (pressed & A.right ? 1 : 0) - (pressed & A.left ? 1 : 0);
     if (dir) { rw.cursor = (rw.cursor + dir + rw.wares.length) % rw.wares.length; g.presenter.uiSound("uiMove"); }
@@ -79,6 +101,7 @@ export function menuStep(g: Game, held: number): boolean {
   }
   if (pressed & A.pause && g.world.phase !== "board") { g.menu = g.menu ? null : openMenu(); g.presenter.uiSound(g.menu ? "uiPick" : "uiDrop"); return true; }
   if (!g.menu) return false;
+  if (pressed & A.up && !g.menu.carrying) { g.articles = openArticles(); g.presenter.uiSound("uiPick"); return true; }
   const s = stepMenu(g.menu, g.world.build.chain, pressed);
   if (s) g.presenter.uiSound(s);
   return true;
@@ -110,10 +133,14 @@ export function render(g: Game, alpha: number): void {
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
   if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
   g.presenter.draw(ctx, g.world, g.prev, alpha);
+  // the last flagship taken: the fight fades out to the voyage's end, which comes up out of the same dark
+  const fw = g.flow?.world, out = fw?.phase === "won" && lastFight(g.flow!) ? (fw.phaseT - AFTER_WIN) / END.out : 0;
+  if (out > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, out); ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   if (g.heirlooms) drawReward(ctx, g.heirlooms, g.presenter.ticks());
   // stood at the lectern on his own ship, the hero has the log open
   const book = g.world.hub?.book;
   if (book && !g.heirlooms && Math.abs(g.world.player.x - book.x) < 18 && Math.abs(g.world.player.y - book.y) < 4) drawJournal(ctx, g.journal, g.presenter.ticks());
+  if (g.articles) { drawSettings(ctx, g.prefs, g.articles, g.presenter.ticks()); return; }
   if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos, inks: g.world.build.inks });
 }
 

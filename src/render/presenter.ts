@@ -94,7 +94,7 @@ export class Presenter {
   /** A new level: repaint its static picture and size the camera's world. */
   setLevel(level: Level): void {
     this.level = level;
-    this.mortarSeen = false; this.smokeAt = null; this.look = null; // (a new ship: her first shell, her smoke, nothing looked at yet)
+    this.mortarSeen = false; this.smokeAt = null; this.look = null; this.deathFade = 0; // (a new ship: her first shell, her smoke, nothing looked at yet, not dark)
     this.backdrop = level.ship ? paintShip(level, level.ship) : paintBackdrop();
     this.worldSize = { w: level.w, h: level.h };
     this.cam = { x: Math.max(0, level.playerStart - W / 2), y: Math.max(0, level.h - H) };
@@ -111,7 +111,7 @@ export class Presenter {
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
   /** (won: the way home after a won voyage has its own bell; after a death it is the restart) */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "farStrike" | "taken", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop"): void { this.snd(name, W / 2); }

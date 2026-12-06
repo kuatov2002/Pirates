@@ -83,11 +83,11 @@ export function installDevHook(game: Game): void {
       return m.name_ru;
     },
     /** Work the chain at rest as a player would: press these actions for one step, then release. */
-    menu: (action: ActionName | ActionName[]) => {
+    menu: (action: ActionName | ActionName[], key: string | null = null, button: number | null = null) => {
       const mask = (Array.isArray(action) ? action : [action]).reduce((m, a) => m | A[a], 0);
-      menuStep(game, mask); menuStep(game, 0);
+      menuStep(game, mask, key, button); menuStep(game, 0, null, null);
       render(game, 1);
-      return { open: !!game.menu, cursor: game.menu?.cursor ?? -1, carrying: game.menu?.carrying ?? false, chain: [...game.world.build.chain] };
+      return { open: !!game.menu, cursor: game.menu?.cursor ?? -1, carrying: game.menu?.carrying ?? false, chain: [...game.world.build.chain], articles: game.articles ? { ...game.articles } : null, prefs: structuredClone(game.prefs) };
     },
     press: (action: ActionName | ActionName[], frames = 1) => {
       const mask = (Array.isArray(action) ? action : [action]).reduce((m, a) => m | A[a], 0);
@@ -109,7 +109,8 @@ export function installDevHook(game: Game): void {
       // "flow.<path>": the voyage's state (the chart, the purse, the quay) rather than the deck's
       let o: Record<string, unknown> = (keys[0] === "flow" ? (keys.shift(), game.flow) : game.world) as unknown as Record<string, unknown>;
       for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>;
-      o[keys[keys.length - 1]!] = value;
+      const last = keys[keys.length - 1]!;
+      o[last] = o[last] instanceof Set && Array.isArray(value) ? new Set(value) : value; // (a set, such as the log's locks, from a list)
     },
     /** Let a scripted player drive (null to stop). */
     /** The hero's wounds undone as they come, for the loaded scene (not a voyage: that has its own). */

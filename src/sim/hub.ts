@@ -45,7 +45,8 @@ export function strikeBell(w: World, p: World["player"], d: { reach: readonly [n
   w.events.push({ t: "shipBell", x: b.x, y: b.y - 8 });
 }
 
-export function createHub(): World {
+/** His own ship; `atBell`: stood on the yard by the bell, facing it (home from a lost voyage, one swing from the next). */
+export function createHub(atBell = false): World {
   const { level } = generateShip(HUB.seed, "merchant");
   const own = { ...level, barrels: [], cargo: [], chests: [], yards: [], spawns: [] }; // a clean deck: nothing to blow up, drop or loot
   const w = createWorld(HUB.seed, "dummy", own);
@@ -63,6 +64,7 @@ export function createHub(): World {
     bell: { x: Math.round((yard.x0 + yard.x1) / 2), y: yard.y, ring: 0, swing: -1 }, dummyX: d.x, dummyY: d.y, downT: 0, sailIn: 0, sail: false,
     chest: { x: chestX, y: groundBelow(own, chestX, hold.floor - 20), open: false, shake: 0, swing: -1 }, book: { x: bookX, y: groundBelow(own, bookX, -60) },
   };
+  if (atBell) { const p = w.player; p.x = w.hub.bell.x - 18; p.y = yard.y; p.facing = 1; p.onGround = true; }
   return w;
 }
 

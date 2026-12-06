@@ -13,7 +13,8 @@ import { BOSS } from "../data/combat.ts";
 import { openReward, stepReward, type Reward } from "./reward.ts";
 import { openPort, stepPort, type Port } from "./port.ts";
 import { RUN, SEAS } from "../data/seas.ts";
-import type { TrophyId } from "../data/trophies.ts";
+import { CAPTAIN_OF, type TrophyId } from "../data/trophies.ts";
+import { ENTRIES, lockKey, type Entry } from "../data/journal.ts";
 import { CHAIN } from "../data/chain.ts";
 import { createRun, choices, sail, leaveNode, generateSea, type Run, type SeaNode } from "../sim/run.ts";
 import { int } from "../sim/rng.ts";
@@ -37,16 +38,33 @@ export interface RunFlow {
   keepsake: TrophyId | null; // the last captain's blow taken on this voyage (the log keeps it as an heirloom)
   sway?: boolean; // «Бутылка рома»: the rum after the last ship: he comes aboard the next one swaying
 }
-export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "farStrike" | "taken";
+export type FlowSound = "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry";
 export const NEW_STORES_FRAMES = 70;
 
 export const SAIL_FRAMES = 70; // a leg on the chart: long enough to see where the boat goes and the wind on it
 export const AFTER_WIN = 90; // the beat between the last foe falling and the stores coming aboard
+// the end of a lost voyage: the world's own death beat plays out (the slow fall, then the dark round him) for `beat`
+// frames; then the chart, where his boat goes down, under the water at `under`; a press after `hold` takes him home,
+// stood on the yard by the bell (one swing and he sets out again)
+export const DEATH_END = { beat: 100, under: 34, hold: 60 };
 // the end of a won voyage (render/voyageend.ts): the captains' emblems from `captain`, `gap` apart, his own blows at
-// `carried`, his ship sailing in from `ship`, the sun up from `dawn`
-export const END = { captain: 40, gap: 50, carried: 200, ship: 230, sail: 240, dawn: 230, fade: 16 };
-export const VOYAGE_WON = END.ship + END.sail + 20; // (a press takes him home only once she has come in under the light) // the won voyage's screen holds this long before a press can take him home: longer than a
-// death's 60, so the attack still being mashed after the last kill does not skip it (it lasted two frames)
+// `carried` (a captain's blow lands `glint` later, when the glint from his emblem reaches it), his ship sailing in from
+// `ship`, the sun up from `dawn`. Each beat's frame arrives over `rise` frames before it; its picture snaps in, whole,
+// on the frame its sound plays. What the voyage opened in the log: its cells rise as she arrives, and each one's glint
+// sets off `stagger` after the last and lands `glint` later, with the log's own sound. `out`: the last fight's fade.
+export const END = { captain: 40, gap: 50, carried: 200, glint: 24, ship: 230, sail: 240, dawn: 230, fade: 16, rise: 12, stagger: 8, out: 30 };
+// the won voyage's screen holds this long before a press can take him home: until she has come in under the light,
+// so the attack still being mashed after the last kill does not skip it
+export const VOYAGE_WON = END.ship + END.sail + 20;
+
+/** What this voyage opened in the ship's log: its new deeds (and what each opened), shown at the voyage's end. */
+export const endUnlocks = (fl: RunFlow): Entry[] => ENTRIES.filter((e) => fl.deeds.includes(e.id) && fl.locked.has(lockKey(e.unlock)));
+/** The end-frame the i-th thing opened lands in its cell (its glint arrived). */
+export const unlockLands = (i: number) => END.ship + END.sail + END.rise + END.glint + i * END.stagger;
+/** How long the won voyage's end holds before a press takes him home: until the last thing opened has landed and been seen. */
+export const wonHold = (fl: RunFlow) => { const n = endUnlocks(fl).length; return n ? Math.max(VOYAGE_WON, unlockLands(n - 1) + 30) : VOYAGE_WON; };
+/** The fight on the voyage's last flagship: winning it ends the voyage, and the fight fades out to its end. */
+export const lastFight = (fl: RunFlow) => fl.run.at >= 0 && fl.run.sea === fl.run.seas.length - 1 && fl.run.seas[fl.run.sea]!.nodes[fl.run.at]!.kind === "flagship";
 
 export function startRun(seed: number, locked: ReadonlySet<string> = new Set()): RunFlow {
   return { locked, deeds: [], keepsake: null, run: createRun(seed, locked), build: { chain: [...CHAIN.start], trophies: [], tattoos: [], charged: [true, true] }, mods: [], cursor: 0, sailing: null, world: null, pause: 0, endT: 0, lastHeld: 0, gained: 0, gainedT: 0, hungerT: 0, port: null, goldGained: 0, reward: null };
@@ -157,12 +175,19 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
   if (run.state === "dead" || run.state === "won") {
     // the voyage's end plays on: a bell for each captain as he comes up, the stores' clink as his own blows do
     let s: FlowSound | null = null;
+    if (run.state === "dead" && fl.endT++ === DEATH_END.under) s = "seaSplash"; // his boat goes under
     if (run.state === "won") {
       const t = fl.endT++;
-      // each captain with his own voice: the admiral's horn, the abbot's great bell, the commodore's far thunder
-      if (t >= END.captain && t < END.captain + 3 * END.gap && (t - END.captain) % END.gap === 0) s = (["horn", "greatToll", "farStrike"] as const)[(t - END.captain) / END.gap]!;
-      if (t === END.carried && fl.build.trophies.length) s = "taken"; // (his own blows: a bell a fifth up; none taken, no sound)
+      // each captain with his own voice: the admiral's horn, the abbot's great bell, the commodore's own lightning
+      if (t >= END.captain && t < END.captain + 3 * END.gap && (t - END.captain) % END.gap === 0) s = (["horn", "greatToll", "lightning"] as const)[(t - END.captain) / END.gap]!;
+      // his own blows: a bell a fifth up as each lands (a captain's one when the glint from his emblem reaches it); none taken, no sound
+      const trophies = fl.build.trophies;
+      if (t === END.carried && trophies.some((id) => CAPTAIN_OF[id] === undefined)) s = "taken";
+      if (t === END.carried + END.glint && trophies.some((id) => CAPTAIN_OF[id] !== undefined)) s = "taken";
+      if (t === END.ship) s = "sail"; // her sails fill as she comes in from the edge
       if (t === END.ship + END.sail) s = "bell"; // she comes in under the light and the harbour bell answers
+      const opened = endUnlocks(fl).length; // and each thing the voyage opened lands in its cell with the log's own sound
+      for (let i = 0; i < opened; i++) if (t === unlockLands(i)) s = "logEntry";
     }
     if (fl.pause > 0) { fl.pause--; return s; }
     if (pressed & (A.light | A.jump)) return "home"; // back aboard his own ship
@@ -183,9 +208,12 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       if (e.t === "chestOpen") deed(fl, "chest");
       if (e.t === "yardCut") deed(fl, "yard");
     }
-    if (w.phase === "dead") { run.hp = 0; run.state = "dead"; fl.world = null; fl.pause = 60; return null; }
+    if (w.phase === "dead") {
+      if (w.phaseT < DEATH_END.beat) return null; // (his fall plays out aboard first)
+      run.hp = 0; run.state = "dead"; fl.world = null; fl.pause = DEATH_END.hold; fl.endT = 0; return null;
+    }
     if (w.phase === "won") {
-      if (w.phaseT < AFTER_WIN) return null;
+      if (w.phaseT < AFTER_WIN + (lastFight(fl) ? END.out : 0)) return null; // (the last fight fades out after the same beat every ship has to take an offered blow)
       // the stores of the taken ship come aboard; the hero sails on with the wounds he took
       run.hp = w.player.hp;
       const node = run.seas[run.sea]!.nodes[run.at]!;
@@ -201,11 +229,11 @@ export function stepFlow(fl: RunFlow, held: number): FlowSound | null {
       fl.world = null;
       fl.build.offer = null; // a trophy left on offer stays with the ship: not choosing is the way to decline it
       leaveNode(run, { provisions: loot, gold: coins });
-      if ((run.state as Run["state"]) === "won") fl.pause = VOYAGE_WON;
+      if ((run.state as Run["state"]) === "won") fl.pause = wonHold(fl);
       if (run.sea >= 1) deed(fl, "deep");
       if (node.kind === "flagship" && run.state === "chart") fl.reward = openReward(fl);
       fl.cursor = 0; fl.gained = loot; fl.goldGained = coins; fl.gainedT = NEW_STORES_FRAMES;
-      return "loot";
+      return (run.state as Run["state"]) === "won" ? null : "loot"; // (the voyage's end has no stores to clink over)
     }
     return null; // the fight runs in the world's own step
   }

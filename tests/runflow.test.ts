@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { A } from "../src/sim/actions.ts";
 import { step } from "../src/sim/world.ts";
-import { startRun, stepFlow, boardingWorld, SAIL_FRAMES, AFTER_WIN, VOYAGE_WON } from "../src/ui/runflow.ts";
+import { startRun, stepFlow, boardingWorld, SAIL_FRAMES, AFTER_WIN, VOYAGE_WON, DEATH_END, END } from "../src/ui/runflow.ts";
 import { choices } from "../src/sim/run.ts";
 
 const press = (fl: ReturnType<typeof startRun>, a: number) => { stepFlow(fl, a); stepFlow(fl, 0); };
@@ -42,10 +42,12 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     press(fl, A.light);
     for (let i = 0; i < SAIL_FRAMES + 2; i++) stepFlow(fl, 0);
     const w = fl.world!;
-    w.phase = "dead";
+    w.phase = "dead"; w.phaseT = 0;
     stepFlow(fl, 0);
+    expect(fl.world).toBe(w); // (his fall plays out aboard first: DEATH_END.beat)
+    w.phaseT = DEATH_END.beat; stepFlow(fl, 0);
     expect(fl.run.state).toBe("dead");
-    for (let i = 0; i < 70; i++) stepFlow(fl, 0);
+    for (let i = 0; i < DEATH_END.hold + 10; i++) stepFlow(fl, 0);
     expect(stepFlow(fl, A.light)).toBe("home");
   });
 
@@ -56,6 +58,8 @@ describe("the boarding flow (g5.boarding-flow)", () => {
     const w = boardingWorld(fl, run.seas[run.sea]!.nodes[run.at]!);
     fl.world = w; w.phase = "won"; w.phaseT = AFTER_WIN;
     stepFlow(fl, 0);
+    expect(fl.world).toBe(w); // (the last fight: the same beat as any ship to take an offered blow, then its fade out)
+    w.phaseT = AFTER_WIN + END.out; stepFlow(fl, 0);
     expect(run.state).toBe("won");
     let home = -1;
     for (let i = 0; i < VOYAGE_WON + 10 && home < 0; i++) if (stepFlow(fl, i % 2 ? 0 : A.light) === "home") home = i;

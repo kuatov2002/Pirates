@@ -70,6 +70,9 @@ function icon(ctx: CanvasRenderingContext2D, id: TechId | ChainModId, x: number,
   ICONS[id].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = COLORS[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i, y + j, 1, 1); } } });
 }
 
+// the articles, rolled: a parchment page between two wooden rollers (# ink, p parchment, r roller)
+const ARTICLES = ["rrrrrrrrrrrrr", "#ppppppppppp#", "#p#####ppppp#", "#ppppppppppp#", "#p########pp#", "#ppppppppppp#", "#p######pppp#", "#ppppppppppp#", "rrrrrrrrrrrrr"];
+
 export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slot[], m: ChainMenu, next: number, tick: number, carried: { talismans: readonly string[]; trophies: readonly TrophyId[]; tattoos?: readonly number[]; inks?: readonly TattooId[] } = { talismans: [], trophies: [] }): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.62; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
@@ -118,6 +121,11 @@ export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slo
       }
     }
   });
+  // over the rail, the ship's articles (the settings) as a rolled page, a gold chevron over it: up opens them
+  const ax = Math.round(W / 2 - 6), ay = y0 - 22;
+  ARTICLES.forEach((row, j) => { for (let k = 0; k < row.length; k++) { const c = { "#": C.ink, p: C.gold3, r: C.wood2 }[row[k]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(ax + k, ay + j, 1, 1); } } });
+  ctx.fillStyle = C.gold2; const cy = ay - 5 - ((tick >> 4) % 2);
+  ctx.fillRect(ax + 6, cy, 1, 1); ctx.fillRect(ax + 5, cy + 1, 3, 1); ctx.fillRect(ax + 4, cy + 2, 2, 1); ctx.fillRect(ax + 7, cy + 2, 2, 1);
   // under the chain, what else the hero carries: trophy techniques on the left, talismans after a gap
   const small = [...carried.trophies.map((t) => TROPHY_ICONS[t]), null, ...carried.talismans.map((t) => TALISMAN_ICONS[t])].filter((x, i, a) => x !== null || (i > 0 && i < a.length - 1));
   const sx0 = Math.round(W / 2 - (small.length * 14) / 2), sy = y0 + SLOT + 22;
