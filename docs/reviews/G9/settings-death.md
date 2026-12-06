@@ -81,3 +81,13 @@ Rubric: Responsiveness 4, Readability 3, Cause-and-effect 4, Want-another-run 3.
 
 ## Resolution (lead, D122)
 M1: the heirlooms laid out at home after a loss are taken back (the pass-3 m5 fix is withdrawn); home after a loss is again stood by the bell, out of the black, one swing from the next voyage, the chest still his in the hold. m1: his chart boat hangs on a line beside the bell, sky round it.
+
+## Pass 5, g9.menu (feel-critic, 2026-12-06): FAIL
+
+D122's fixes work: home after a loss steps the world from the first frame and fades up out of the dark by the bell; the real saved voyage bars the chest; the boat beside the bell reads against sky.
+
+- **M1 (major, a D123 regression):** the new non-threat sparks were drawn with the camera offset twice: the bell's spark appeared 130 px from the bell (and coin, charm and read icons moved likewise on wide ships).
+- m1: the boat can merge with horizon ships in some framings. m2: the death capture was stale. m3: the one-jump restart passes the chest by (accepted). m4: the hub-kept caption said three blows, two land. m5: the press that closes the first-launch articles also swings.
+
+## Resolution (lead)
+M1: the sparks are drawn in the already-moved context (captures/hub 0661: the spark on the bell). m2: refilmed. m4: caption corrected. m5: the closing press is held for the world. m1 left. Back for review.

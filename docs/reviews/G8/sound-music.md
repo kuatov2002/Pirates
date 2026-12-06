@@ -52,3 +52,9 @@ B1 is fixed: every render finite, the limiter idle between hits in all three sea
 
 ## Resolution (lead, D122)
 M1: a render stays asked until copied in (two renders a sea change, measured); the song starts as soon as it is in and its layer joins at the song's place in the loop; the copy runs 8 s of sound a frame. The music now starts 0.37 s after a sea change. g8.gate is marked.
+
+## Pass 4, g8.music-battle (feel-critic, 2026-12-06): PASS
+
+Two renders per sea change (song and layer), heap flat at about 33 MB over 14 changes, the song starting 0.34–0.76 s after a change, no frame over 16.8 ms, the layer joining at the song's exact offset (to five decimals), the limiter idle between hits in all three seas. Rubric: Responsiveness 4, Weight 4, Cause-and-effect 4, Want-another-run 4.
+
+Minors: the Skerries copy-in is the slow one (fixed: 24 s copied a frame); four barrels in one frame overshoot the limiter's 2 ms attack by 0.7 dB for 3 frames (left: an ear should judge it); the halving's dulled top (left); the flagship layer is asked for only when the captain fights (left).

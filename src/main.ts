@@ -107,7 +107,7 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
   if (g.articles) {
     const s = stepArticles(g.articles, g.prefs, pressed, key, button, held);
     if (s) { applyPrefs(g.prefs); savePrefs(localStorage, g.prefs); } // (first: a level's own sound is heard at the new level)
-    if (s === "close") { g.articles = null; g.presenter.uiSound("uiDrop"); }
+    if (s === "close") { g.articles = null; g.presenter.uiSound("uiDrop"); g.world.prevHeld = held; } // (the press that closed them is not also a swing)
     else if (s) g.presenter.uiSound(s);
     keyboard.capture = !!g.articles?.waiting; // (a line waiting: every key is the game's, even the browser's own)
     return true;

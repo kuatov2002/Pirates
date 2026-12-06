@@ -626,7 +626,7 @@ export class Presenter {
       for (let y = y0; y <= y1; y += 4) ctx.fillRect(x0, y, x1 - x0 + 1, 1);
     }
     this.vfx.draw(ctx, "front", -ox, -oy);
-    this.drawPops(ctx, ox, oy);
+    this.drawPops(ctx, 0, 0); // (the context is already moved by the camera here)
     for (const f of w.foes) if (!((enemyType(f.type).marks ?? 1) > 1 && !f.brain.passive)) this.drawPostureBar(ctx, f, lerp(f), POSTURE.enemyMax, f.hp / HEALTH.duelist); // (a captain drawn has his bar across the top)
     this.drawPostureBar(ctx, p, pa, POSTURE.playerMax, -1);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

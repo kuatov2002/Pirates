@@ -121,13 +121,13 @@ type Rendered = { key: string; left: Float32Array<ArrayBuffer>; right: Float32Ar
  * Songs are rendered by a worker as they are first wanted; only the place's own (and its layer) are kept. */
 export class Music {
   private buffers = new Map<string, AudioBuffer>();
-  // rendered songs on their way into the game: copied in 8 s of sound per frame (all at once was a stutter)
+  // rendered songs on their way into the game: copied in 24 s of sound per frame (all at once was a stutter)
   private arriving: (Rendered & { buf: AudioBuffer | null; at: number })[] = [];
   private copyIn(): void {
     const job = this.arriving[0];
     if (!job) return;
     job.buf ??= this.mixer.ctx.createBuffer(2, job.left.length, job.rate);
-    const end = Math.min(job.left.length, job.at + job.rate * 8); // (8 s of sound a frame: a fraction of a millisecond, done in a few frames)
+    const end = Math.min(job.left.length, job.at + job.rate * 24); // (24 s of sound a frame: a fraction of a millisecond, done in a few frames)
     job.buf.copyToChannel(job.left.subarray(job.at, end), 0, job.at); job.buf.copyToChannel(job.right.subarray(job.at, end), 1, job.at);
     job.at = end;
     if (end === job.left.length) { this.arriving.shift(); this.asked.delete(job.key); if (job.key.split(":")[0] === this.want) this.buffers.set(job.key, job.buf); }

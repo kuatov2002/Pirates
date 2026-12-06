@@ -2793,7 +2793,7 @@
       "audio test/report",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g8.music-port",
