@@ -4,7 +4,7 @@
 // what is for sale, what it costs, and what buying it does to the run.
 import { A } from "../sim/actions.ts";
 import { int, type Rng } from "../sim/rng.ts";
-import { CHAIN, type Slot, type TechId, type ChainModId } from "../data/chain.ts";
+import { CHAIN, TATTOO_IDS, type Slot, type TechId, type ChainModId, type TattooId } from "../data/chain.ts";
 import { TALISMANS } from "../data/modifiers.ts";
 import type { RunFlow } from "./runflow.ts";
 import type { TrophyId } from "../data/trophies.ts";
@@ -12,10 +12,10 @@ import { HEIRLOOM, HEIRLOOMS, type HeirloomId } from "../data/journal.ts";
 
 export type Ware =
   | { kind: "tech"; id: TechId } | { kind: "chainMod"; id: ChainModId } | { kind: "slot" }
-  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" } | { kind: "tattoo" }
+  | { kind: "talisman"; id: string } | { kind: "stores" } | { kind: "surgeon" } | { kind: "tattoo"; ink?: TattooId }
   | { kind: "coins" } | { kind: "trophy"; id: TrophyId }; // (heirlooms only: a purse, a captain's blow kept from before)
 // null: sold; inking: the tattooist's needle is out, the hero choosing which slot of his chain takes the ink
-export interface Port { wares: (Ware | null)[]; cursor: number; restocks: number; inking: number | null }
+export interface Port { wares: (Ware | null)[]; cursor: number; restocks: number; inking: number | null; ink?: TattooId } // ink: the kind of the tattoo being put on
 export const PORT = {
   price: { tech: 3, chainMod: 2, slot: 5, talisman: 4, stores: 1, surgeon: 2, tattoo: 4, coins: 0, trophy: 0 } as Record<Ware["kind"], number>,
   restock: 1, // a coin for the bell
@@ -29,7 +29,7 @@ function stock(r: Rng, fl: RunFlow): (Ware | null)[] {
   return [
     { kind: "tech", id: pick(techs) }, { kind: "chainMod", id: pick(cmods) }, fl.build.chain.length < CHAIN.maxSlots ? { kind: "slot" } : { kind: "chainMod", id: pick(cmods) },
     charms.length ? { kind: "talisman", id: pick(charms) } : null, charms.length > 1 ? { kind: "talisman", id: pick(charms) } : null,
-    { kind: "stores" }, { kind: "surgeon" }, { kind: "tattoo" },
+    { kind: "stores" }, { kind: "surgeon" }, { kind: "tattoo", ink: pick(TATTOO_IDS) },
   ];
 }
 
@@ -72,7 +72,8 @@ export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "le
     if (dir) { p.inking = (p.inking + dir + n) % n; return "uiMove"; }
     if (!(pressed & (A.light | A.jump))) return null;
     if (fl.build.tattoos.includes(p.inking)) return "refuse";
-    fl.build.tattoos.push(p.inking); p.inking = null;
+    fl.build.inks = [...(fl.build.inks ?? []), ...Array(Math.max(0, fl.build.tattoos.length - (fl.build.inks?.length ?? 0))).fill("whale")]; // (slots inked before D085)
+    fl.build.tattoos.push(p.inking); fl.build.inks.push(p.ink ?? "whale"); p.inking = null;
     return "ink";
   }
   if (dir) { p.cursor = (p.cursor + dir + stops(p)) % stops(p); return "uiMove"; }
@@ -85,6 +86,7 @@ export function stepPort(fl: RunFlow, p: Port, pressed: number): PortSound | "le
   const w = p.wares[p.cursor];
   if (!w || fl.run.gold < price(w) || !usable(fl, w)) return "refuse";
   fl.run.gold -= price(w); apply(fl, w); p.wares[p.cursor] = null;
+  if (w.kind === "tattoo") p.ink = w.ink ?? "whale";
   if (w.kind === "tattoo") p.inking = fl.build.tattoos.length === 0 ? 0 : [...Array(fl.build.chain.length).keys()].find((i) => !fl.build.tattoos.includes(i)) ?? 0;
   return "buy";
 }

@@ -37,6 +37,7 @@ describe("modifier records", () => {
       grantMod(w, id);
       if (m.slot) expect(w.build.chain).toContain(m.slot);
       else if (m.trophy) expect(w.build.trophies).toContain(m.trophy);
+      else if (m.ink) expect(w.build.inks).toContain(m.ink);
       else expect(w.mods.map((x) => x.id)).toContain(id);
     }
   });

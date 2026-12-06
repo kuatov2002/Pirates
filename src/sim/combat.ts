@@ -109,6 +109,8 @@ export function hurtPlayer(w: World, p: Player, damage: number, push: number, at
     return;
   }
   p.invuln = HURT.playerInvuln;
+  // («Якорь»: a blow from an anchored slot goes on through the wound: he takes it, and his blade keeps coming)
+  if (p.state === "attack" && p.chainDef?.steadfast) { p.vx = 0; p.vy = 0; p.onGround = true; return; }
   setState(p, "hurt", HURT.playerHitstun);
 }
 

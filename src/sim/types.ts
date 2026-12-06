@@ -219,6 +219,7 @@ export type SimEvent =
   | { t: "barrelRoll"; x: number; y: number; speed: number }
   | { t: "barrelThud"; x: number; y: number }
   | { t: "talisman"; id: string; x: number; y: number }
+  | { t: "flash"; x: number; y: number } // «Маяк»: the blade flashes and the men before him are dazzled
   | { t: "burn"; x: number; y: number; caught: boolean; floor?: boolean } // caught: set alight now (else a scorch while burning); floor: planks burning, not a man
   | { t: "bleed"; x: number; y: number; opened: boolean } // opened: the wound just given (else a drip while it bleeds) // caught: set alight now (else a scorch while burning)
   | { t: "recharge"; x: number; y: number }
@@ -248,7 +249,7 @@ export interface World {
   rng: Rng;
   prevHeld: number;
   mods: { id: string; stacks: number }[]; // modifiers the hero carries, in the order their hooks fire
-  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[]; charged: boolean[]; offer?: import("../data/trophies.ts").TrophyId | null }; // charged: each trophy slot's one use, refilled by a perfect parry or a finisher; offer: a third trophy taken with both slots full, held until heavy+up or heavy+down puts it in that slot // the run's build: blade chain, trophy techniques
+  build: { chain: import("../data/chain.ts").Slot[]; trophies: import("../data/trophies.ts").TrophyId[]; tattoos: number[]; inks?: import("../data/chain.ts").TattooId[]; charged: boolean[]; offer?: import("../data/trophies.ts").TrophyId | null }; // charged: each trophy slot's one use, refilled by a perfect parry or a finisher; offer: a third trophy taken with both slots full, held until heavy+up or heavy+down puts it in that slot // the run's build: blade chain, trophy techniques
   board: { options: { kind: EntryKind; x: number; y: number }[]; index: number } | null; // choosing where to board
   arrival: { kind: EntryKind; x: number; y: number; tick: number } | null; // how the hero came aboard (for the swing-in rope and the like)
   player: Player;

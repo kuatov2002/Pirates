@@ -187,6 +187,7 @@ export class Presenter {
         case "splinters": this.snd("chestOpen", e.x, 0.7); this.vfx.splinters(e.x, e.y); this.vfx.dust(e.x, e.y, 0, 6); this.shake(0.25); break;
         case "chestOpen": this.snd("chestOpen", e.x); this.vfx.splinters(e.x, e.y); this.vfx.tell(e.x, e.y - 4, false); this.shake(0.45); break;
         case "coin": this.snd("coin", e.x, 0.7); this.vfx.tell(e.x, e.y - 4, false); break;
+        case "flash": this.snd("telegraph", e.x, 1.2); this.vfx.tell(e.x, e.y, false); this.vfx.parry(e.x, e.y, e.y + 30); this.shake(0.15); break;
         case "bleed": this.snd(e.opened ? "bleedOpen" : "bleed", e.x); this.vfx.bleeding(e.x, e.y + 24, e.opened); break;
         case "burn":
           this.snd(e.caught ? "burnCatch" : "burn", e.x, e.floor ? 0.6 : 1);

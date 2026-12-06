@@ -59,8 +59,22 @@ export const CHAIN_MODS: Record<ChainModId, { name_ru: string; apply: (d: Attack
   windward: { name_ru: "По ветру", apply: (d) => ({ ...d, windward: true }) }, // with the wind at his back the blow throws farther // thrown while the smoke of a shot hangs: three times the knockback
 };
 
+/** Tattoos (GDD: the tattooist strengthens a slot of the chain): the ink is on the slot, so whatever blow sits there
+ * carries it. A slot inked before the kinds (D085) is «Кит». */
+export type TattooId = "swallow" | "anchor" | "wind-rose" | "whale" | "sea-serpent" | "lighthouse";
+export const TATTOOS: Record<TattooId, { name_ru: string; apply: (d: AttackDef) => AttackDef }> = {
+  swallow: { name_ru: "Ласточка", apply: (d) => ({ ...d, startup: Math.max(3, d.startup - 3) }) }, // out sooner
+  anchor: { name_ru: "Якорь", apply: (d) => ({ ...d, steadfast: true }) }, // a blow taken does not stop it
+  "wind-rose": { name_ru: "Роза ветров", apply: (d) => ({ ...d, windward: true }) }, // thrown farther down the wind
+  whale: { name_ru: "Кит", apply: (d) => ({ ...d, posture: Math.round(d.posture * 1.6), damage: Math.round(d.damage * 1.2) }) }, // the weight of a whale on his balance
+  "sea-serpent": { name_ru: "Морской змей", apply: (d) => ({ ...d, reach: [d.reach[0], d.reach[1] + 12] as const }) }, // a longer coil
+  lighthouse: { name_ru: "Маяк", apply: (d) => ({ ...d, flash: true }) }, // a flash off the blade: the men before him reel
+};
+export const TATTOO_IDS = Object.keys(TATTOOS) as TattooId[];
+/** The ink on a slot, if it is inked (a slot inked before D085 reads as «Кит»). */
+export const inkOn = (b: { tattoos: number[]; inks?: TattooId[] }, slot: number): TattooId | undefined => { const i = b.tattoos.indexOf(slot); return i < 0 ? undefined : b.inks?.[i] ?? "whale"; };
+
 export const CHAIN = {
-  tattoo: 1.4, // a blow taken from a tattooed slot: this much more damage and posture (the ink is on the slot, not the blow)
   minSlots: 4,
   maxSlots: 6,
   start: ["light1", "light2", "light3", null] as Slot[], // the boarder's own three-cut combo, one slot free

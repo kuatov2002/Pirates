@@ -114,7 +114,7 @@ export function render(g: Game, alpha: number): void {
   // stood at the lectern on his own ship, the hero has the log open
   const book = g.world.hub?.book;
   if (book && !g.heirlooms && Math.abs(g.world.player.x - book.x) < 18 && Math.abs(g.world.player.y - book.y) < 4) drawJournal(ctx, g.journal, g.presenter.ticks());
-  if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos });
+  if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos, inks: g.world.build.inks });
 }
 
 let acc = 0;

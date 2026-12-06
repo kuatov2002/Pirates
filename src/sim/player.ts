@@ -2,9 +2,9 @@ import { A } from "./actions.ts";
 import { FEEL } from "../data/feel.ts";
 import { ARENA } from "../data/arena.ts";
 import { PLAYER_ATTACKS, attackLength, type PlayerAttackId, type AttackDef } from "../data/attacks.ts";
-import { nextInChain, techniqueDef, CHAIN } from "../data/chain.ts";
+import { nextInChain, techniqueDef, TATTOOS, inkOn } from "../data/chain.ts";
 import { TROPHIES } from "../data/trophies.ts";
-import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6 } from "../data/combat.ts";
+import { PARRY, POSTURE, PISTOL, HOOK, GUN, FLOOD, BURN, BARREL, SPYGLASS, DIRK, TROPHY_G6, LIGHTHOUSE } from "../data/combat.ts";
 import { approach, integrate, footsteps, regenPosture, setState, addPosture, groundBelow } from "./body.ts";
 import { attackDef, canFinish, playerStrikesFoe, hurtFoe } from "./combat.ts";
 import { cutRope, cutYard, halyardDist, strikeChests, ignite } from "./props.ts";
@@ -84,9 +84,9 @@ function fire(w: World, p: Player, action: number, held: number): void {
     p.chainEnd = n.wrapped;
     p.comboGrace = 0;
     // the ink is on the slot: whatever blow sits in a tattooed slot lands harder
-    const slot = (n.next - 1 + w.build.chain.length) % w.build.chain.length, inked = w.build.tattoos.includes(slot);
-    const base = techniqueDef(n.tech, n.mods), def = inked ? { ...base, damage: Math.round(base.damage * CHAIN.tattoo), posture: Math.round(base.posture * CHAIN.tattoo) } : base;
-    startAttack(w, p, n.tech, held, { def, mods: inked ? [...n.mods, "tattoo"] : n.mods });
+    const slot = (n.next - 1 + w.build.chain.length) % w.build.chain.length, ink = inkOn(w.build, slot);
+    const base = techniqueDef(n.tech, n.mods), def = ink ? TATTOOS[ink].apply(base) : base;
+    startAttack(w, p, n.tech, held, { def, mods: ink ? [...n.mods, "tattoo"] : n.mods });
     return;
   }
   if (action === A.heavy) {
@@ -514,6 +514,11 @@ export function stepPlayer(w: World, p: Player, held: number, pressed: number): 
       if (d.dirk && p.stateT === d.startup) { w.bullets.push({ x: p.x + p.facing * 10, y: p.y - 28, x0: p.x, vx: p.facing * DIRK.speed, life: DIRK.life, owner: p.id, kind: "dirk" }); w.events.push({ t: "throw", x: p.x, y: p.y - 28, kind: "dirk" }); }
       if (d.splinter && p.stateT === d.startup && p.onGround) splitPlanks(w, p, d);
       if (d.ghost && p.stateT === d.startup - 4) ghostStep(w, p);
+      // «Маяк»: the blade flashes as it strikes: the men just past its reach, facing it, are dazzled and reel
+      if (d.flash && p.stateT === d.startup) {
+        w.events.push({ t: "flash", x: p.x + p.facing * 14, y: p.y - 30 });
+        for (const f of w.foes) { const rel = (f.x - p.x) * p.facing; if (f.state !== "dead" && f.state !== "stagger" && rel > d.reach[1] && rel <= d.reach[1] + LIGHTHOUSE.reach && Math.abs(f.y - p.y) < 24 && Math.sign(p.x - f.x) === f.facing) { setState(f, "parried", LIGHTHOUSE.reel); f.brain.cooldown = Math.max(f.brain.cooldown, LIGHTHOUSE.reel); } }
+      }
       if (d.harpoon && p.stateT === d.startup) harpoonIn(w, p);
       if (d.chainshot && p.stateT === d.startup) { const mx = p.x + p.facing * 16; w.bullets.push({ x: mx, y: p.y - 30, x0: mx, vx: p.facing * TROPHY_G6.chainSpeed, life: TROPHY_G6.chainLife, owner: p.id, kind: "chainshot" }); w.events.push({ t: "throw", x: mx, y: p.y - 30, kind: "dirk" }); }
       if (d.torch && p.stateT === d.startup && p.onGround) layFire(w, p);

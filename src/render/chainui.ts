@@ -3,7 +3,7 @@
 // from it to the technique it shapes. The cursor is four gold corners; a slot being carried rides higher. A small
 // notch under a slot marks where the next press of the combo will start.
 import type { Slot, TechId, ChainModId } from "../data/chain.ts";
-import { isChainMod } from "../data/chain.ts";
+import { isChainMod, type TattooId } from "../data/chain.ts";
 import type { ChainMenu } from "../ui/chainmenu.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
@@ -57,6 +57,11 @@ export const ICONS: Record<TechId | ChainModId, readonly string[]> = {
   twin: ["...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "...........", "ggd#ssssss#", "ggd#bbbbb#.", "...........", "...........", "..........."], // two blades, one over the other
   recoil: ["r.r........", ".r.r.......", "r.r########", "...#sssss#.", "..#ww#bbb#.", ".#ww#......", "#ww#.......", "###........", "...........", "...........", "..........."], // a pistol with its smoke
 };
+// a tattoo's mark, worked in red into the top of the slot's frame: one per kind of ink
+export const TATTOO_MARKS: Record<TattooId, readonly string[]> = {
+  swallow: ["#...#", ".#.#.", "..#..", "....."], whale: [".###.", "#####", "..#..", "....."], anchor: ["..#..", "#####", "..#..", ".#.#."],
+  "wind-rose": ["..#..", "#.#.#", "..#..", "....."], "sea-serpent": ["#.#..", ".#.#.", "...#.", "....."], lighthouse: ["#.#.#", ".###.", ".###.", "....."],
+};
 export const COLORS: Record<string, string> = { "#": C.ink, s: C.steel3, b: C.steel2, g: C.gold2, d: C.gold1, w: C.wood3, r: C.steel1, o: C.steel0, k: C.gold3 };
 
 const SLOT = 19, GAP = 5;
@@ -65,7 +70,7 @@ function icon(ctx: CanvasRenderingContext2D, id: TechId | ChainModId, x: number,
   ICONS[id].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = COLORS[row[i]!]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i, y + j, 1, 1); } } });
 }
 
-export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slot[], m: ChainMenu, next: number, tick: number, carried: { talismans: readonly string[]; trophies: readonly TrophyId[]; tattoos?: readonly number[] } = { talismans: [], trophies: [] }): void {
+export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slot[], m: ChainMenu, next: number, tick: number, carried: { talismans: readonly string[]; trophies: readonly TrophyId[]; tattoos?: readonly number[]; inks?: readonly TattooId[] } = { talismans: [], trophies: [] }): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.62; ctx.fillStyle = C.sea0; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   const n = chain.length, total = n * SLOT + (n - 1) * GAP, x0 = Math.round((W - total) / 2), y0 = Math.round(H / 2 - SLOT / 2);
@@ -78,7 +83,8 @@ export function drawChainMenu(ctx: CanvasRenderingContext2D, chain: readonly Slo
     ctx.fillStyle = C.wood0; ctx.fillRect(x + Math.floor(SLOT / 2), y0 - 3, 1, 3 + lift + 3); // the cord it hangs by
     ctx.fillStyle = mod ? C.gold1 : C.wood2; ctx.fillRect(x, y, SLOT, SLOT);
     // an inked slot: a red anchor worked into its frame
-    if (carried.tattoos?.includes(i)) { ctx.fillStyle = C.red1; ctx.fillRect(x, y, SLOT, 2); ctx.fillRect(x + 8, y - 4, 3, 4); ctx.fillRect(x + 6, y - 2, 7, 1); }
+    const ink = carried.tattoos?.includes(i) ? (carried.inks?.[carried.tattoos.indexOf(i)] ?? "whale") : undefined;
+    if (ink) { ctx.fillStyle = C.red1; ctx.fillRect(x, y, SLOT, 2); TATTOO_MARKS[ink].forEach((row, j) => { for (let k = 0; k < row.length; k++) if (row[k] === "#") ctx.fillRect(x + 7 + k, y - 5 + j, 1, 1); }); }
     ctx.fillStyle = C.ink; ctx.fillRect(x + 2, y + 2, SLOT - 4, SLOT - 4);
     if (s) icon(ctx, s, x + 4, y + 4);
     if (i === next) { ctx.fillStyle = C.sea5; ctx.fillRect(x + 7, y0 + SLOT + 3, 5, 1); ctx.fillRect(x + 8, y0 + SLOT + 4, 3, 1); ctx.fillRect(x + 9, y0 + SLOT + 5, 1, 1); }

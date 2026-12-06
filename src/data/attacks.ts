@@ -44,6 +44,8 @@ export interface AttackDef {
   dirk?: boolean; // instead of a blade, a dirk thrown from the off hand on the first live frame («Бросок кортика»)
   disarm?: boolean; // a clean hit takes his weapon a while: he cannot strike («Зацеп гардой»)
   through?: boolean; // the rush carries the hero through the man, bodies not parted («Толчок плечом»)
+  steadfast?: boolean; // a blow taken while it is under way does not stop it (tattoo «Якорь»)
+  flash?: boolean; // a flash off the blade as it strikes: the men in front reel (tattoo «Маяк»)
   splitShield?: boolean; // a shield it meets is split from the arm («Абордажный топор»)
   ghost?: boolean; // on the windup's end he is at the nearest man's back, facing him («Призрачный шаг»)
   harpoon?: boolean; // the line flies to the man in front and hauls him in («Гарпун»)

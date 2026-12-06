@@ -8,7 +8,7 @@ import { setState, addPosture } from "../sim/body.ts";
 import { ignite } from "../sim/props.ts";
 import { next, int } from "../sim/rng.ts";
 import { POSTURE, HEALTH } from "./combat.ts";
-import type { Slot } from "./chain.ts";
+import type { Slot, TattooId } from "./chain.ts";
 import type { TrophyId } from "./trophies.ts";
 import type { World as W } from "../sim/types.ts";
 
@@ -26,6 +26,7 @@ export interface ModRecord extends ModHooks {
   testScenario: string; // a capture in scripts/capture-scripts.mjs that shows it at work (its GIF; ?sandbox=<id> plays it)
   slot?: Slot; // a chain technique or chain modifier: what goes into a slot of the row
   trophy?: TrophyId; // a trophy technique: the captain's blow it is
+  ink?: TattooId; // a tattoo: the kind of ink the tattooist puts on a slot
   readBySim?: string; // a charm the hook bus cannot carry (it acts inside a step: a ball's or a hook's flight): the sim file that reads it
 }
 
@@ -511,6 +512,30 @@ export const MODS: Record<string, ModRecord> = {
     id: "storm-vortex", name_ru: "Штормовой вихрь", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "vortex",
     desc_ru: "Вихрь стягивает врагов вокруг к острию клинка.", stacking: "none", testScenario: "mod-storm-vortex", hooks: {},
   },
+  "swallow": {
+    id: "swallow", name_ru: "Ласточка", kind: "tattoo", tags: [], rarity: "common", archetype: "tattoo", ink: "swallow",
+    desc_ru: "Приём из наколотого слота начинается быстрее.", stacking: "none", testScenario: "mod-swallow", hooks: {},
+  },
+  "anchor": {
+    id: "anchor", name_ru: "Якорь", kind: "tattoo", tags: [], rarity: "rare", archetype: "tattoo", ink: "anchor",
+    desc_ru: "Приём из наколотого слота не прерывается ударом: герой принимает рану, а клинок идёт дальше.", stacking: "none", testScenario: "mod-anchor", hooks: {},
+  },
+  "wind-rose": {
+    id: "wind-rose", name_ru: "Роза ветров", kind: "tattoo", tags: [], rarity: "common", archetype: "tattoo", ink: "wind-rose",
+    desc_ru: "Приём из наколотого слота по ветру отбрасывает дальше.", stacking: "none", testScenario: "mod-wind-rose", hooks: {},
+  },
+  "whale": {
+    id: "whale", name_ru: "Кит", kind: "tattoo", tags: [], rarity: "common", archetype: "tattoo", ink: "whale",
+    desc_ru: "Приём из наколотого слота бьёт по равновесию сильнее.", stacking: "none", testScenario: "mod-whale", hooks: {},
+  },
+  "sea-serpent": {
+    id: "sea-serpent", name_ru: "Морской змей", kind: "tattoo", tags: [], rarity: "common", archetype: "tattoo", ink: "sea-serpent",
+    desc_ru: "Приём из наколотого слота достаёт дальше.", stacking: "none", testScenario: "mod-sea-serpent", hooks: {},
+  },
+  "lighthouse": {
+    id: "lighthouse", name_ru: "Маяк", kind: "tattoo", tags: [], rarity: "rare", archetype: "tattoo", ink: "lighthouse",
+    desc_ru: "Приём из наколотого слота вспыхивает: враги чуть дальше клинка, глядящие на героя, ослеплены и шатаются.", stacking: "none", testScenario: "mod-lighthouse", hooks: {},
+  },
   "anchor-throw": {
     id: "anchor-throw", name_ru: "Якорный бросок", kind: "trophy-technique", tags: [], rarity: "epic", archetype: "trophy", trophy: "anchor",
     desc_ru: "Бросок якоря сверху: валит с ног и пробивает палубу над трюмом.", stacking: "none", testScenario: "mod-anchor-throw", hooks: {},
@@ -527,6 +552,12 @@ export function grantMod(h: { build: W["build"]; mods: W["mods"] }, id: string):
   const m = MODS[id];
   if (!m) throw new Error(`no modifier ${id}`);
   if (m.slot) { const chain = h.build.chain, i = chain.indexOf(null); chain[i >= 0 ? i : chain.length - 1] = m.slot; return; }
+  if (m.ink) { // the first slot not yet inked takes it
+    const b = h.build, slot = [...b.chain.keys()].find((i) => !b.tattoos.includes(i)) ?? 0;
+    b.inks = [...(b.inks ?? []), ...Array(Math.max(0, b.tattoos.length - (b.inks?.length ?? 0))).fill("whale")];
+    if (!b.tattoos.includes(slot)) { b.tattoos.push(slot); b.inks.push(m.ink); }
+    return;
+  }
   if (m.trophy) {
     const t = h.build.trophies;
     if (!t.includes(m.trophy)) { if (t.length >= 2) t.shift(); t.push(m.trophy); }
