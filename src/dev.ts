@@ -115,6 +115,8 @@ export function installDevHook(game: Game): void {
     /** Let a scripted player drive (null to stop). */
     /** The hero's wounds undone as they come, for the loaded scene (not a voyage: that has its own). */
     sturdy: (on = true) => { sturdy = on; },
+    /** The music's state: the audio context, the place wanted, the song playing, the songs rendered and asked for. */
+    audio: () => game.presenter.sfx.music.state(),
     bot: (policy: Policy | null, seed = 1, readsChain = false) => { bot = policy ? createBot(policy, seed, readsChain ? { readsChain } : undefined) : null; voyager = null; },
     /** The bot sails the loaded voyage to its end, chart and quay included (sturdy: his wounds undone as they come). */
     voyage: (policy: Policy, seed = 1, sturdy = false) => { bot = createBot(policy, seed); voyager = { t: 0, tried: new Set(), port: null, sturdy, screen: "", since: 0 }; },

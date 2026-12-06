@@ -30,7 +30,9 @@ export function wareIcon(ctx: CanvasRenderingContext2D, w: Ware, x: number, y: n
   else pixels(ctx, SLOT, { "#": C.gold1 }, x + 1, y + 1);
 }
 
-function coin(ctx: CanvasRenderingContext2D, x: number, y: number, lit: boolean) {
+/** One barrel of stores, as the quay and the chart both draw it. */
+export const storesBarrel = (ctx: CanvasRenderingContext2D, x: number, y: number) => pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, x, y);
+export function coin(ctx: CanvasRenderingContext2D, x: number, y: number, lit: boolean) {
   ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, 5, 5);
   ctx.fillStyle = lit ? C.gold2 : C.gold0; ctx.fillRect(x, y, 3, 3);
   if (lit) { ctx.fillStyle = C.gold3; ctx.fillRect(x, y, 1, 1); }
@@ -93,5 +95,5 @@ export function drawPort(ctx: CanvasRenderingContext2D, fl: RunFlow, p: Port, ti
   // the purse, the stores, the hero's health
   for (let i = 0; i < run.gold && i < 30; i++) coin(ctx, 9 + i * 6, 30, true);
   for (let i = 0; i < 4; i++) { const x = 10 + i * 10, y = 10, full = i < run.hp; ctx.fillStyle = C.ink; for (let r = -4; r <= 4; r++) ctx.fillRect(x - (4 - Math.abs(r)), y + r, (4 - Math.abs(r)) * 2 + 1, 1); ctx.fillStyle = full ? C.red2 : C.red0; for (let r = -3; r <= 3; r++) ctx.fillRect(x - (3 - Math.abs(r)), y + r, (3 - Math.abs(r)) * 2 + 1, 1); }
-  for (let i = 0; i < run.provisions && i < 20; i++) pixels(ctx, BARREL, { "#": C.ink, w: C.wood2, o: C.wood4 }, 9 + i * 8, 40);
+  for (let i = 0; i < run.provisions && i < 20; i++) storesBarrel(ctx, 9 + i * 8, 40);
 }

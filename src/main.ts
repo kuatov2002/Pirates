@@ -53,13 +53,16 @@ export interface Game {
   prefs: Prefs; // the ship's articles: the player's settings, kept between sessions
   articles: Articles | null; // the articles open (from the chain at rest, up): they take the keys
   padLast: boolean; // the last input came from the pad
+  bookOpen: boolean; // the log open at its lectern
 }
 
 // ?run=<seed> sets out on a fresh voyage; otherwise a voyage kept from the last session carries on where it stood
 const query = new URLSearchParams(location.search);
 // otherwise the hero is aboard his own ship (the hub): the voyage, kept or new, starts at its bell
 const journal = loadJournal(localStorage);
-const game: Game = { world: query.has("run") ? createWorld(1) : createHub(), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false };
+/** A voyage kept from an earlier session, still to be sailed on (the chest stays shut: an heirloom is for a new one). */
+const keptVoyage = (g: { journal: Journal }) => loadVoyage(localStorage, lockedBy(g.journal)) !== null;
+const game: Game = { world: query.has("run") ? createWorld(1) : createHub(false, keptVoyage({ journal })), prev: new Map(), paused: false, override: null, presenter, menu: null, lastHeld: 0, flow: query.has("run") ? startRun(Number(query.get("run")) || 1, lockedBy(journal)) : null, journal, heirlooms: null, heirloom: null, prefs: loadPrefs(localStorage), articles: null, padLast: false, bookOpen: false };
 applyPrefs(game.prefs);
 let keptAs = "";
 
@@ -73,7 +76,7 @@ export function runStep(g: Game, held: number): void {
   // the voyage over (dead or won) and the press to go on: home to the hero's own ship
   // (after a death he comes home stood by the bell: one swing and he sets out again)
   // (the press that took him home is still held: the new deck takes it as held, not as a fresh swing at the bell)
-  if (s === "home") { g.flow = null; g.world = createHub(fl.run.state === "dead"); g.world.prevHeld = held; g.prev.clear(); if (fl.run.state === "dead") g.presenter.fadeIn(); return; }
+  if (s === "home") { g.flow = null; g.world = createHub(fl.run.state === "dead", keptVoyage(g)); g.world.prevHeld = held; g.prev.clear(); if (fl.run.state === "dead") g.presenter.fadeIn(); return; }
   const key = voyageKey(fl);
   if (key !== keptAs) { keptAs = key; saveVoyage(localStorage, fl); } // written only when the voyage moves on
   if (fl.world) {
@@ -112,11 +115,17 @@ export function menuStep(g: Game, held: number, key = keyboard.takeKey(), button
   return true;
 }
 
+/** Stood at the lectern on his own ship (and not choosing from the chest): the log is open. */
+const atBook = (g: Game) => { const b = g.world.hub?.book, p = g.world.player; return !!b && !g.heirlooms && Math.abs(p.x - b.x) < 18 && Math.abs(p.y - b.y) < 4; };
+
 export function simStep(g: Game, held: number): void {
   g.prev.clear();
   for (const f of [g.world.player, ...g.world.foes]) g.prev.set(f.id, { x: f.x, y: f.y });
   step(g.world, held);
   g.presenter.consume(g.world);
+  // the log opens as he steps up to the lectern and closes as he steps away, each with the page's sound
+  const open = atBook(g);
+  if (open !== g.bookOpen) { g.bookOpen = open; g.presenter.uiSound(open ? "uiPick" : "uiDrop"); }
   // the old chest struck open: its heirlooms are laid out (the sim keeps still while the hero chooses)
   if (g.world.hub?.chest.open && !g.heirlooms && !g.heirloom && g.world.events.some((e) => e.t === "chestOpen")) {
     const wares = heirloomWares(lockedBy(g.journal), g.journal.keepsake);
@@ -136,7 +145,7 @@ export function simStep(g: Game, held: number): void {
 export function render(g: Game, alpha: number): void {
   const [song, fighting] = musicFor(g.flow, g.world), sfx = g.presenter.sfx;
   sfx.music.set(song, fighting);
-  sfx.mixer.duck(fighting && g.world.player.freeze > 0); // (hitstop freezes both actors: the music dips so the hit is heard)
+  sfx.mixer.menu(!!g.menu || !!g.articles); // (the music and the effects step back while a menu is open; the dip under hits is the presenter's)
   if (g.flow?.port) { drawPort(ctx, g.flow, g.flow.port, g.presenter.ticks()); return; }
   if (g.flow?.reward) { const t = g.presenter.ticks(); drawChart(ctx, g.flow, t); drawReward(ctx, g.flow.reward, t); return; }
   if (g.flow && !g.flow.world) { drawChart(ctx, g.flow, g.presenter.ticks()); return; }
@@ -147,8 +156,7 @@ export function render(g: Game, alpha: number): void {
   if (out > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, out); ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   if (g.heirlooms) drawReward(ctx, g.heirlooms, g.presenter.ticks());
   // stood at the lectern on his own ship, the hero has the log open
-  const book = g.world.hub?.book;
-  if (book && !g.heirlooms && Math.abs(g.world.player.x - book.x) < 18 && Math.abs(g.world.player.y - book.y) < 4) drawJournal(ctx, g.journal, g.presenter.ticks());
+  if (atBook(g)) drawJournal(ctx, g.journal, g.presenter.ticks());
   if (g.articles) { drawSettings(ctx, g.prefs, g.articles, g.presenter.ticks()); return; }
   if (g.menu) drawChainMenu(ctx, g.world.build.chain, g.menu, g.world.player.state === "attack" || g.world.player.comboGrace > 0 ? g.world.player.chainIx : 0, performance.now() / 16.7 | 0, { talismans: g.world.mods.map((m) => m.id), trophies: g.world.build.trophies, tattoos: g.world.build.tattoos, inks: g.world.build.inks });
 }

@@ -1,9 +1,13 @@
-// The music: songs (data/music.ts) rendered once into looping stereo buffers, and a player that crossfades between
-// places and brings the sea's battle layer in over its song while a ship is fought (both loops start together and
-// are the same length, so they stay in step). Mixing: the music has its own bus (Mixer) and ducks under hitstop.
-import { SONGS, battleLayer, BATTLE_ROOT, type Song, type SongId } from "../data/music.ts";
+// The music: songs (data/music.ts) rendered into looping stereo buffers off the main thread (musicworker.ts), and a
+// player that crossfades between places and brings the sea's battle layer in over its song while a ship is fought
+// (both loops start together and are the same length, so they stay in step). Mixing: buses for the music, the sound
+// effects and the menus under a limiter (Mixer); the music ducks under hitstop and the loud blasts, deeper for the
+// heavier, and steps back while a menu is open.
+import { HELD, FIGHT_SONG, type Song, type SongId } from "../data/music.ts";
 
 export const SAMPLE_RATE = 44100;
+/** The rate songs are rendered at in the game: half the memory, and nothing in them needs more. */
+export const SONG_RATE = 22050;
 const NOTE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 /** A note name (D4, F#3, Bb2) as its frequency; null for anything else. */
@@ -20,20 +24,25 @@ export const songSteps = (s: Song) => Math.max(...s.voices.map((v) => tokens(v.n
 export const stepSeconds = (s: Song) => 60 / s.bpm / 2;
 
 /** Render a song into two channels of samples, one loop long; notes ringing past the end wrap round to its start (so
- * the loop is seamless). `build` makes one ZzFX sound's samples (ZZFX.buildSamples in the browser and in tests). */
-export function renderSong(song: Song, build: (...p: number[]) => ArrayLike<number>): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
-  const steps = songSteps(song), stepLen = Math.round(stepSeconds(song) * SAMPLE_RATE), len = steps * stepLen;
+ * the loop is seamless). An instrument that swells in holds its note for the eighths written after it ("."), less
+ * half its release. `build` makes one ZzFX sound's samples at `rate` (ZZFX.buildSamples, in the worker and in tests). */
+export function renderSong(song: Song, build: (...p: number[]) => ArrayLike<number>, rate = SAMPLE_RATE): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const steps = songSteps(song), step = stepSeconds(song), stepLen = Math.round(step * rate), len = steps * stepLen;
   const L = new Float32Array(len), R = new Float32Array(len), cache = new Map<string, ArrayLike<number>>();
   for (const voice of song.voices) {
-    const ts = tokens(voice.notes), gl = voice.gain * Math.min(1, 1 - voice.pan), gr = voice.gain * Math.min(1, 1 + voice.pan);
+    const ts = tokens(voice.notes), gl = voice.gain * Math.min(1, 1 - voice.pan), gr = voice.gain * Math.min(1, 1 + voice.pan), held = HELD.includes(voice.inst);
     for (let k = 0; k < steps; k++) {
       const tok = ts[k % ts.length]!;
       if (tok === ".") continue;
       const hz = tok === "x" ? voice.inst[2]! : noteHz(tok);
       if (hz === null) throw new Error(`not a note: ${tok}`);
-      const key = `${voice.inst.join()}@${hz}`;
+      let dots = 0;
+      while (held && dots < ts.length - 1 && ts[(k + 1 + dots) % ts.length] === ".") dots++;
+      const p = [...voice.inst]; p[2] = hz;
+      if (held) p[4] = Math.max(p[4]!, (dots + 1) * step - p[3]! - (p[18] ?? 0) - p[5]! * 0.5);
+      const key = `${p.join()}`;
       let s = cache.get(key);
-      if (!s) { const p = [...voice.inst]; p[2] = hz; s = build(...p); cache.set(key, s); }
+      if (!s) { s = build(...p); cache.set(key, s); }
       const at = k * stepLen;
       for (let i = 0; i < s.length; i++) { const j = (at + i) % len, x = s[i]!; L[j] = L[j]! + x * gl; R[j] = R[j]! + x * gr; }
     }
@@ -41,90 +50,115 @@ export function renderSong(song: Song, build: (...p: number[]) => ArrayLike<numb
   return [L, R];
 }
 
+/** The master limiter's threshold (dB): above it the mix is held down hard, so it never clips. */
+export const LIMIT = { threshold: -6 };
+/** The pan of a sound from world x, with the camera's left edge at camX: where it is on screen, held off the far sides. */
+export const panFrom = (x: number, camX: number, width = 480) => Math.max(-0.8, Math.min(0.8, (x - camX - width / 2) / (width / 2)));
 /** The music bus's level against the sound effects at full: the music sits under the fight. */
-export const MUSIC_BASE = 0.45;
-/** How far the music dips under hitstop, and how fast it comes back (seconds, as a time constant). */
-export const DUCK = { level: 0.4, attack: 0.01, release: 0.12 };
+export const MUSIC_BASE = 0.4;
+/** The music's dip: in (a 3 ms ramp, before the hit's transient has passed) and back (a time constant, seconds). */
+export const DUCK = { in: 0.003, release: 0.12 };
+/** How deep the music dips (its level × this) for a hitstop of so many frames: a light hit, a heavy one, a parry or a finisher. */
+export const duckDepth = (frames: number) => (frames >= 8 ? 0.35 : frames >= 6 ? 0.5 : 0.7);
+/** The music and the effects while a menu is open: stepped back, so the menu's own sounds are heard over them. */
+export const MENU_DIP = 0.5;
 
-/** The buses: the music, the sound effects, the menus; each with the player's level on it. */
+/** The buses: the music, the sound effects, the menus; each with the player's level on it, all under a limiter. */
 export class Mixer {
-  readonly music: GainNode; readonly sfx: GainNode; readonly ui: GainNode;
-  private musicLevel = MUSIC_BASE; private ducked = false;
+  readonly music: GainNode; readonly sfx: GainNode; readonly ui: GainNode; readonly ctx: AudioContext;
+  private musicLevel = MUSIC_BASE; private sfxLevel = 1; private depth = 1; private menuOpen = false;
   /** master: the whole mix's level (ZzFX's own master volume, so the effects keep the loudness they were made at). */
-  readonly ctx: AudioContext;
   constructor(ctx: AudioContext, master: number) {
     this.ctx = ctx;
-    const out = ctx.createGain(); out.gain.value = master; out.connect(ctx.destination);
+    // the whole mix through a limiter: stacked heavy sounds (a heavy blow, his hurt, an explosion) would clip summed
+    const out = ctx.createGain(), limit = ctx.createDynamicsCompressor();
+    out.gain.value = master; out.connect(limit); limit.connect(ctx.destination);
+    limit.threshold.value = LIMIT.threshold; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.08;
     const bus = () => { const g = ctx.createGain(); g.connect(out); return g; };
     this.music = bus(); this.sfx = bus(); this.ui = bus();
     this.music.gain.value = MUSIC_BASE;
   }
+  private musicTarget() { return this.musicLevel * this.depth * (this.menuOpen ? MENU_DIP : 1); }
   /** The player's levels (0..1): music, and sound (the effects and the menus). */
   levels(music: number, sfx: number): void {
-    this.musicLevel = MUSIC_BASE * music; this.sfx.gain.value = sfx; this.ui.gain.value = sfx;
-    this.music.gain.setTargetAtTime(this.musicLevel * (this.ducked ? DUCK.level : 1), this.ctx.currentTime, 0.02);
+    this.musicLevel = MUSIC_BASE * music; this.sfxLevel = sfx; this.ui.gain.value = sfx;
+    this.sfx.gain.value = sfx * (this.menuOpen ? MENU_DIP : 1);
+    this.music.gain.setTargetAtTime(this.musicTarget(), this.ctx.currentTime, 0.02);
   }
-  /** Called every frame: under hitstop the music dips so the hit is heard; it comes back once the clash moves on. */
-  duck(on: boolean): void {
-    if (on === this.ducked) return;
-    this.ducked = on;
-    this.music.gain.setTargetAtTime(this.musicLevel * (on ? DUCK.level : 1), this.ctx.currentTime, on ? DUCK.attack : DUCK.release);
+  /** The music dips to `depth` of its level (1: back up): fast in, before the hit's transient is over; gently out. */
+  duck(depth: number): void {
+    if (depth === this.depth) return;
+    const g = this.music.gain, now = this.ctx.currentTime, down = depth < this.depth;
+    this.depth = depth;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now);
+    if (down) g.linearRampToValueAtTime(this.musicTarget(), now + DUCK.in); else g.setTargetAtTime(this.musicTarget(), now, DUCK.release);
+  }
+  /** A menu open (the chain at rest, the articles): the music and the effects step back under the menu's own sounds. */
+  menu(open: boolean): void {
+    if (open === this.menuOpen) return;
+    this.menuOpen = open;
+    const now = this.ctx.currentTime;
+    this.music.gain.setTargetAtTime(this.musicTarget(), now, 0.05); this.sfx.gain.setTargetAtTime(this.sfxLevel * (open ? MENU_DIP : 1), now, 0.05);
   }
 }
 
 type Loop = { src: AudioBufferSourceNode; gain: GainNode };
-/** Plays the place's song, crossfading when the place changes, with the sea's battle layer faded in and out on top. */
+type Rendered = { key: string; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; rate: number };
+/** Plays the place's song, crossfading when the place changes, with the sea's battle layer faded in and out on top.
+ * Songs are rendered by a worker as they are first wanted; only the place's own (and its layer) are kept. */
 export class Music {
   private buffers = new Map<string, AudioBuffer>();
+  private asked = new Set<string>();
+  private want: SongId | null = null;
   private now: { id: SongId; song: Loop; battle: Loop | null } | null = null;
   private fighting = false;
-  private mixer: Mixer; private build: (...p: number[]) => ArrayLike<number>;
-  constructor(mixer: Mixer, build: (...p: number[]) => ArrayLike<number>) { this.mixer = mixer; this.build = build; }
-
-  /** The songs not yet heard, rendered one at a time while nothing else is (so a new sea starts without a hitch). */
-  private warming = false;
-  private warm(): void {
-    if (this.warming) return;
-    this.warming = true;
-    const unheard = (Object.keys(SONGS) as SongId[]).flatMap((id) => [[id, SONGS[id]], ...(BATTLE_ROOT[id] ? [[`${id}:battle`, battleLayer(id)]] : [])] as [string, Song][]).filter(([k]) => !this.buffers.has(k));
-    const next = () => { const job = unheard.shift(); if (!job) return; this.buffer(job[0], job[1]); setTimeout(next, 400); };
-    setTimeout(next, 1000);
+  private mixer: Mixer; private worker: Worker | null;
+  constructor(mixer: Mixer, worker: Worker | null) {
+    this.mixer = mixer; this.worker = worker;
+    worker?.addEventListener("message", (e: MessageEvent<Rendered>) => {
+      const { key, left, right, rate } = e.data, b = mixer.ctx.createBuffer(2, left.length, rate);
+      b.copyToChannel(left, 0); b.copyToChannel(right, 1);
+      this.buffers.set(key, b); this.asked.delete(key);
+    });
+    worker?.addEventListener("error", (e) => console.error("the music could not be rendered", e)); // (the game plays on without it)
   }
-  private buffer(key: string, song: Song): AudioBuffer {
-    let b = this.buffers.get(key);
-    if (!b) {
-      const [l, r] = renderSong(song, this.build);
-      b = this.mixer.ctx.createBuffer(2, l.length, SAMPLE_RATE); b.copyToChannel(l, 0); b.copyToChannel(r, 1);
-      this.buffers.set(key, b);
-    }
-    return b;
+  private has(id: SongId): boolean {
+    const keys = [id, ...(battleOf(id) ? [`${id}:battle`] : [])];
+    for (const k of keys) if (!this.buffers.has(k) && !this.asked.has(k)) { this.asked.add(k); this.worker?.postMessage(k); }
+    return keys.every((k) => this.buffers.has(k));
   }
-  private loop(buf: AudioBuffer, level: number, at: number): Loop {
+  private loop(buf: AudioBuffer, level: number, at: number, fadeIn: boolean): Loop {
     const ctx = this.mixer.ctx, gain = ctx.createGain(), src = ctx.createBufferSource();
-    gain.gain.value = level; src.buffer = buf; src.loop = true; src.connect(gain); gain.connect(this.mixer.music); src.start(at);
+    gain.gain.value = fadeIn ? 0 : level; if (fadeIn) gain.gain.setTargetAtTime(level, at, 0.15);
+    src.buffer = buf; src.loop = true; src.connect(gain); gain.connect(this.mixer.music); src.start(at);
     return { src, gain };
   }
   private fadeOut(l: Loop, t: number) {
     const ctx = this.mixer.ctx;
-    l.gain.gain.setTargetAtTime(0, ctx.currentTime, t / 3); l.src.stop(ctx.currentTime + t * 2);
+    l.gain.gain.cancelScheduledValues(ctx.currentTime); l.gain.gain.setTargetAtTime(0, ctx.currentTime, t / 3); l.src.stop(ctx.currentTime + t * 2);
   }
 
+  /** What is playing, for the dev hook and the checks: the context's state, the place wanted, the song playing, what is rendered and what is asked for. */
+  state() { return { ctx: this.mixer.ctx.state, want: this.want, playing: this.now?.id ?? null, fighting: this.fighting, rendered: [...this.buffers.keys()], asked: [...this.asked], worker: !!this.worker }; }
   /** Each frame: where he is (null: silence) and whether a ship is being fought. */
   set(id: SongId | null, fighting: boolean): void {
     const ctx = this.mixer.ctx;
     if (ctx.state !== "running") return;
-    if (id !== (this.now?.id ?? null)) {
-      if (this.now) { this.fadeOut(this.now.song, 1); if (this.now.battle) this.fadeOut(this.now.battle, 1); }
-      this.now = null; this.fighting = false;
-      if (id) {
-        const at = ctx.currentTime + 0.05, layer = BATTLE_ROOT[id] !== undefined;
-        this.now = { id, song: this.loop(this.buffer(id, SONGS[id]), 1, at), battle: layer ? this.loop(this.buffer(`${id}:battle`, battleLayer(id)), 0, at) : null };
-        this.warm();
-      }
+    if (id !== this.want) {
+      this.want = id;
+      if (this.now) { this.fadeOut(this.now.song, 1); if (this.now.battle) this.fadeOut(this.now.battle, 1); this.now = null; }
+      this.fighting = false;
+      for (const k of [...this.buffers.keys()]) if (k !== id && k !== `${id}:battle`) this.buffers.delete(k); // (only the place's own are kept)
+    }
+    if (id && !this.now && this.has(id)) {
+      const at = ctx.currentTime + 0.05, layer = this.buffers.get(`${id}:battle`);
+      this.now = { id, song: this.loop(this.buffers.get(id)!, 1, at, true), battle: layer ? this.loop(layer, 0, at, false) : null };
     }
     if (this.now?.battle && fighting !== this.fighting) {
       this.fighting = fighting;
       this.now.battle.gain.gain.setTargetAtTime(fighting ? 1 : 0, ctx.currentTime, fighting ? 0.15 : 0.8);
+      this.now.song.gain.gain.setTargetAtTime(fighting ? FIGHT_SONG : 1, ctx.currentTime, fighting ? 0.15 : 0.8);
     }
   }
 }
+const battleOf = (id: SongId) => id === "baltic" || id === "skerries" || id === "strait";

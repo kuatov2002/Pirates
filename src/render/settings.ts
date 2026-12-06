@@ -2,7 +2,7 @@
 // place on screen a key is named), its pad button drawn as the button; then four levels with their pictures and a
 // bar of ten. The line the cursor is on is lit; a line waiting for its new key blinks. No words.
 import type { Prefs, Articles } from "../ui/settings.ts";
-import { BOUND, LEVELS } from "../ui/settings.ts";
+import { BOUND, LEVELS, RESET_HOLD } from "../ui/settings.ts";
 import type { ActionName } from "../sim/actions.ts";
 import { drawText, keyName } from "./font.ts";
 import { ICON_COLORS } from "./icons.ts";
@@ -59,6 +59,8 @@ export function drawSettings(ctx: CanvasRenderingContext2D, p: Prefs, m: Article
   BOUND.forEach((a, i) => {
     const y = y0 + 7 + i * row, on = m.row === i;
     if (on) { ctx.fillStyle = C.wood4; ctx.fillRect(x0 + 4, y - 3, pw - 8, row - 1); }
+    // heavy held on it: the line fills from the left as the reset charges
+    if (on && m.resetT > 0) { ctx.fillStyle = C.red1; ctx.fillRect(x0 + 4, y + row - 5, Math.round(((pw - 8) * m.resetT) / RESET_HOLD), 2); }
     // a line that just lost its key (or button) to another, or got one back in a swap: lit gold a moment, on that column
     if (m.changed?.row === i && (m.changed.t >> 2) % 2 === 0) { ctx.fillStyle = C.gold2; ctx.fillRect(m.changed.col === 0 ? x0 + 28 : x0 + 138, y - 3, m.changed.col === 0 ? 98 : 42, row - 1); }
     ctx.fillStyle = C.ink; ctx.fillRect(x0 + 8, y - 1, 11, 11); pic(ctx, PICTURE[a], x0 + 9, y);

@@ -2853,7 +2853,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.settings-rebind-pad",
@@ -2863,7 +2863,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.settings-volume",
@@ -2873,7 +2873,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.settings-shake-flash",
@@ -2883,7 +2883,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.controls-in-settings",
@@ -2893,7 +2893,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.death-screen",
@@ -2903,7 +2903,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g9.perf",
@@ -2963,7 +2963,7 @@
       "check script or capture",
       "npm run verify exits 0"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "g10.sakurai-pass1",

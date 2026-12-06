@@ -13,6 +13,7 @@ import { Sfx } from "../audio/sfx.ts";
 import type { SfxName } from "../data/sfx.ts";
 import { W, H } from "./screen.ts";
 import { shakeOffset } from "./shake.ts";
+import { panFrom, duckDepth } from "../audio/music.ts";
 import { paintShip, SAIL, paintSea, paintWaterline } from "./shippaint.ts";
 import type { Level } from "../data/arena.ts";
 import { groundBelow } from "../sim/body.ts";
@@ -111,7 +112,12 @@ export class Presenter {
   ticks(): number { return ++this.frameTicks; }
   /** The voyage's sounds, centred. */
   /** (won: the way home after a won voyage has its own bell; after a death it is the restart) */
-  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry", won = false): void { this.snd(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2); }
+  flowSound(name: "uiMove" | "uiPick" | "sail" | "loot" | "restart" | "hunger" | "buy" | "refuse" | "bell" | "ink" | "home" | "horn" | "greatToll" | "lightning" | "taken" | "seaSplash" | "logEntry", won = false): void {
+    if (name === "uiMove" || name === "uiPick" || name === "buy" || name === "refuse") { this.sfx.play(name, 0, 1, "ui"); return; } // (the chart's and the quay's choices are the menus' own sounds)
+    this.sndScreen(name === "home" ? (won ? "homecoming" : "restart") : name, W / 2);
+  }
+  private lastFreeze = 0; private duckT = 0; private duckD = 1;
+  private duckFor(frames: number, depth: number) { this.duckT = Math.max(this.duckT, frames); this.duckD = Math.min(this.duckD, depth); }
 
   /** Menu sounds, centred. */
   uiSound(name: "uiMove" | "uiPick" | "uiDrop" | "uiBind"): void { this.sfx.play(name, 0, 1, "ui"); }
@@ -120,7 +126,10 @@ export class Presenter {
   fadeIn(frames = 16): void { this.inkIn = this.inkInOf = frames; }
   private inkIn = 0; private inkInOf = 1;
 
-  private snd(name: SfxName, x: number, gain = 1) { this.sfx.play(name, (x - W / 2) / (W / 2), gain); }
+  /** A sound from a place in the world: panned where that place is on screen (the camera scrolls a wide ship). */
+  private snd(name: SfxName, x: number, gain = 1) { this.sndScreen(name, x - this.cam.x, gain); }
+  /** A sound from a place on screen (the centre for the voyage's own sounds; a side for the weather far off). */
+  private sndScreen(name: SfxName, sx: number, gain = 1) { this.sfx.play(name, panFrom(sx, 0, W), gain); }
   private shake(amount: number, dir = 0) {
     this.trauma = Math.min(1, this.trauma + amount);
     this.kick.x += dir * amount * 5;
@@ -129,12 +138,18 @@ export class Presenter {
   /** Called once per sim step with that step's events. */
   consume(w: World): void {
     const feet = (y: number) => y;
+    // the music dips under a hitstop as it begins (deeper for a longer one) and under the loud blasts, then comes back
+    const f = w.player.freeze;
+    if (f > 0 && this.lastFreeze === 0) this.duckFor(f, duckDepth(f));
+    this.lastFreeze = f;
+    if (w.events.some((e) => e.t === "explosion" || e.t === "cannon" || e.t === "yardLand")) this.duckFor(6, 0.5);
+    if (this.duckT > 0) { this.duckT--; this.sfx.mixer.duck(this.duckD); } else { this.duckD = 1; this.sfx.mixer.duck(1); }
     // in the Skerries a monastery bell tolls far off in the fog, now and then: low, soft-edged, never a monk's toll
     if (this.fogBell > 0) this.fogBell--;
     for (const g of this.rings) g.t++; this.rings = this.rings.filter((g) => g.t < 22);
-    if (w.sea === "skerries" && (w.tick + w.seed * 37) % FOG_BELL === FOG_BELL - 1) { this.snd("fogBell", W * 0.2, 0.8); this.fogBell = 90; }
+    if (w.sea === "skerries" && (w.tick + w.seed * 37) % FOG_BELL === FOG_BELL - 1) { this.sndScreen("fogBell", W * 0.2, 0.8); this.fogBell = 90; }
     // in the Strait lightning strikes far off now and then: the light first, the thunder a long beat after it
-    if (w.sea === "strait") { const t = (w.tick + w.seed * 53) % FAR_STORM; if (t === FAR_STORM - 1) this.fogBell = 12; if (t === THUNDER_LAG) this.snd("thunderFar", W * 0.72, 0.9); }
+    if (w.sea === "strait") { const t = (w.tick + w.seed * 53) % FAR_STORM; if (t === FAR_STORM - 1) this.fogBell = 12; if (t === THUNDER_LAG) this.sndScreen("thunderFar", W * 0.72, 0.9); }
     for (const e of w.events) {
       switch (e.t) {
         case "step": this.snd("step", e.x, e.kind === "player" ? 1 : 0.6); break;
@@ -266,7 +281,7 @@ export class Presenter {
         case "fizzle": this.vfx.dust(e.x, e.y, 0, 5); this.snd("fizzle", e.x); break;
         case "ropeCut": this.snd("ropeCut", e.x); this.vfx.dust(e.x, e.y, 0, 3); break;
         case "breach": if (e.strong && w.boss && !this.look) { this.look = { x: e.x, y: e.y - 40, t: LOOK - 30 }; this.smokeAt = { x: w.boss.powder.x, y: w.boss.powder.y, t: 0 }; } this.snd("breach", e.x); this.vfx.splash(e.x, e.y); this.vfx.splinters(e.x, e.y); this.shake(e.strong ? 0.6 : 0.35); break;
-        case "uiMove": this.snd("uiMove", W / 2); break;
+        case "uiMove": this.sndScreen("uiMove", W / 2); break;
         case "board": this.snd("board", e.x); if (e.kind === "breach") { this.vfx.splinters(e.x, e.y - 12); this.vfx.dust(e.x, e.y, 0, 8); } else this.vfx.dust(e.x, e.y, 0, 4); break;
         case "groan": this.snd("groan", e.x); this.shake(0.5, e.dir); break;
         case "flood": this.snd("flood", e.x, 0.6); break;
@@ -287,7 +302,7 @@ export class Presenter {
         case "brace": this.snd("brace", e.x); this.vfx.dust(e.x, e.y, -e.dir, 8); this.vfx.block(e.x + e.dir * 6, e.y - 28, e.y); break;
         case "gunLay": this.snd(e.high ? "layHigh" : "telegraphDanger", e.x, 0.9); this.vfx.tell(e.x, e.y - (e.high ? 22 : 10), true); break;
         case "gunTurn": this.snd("gunTrundle", e.x, 0.8); this.vfx.dust(e.x, e.y, 0, 6); break;
-        case "restart": this.snd("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
+        case "restart": this.sndScreen("restart", W / 2); this.deathFade = 0; this.telegraphs.clear(); break;
       }
     }
     // shake decays in sim time; hitstop does not stop it, which is what makes a freeze read as impact

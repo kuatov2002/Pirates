@@ -1,5 +1,5 @@
-// g8.sfx-full: every sim event and every UI action has a sound, and each sound starts clearly: it reaches a quarter of
-// its peak within 30 ms. The only soft starts are the swells whose softness is their meaning, named here with why.
+// g8.sfx-full: every sim event and every UI action has a sound, and each sound starts clearly: it reaches half
+// its peak within 12 ms. The only soft starts are the swells whose softness is their meaning, named here with why.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { SFX } from "../src/data/sfx.ts";
@@ -17,6 +17,12 @@ const SWELLS: Record<string, string> = {
   thunderFar: "thunder far off: a roll, not a crack (the rod's own lightning is the crack)",
   gust: "wind rising across the deck",
   fogBell: "a bell far off in the fog: a swell instead of a strike",
+  swingHeavy: "a heavy blade's whoosh: it builds through the swing (the hit is its own sound)",
+  sail: "the sails filling as the ship gets under way",
+  flood: "water rushing in through a breach",
+  appear: "a shade rising out of the fog",
+  incense: "a puff of incense from the censer",
+  farStrike: "lightning far off in the storm: the roll, not the crack",
 };
 
 describe("the full sound set", () => {
@@ -29,7 +35,7 @@ describe("the full sound set", () => {
       const k = pres.indexOf(`case "${e}"`);
       expect(k, e).toBeGreaterThan(0);
       const next = pres.indexOf("\n        case ", k + 5), seg = pres.slice(k, next > 0 ? next : k + 800);
-      expect(/this\.snd\(/.test(seg), `${e} plays nothing`).toBe(true);
+      expect(/this\.(snd|sndScreen)\(|this\.sfx\.play\(/.test(seg), `${e} plays nothing`).toBe(true);
     }
   });
   it("every UI and voyage sound names a sound in the bank", () => {
@@ -38,13 +44,13 @@ describe("the full sound set", () => {
     for (const s of ui) expect(Object.keys(SFX), s).toContain(s);
     expect(Object.keys(SFX)).toEqual(expect.arrayContaining(["homecoming", "restart"])); // ("home": the homecoming after a win, the restart after a death)
   });
-  it("each sound starts clearly: a quarter of its peak within 30 ms, but for the named swells", () => {
+  it("each sound starts clearly: half its peak within 12 ms, but for the named swells", () => {
     const soft: string[] = [];
     for (const [name, params] of Object.entries(SFX)) {
       const s = ZZFX.buildSamples(...(params as readonly number[] as number[]));
       let peak = 0; for (const v of s) peak = Math.max(peak, Math.abs(v));
-      const ms = (s.findIndex((v) => Math.abs(v) >= peak * 0.25) / 44100) * 1000;
-      if (ms > 30) soft.push(name);
+      const ms = (s.findIndex((v) => Math.abs(v) >= peak * 0.5) / 44100) * 1000;
+      if (ms > 12) soft.push(name);
     }
     expect(soft.filter((n) => !SWELLS[n])).toEqual([]);
   });

@@ -32,7 +32,7 @@ describe("the UI audit", () => {
   });
   it("the game opens on his own ship: no title screen, the hub is the menu (its bell, its log, its chest, the articles)", () => {
     const main = readFileSync("src/main.ts", "utf8");
-    expect(main).toMatch(/world: query\.has\("run"\) \? createWorld\(1\) : createHub\(\)/);
+    expect(main).toMatch(/world: query\.has\("run"\) \? createWorld\(1\) : createHub\(/);
     expect(readdirSync("src/ui").concat(readdirSync("src/render")).filter((f) => /title|intro|splash/i.test(f))).toEqual([]);
   });
 });

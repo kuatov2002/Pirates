@@ -29,3 +29,33 @@ Findings:
 
 ## Resolution (lead, D115, D116)
 All blockers and majors are fixed, and most minors. Left: no test of applyPrefs reaching the presenter (main.ts cannot load outside a browser; the critic measured it); the text-pinning test stays beside the new behaviour tests.
+
+## Pass 2 (feel-critic, 2026-12-06)
+
+Real held keys (40–700 ms) and a fake pad against the dev server; the music bus measured through an analyser.
+
+| Feature | Verdict |
+|---|---|
+| g9.settings-rebind-kb | PASS |
+| g9.settings-rebind-pad | PASS |
+| g9.settings-volume | PASS |
+| g9.settings-shake-flash | PASS |
+| g9.controls-in-settings | PASS |
+| g9.death-screen | PASS |
+| g9.menu | FAIL (M1) |
+| g9.ui-bans | PASS |
+
+Every pass-1 finding is fixed (B1 on keys and pad, M1–M7, B2).
+
+New:
+- **M1 (major):** with a voyage kept from an earlier session, the chest hands over an heirloom and the kept voyage then drops it.
+- m1: songs rendered on the main thread freeze frames in the first seconds.
+- m2: the sinking ship sits under its node's icon and starts going down while the chart is still black.
+- m3: heavy resets a line on a single tap; only a line's first slot can be rebound.
+- m4: the chart draws stores and coins differently from the quay.
+- m5: the music plays on through his fall.
+- m6: on the pad, A brings him home but does not ring the bell.
+- m7: some tests read source text or skip the real path.
+
+## Resolution (lead, D119)
+The seven features that passed are marked. M1 and m1, m2, m3 (the hold), m4, m5 and m6 are fixed; g9.menu goes back for review. Left: rebinding a line's second slot; tests that read source text where main.ts cannot run outside a browser.

@@ -2,11 +2,13 @@
 // that had it; the pause keys never given away), heavy puts a line back, the levels move in tenths and stay in 0..1,
 // and everything is kept between sessions (a page that cannot be read gives the defaults, not a broken game).
 import { describe, it, expect, vi } from "vitest";
-import { openArticles, stepArticles, defaultPrefs, loadPrefs, savePrefs, BOUND, LEVELS, PREFS_KEY } from "../src/ui/settings.ts";
+import { openArticles, stepArticles, defaultPrefs, loadPrefs, savePrefs, BOUND, LEVELS, PREFS_KEY, RESET_HOLD } from "../src/ui/settings.ts";
 import { A } from "../src/sim/actions.ts";
 
 const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 const row = (a: string) => BOUND.indexOf(a as never);
+/** Heavy held on the line until it is put back (RESET_HOLD frames); the last step's sound. */
+const holdHeavy = (m: ReturnType<typeof openArticles>, p: ReturnType<typeof defaultPrefs>) => { let s = null; for (let i = 0; i < RESET_HOLD; i++) s = stepArticles(m, p, i ? 0 : A.heavy, null, null, A.heavy); stepArticles(m, p, 0, null, null, 0); return s; };
 
 describe("the ship's articles", () => {
   it("a key line takes the next key pressed, and takes it from the line that had it", () => {
@@ -36,7 +38,9 @@ describe("the ship's articles", () => {
   it("heavy puts a line back to the ship's own; pause closes the page", () => {
     const p = defaultPrefs(), m = openArticles(); m.row = row("jump");
     stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, "KeyX", null);
-    expect(stepArticles(m, p, A.heavy, null, null)).toBe("uiDrop"); expect(p.keys.jump).toEqual(defaultPrefs().keys.jump);
+    stepArticles(m, p, A.heavy, null, null, A.heavy); stepArticles(m, p, 0, null, null, 0); // a tap does nothing
+    expect(p.keys.jump).toEqual(["KeyX"]);
+    expect(holdHeavy(m, p)).toBe("uiDrop"); expect(p.keys.jump).toEqual(defaultPrefs().keys.jump);
     expect(stepArticles(m, p, A.pause, null, null)).toBe("close");
   });
   it("the levels move in tenths, left and right, and stay between 0 and 1", () => {
@@ -85,7 +89,7 @@ describe("the ship's articles", () => {
     const p = defaultPrefs(), m = openArticles();
     for (let i = 0; i < 2000; i++) {
       m.row = rnd(BOUND.length); m.col = rnd(2) as 0 | 1; m.waiting = false; m.mute = false;
-      if (rnd(4) === 0) stepArticles(m, p, A.heavy, null, null);
+      if (rnd(4) === 0) holdHeavy(m, p);
       else { stepArticles(m, p, A.light, null, null); stepArticles(m, p, 0, m.col === 0 ? keys[rnd(keys.length)]! : null, m.col === 1 ? rnd(16) : null); }
       for (const a of BOUND) { expect(p.keys[a].length, `${i} ${a} keys`).toBeGreaterThan(0); expect(p.pad[a].length, `${i} ${a} pad`).toBeGreaterThan(0); }
       const ks = BOUND.flatMap((a) => p.keys[a]), bs = BOUND.flatMap((a) => p.pad[a]);

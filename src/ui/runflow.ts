@@ -47,7 +47,7 @@ export const AFTER_WIN = 90; // the beat between the last foe falling and the st
 // the end of a lost voyage: the world's own death beat plays out (the slow fall, then the dark round him) for `beat`
 // frames; then the chart, where his boat goes down, under the water at `under`; a press after `hold` takes him home,
 // stood on the yard by the bell (one swing and he sets out again)
-export const DEATH_END = { beat: 100, under: 34, hold: 60, dark: 20, open: 16 }; // (dark: the beat's last frames close to black; open: the chart opens out of it)
+export const DEATH_END = { beat: 100, under: 46, hold: 60, dark: 20, open: 16 }; // (dark: the beat's last frames close to black; open: the chart opens out of it)
 // the end of a won voyage (render/voyageend.ts): the captains' emblems from `captain`, `gap` apart, his own blows at
 // `carried` (a captain's blow lands `glint` later, when the glint from his emblem reaches it), his ship sailing in from
 // `ship`, the sun up from `dawn`. Each beat's frame arrives over `rise` frames before it; its picture snaps in, whole,
@@ -67,10 +67,11 @@ export const unlockLands = (i: number) => END.ship + END.sail + END.rise + END.g
 export const wonHold = (fl: RunFlow) => { const n = endUnlocks(fl).length; return n ? Math.max(VOYAGE_WON, unlockLands(n - 1) + 30) : VOYAGE_WON; };
 /** Which song is playing, and whether a ship is being fought under it: home on his own ship and as he sails home from
  * a won voyage; the quay's on the quay; the sea's on its chart and its ships, its battle layer over it while a ship is
- * fought; silence as his boat goes down. A practice scene off the voyage is a fight in the first sea. */
+ * fought; silence from the blow that killed him as his boat goes down. A practice scene off the voyage is a fight in the first sea. */
 export function musicFor(fl: RunFlow | null, w: World): [SongId | null, boolean] {
   if (!fl) return [w.hub ? "hub" : "baltic", !w.hub];
   if (fl.port) return ["port", false];
+  if (fl.world?.phase === "dead") return [null, false]; // (silence from the blow that killed him)
   if (fl.run.state === "won") return ["hub", false];
   if (fl.run.state === "dead") return [null, false];
   return [SEA_SONGS[fl.run.sea] ?? "strait", !!fl.world && fl.world.phase === "fight"];

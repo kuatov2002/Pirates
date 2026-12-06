@@ -61,8 +61,12 @@ function reset<T>(lines: Record<ActionName, T[]>, own: Record<ActionName, T[]>, 
 // that line is to be given (the next one pressed); mute: a key or button just given, still held (nothing counts until
 // all is let go: held, it would read as a press of what it now does); changed: a line that just lost or got a key, lit
 // a moment; preview: a level just moved, shown on the page (the shake shakes it, the flash flashes it)
-export interface Articles { row: number; col: 0 | 1; waiting: boolean; mute: boolean; changed: { row: number; col: 0 | 1; t: number } | null; preview: { level: Level; t: number } | null }
-export const openArticles = (col: 0 | 1 = 0): Articles => ({ row: 0, col, waiting: false, mute: false, changed: null, preview: null });
+// resetT: heavy held on a line, charging to put it back to the ship's own (a tap does nothing: a binding is not undone
+// by a slip of the finger)
+export interface Articles { row: number; col: 0 | 1; waiting: boolean; mute: boolean; changed: { row: number; col: 0 | 1; t: number } | null; preview: { level: Level; t: number } | null; resetT: number }
+export const openArticles = (col: 0 | 1 = 0): Articles => ({ row: 0, col, waiting: false, mute: false, changed: null, preview: null, resetT: 0 });
+/** Frames heavy is held on a line to put it back to the ship's own. */
+export const RESET_HOLD = 30;
 export type ArticlesSound = "uiMove" | "uiPick" | "uiDrop" | "uiBind" | "close";
 const STEP = 0.1;
 // keys that are the browser's or the system's, never the game's: refused while a line waits
@@ -93,11 +97,13 @@ export function stepArticles(m: Articles, p: Prefs, pressed: number, key: string
   if (m.row < BOUND.length) {
     if (dx) { m.col = m.col ? 0 : 1; return "uiMove"; }
     if (pressed & (A.light | A.jump)) { m.waiting = true; return "uiPick"; }
-    if (pressed & A.heavy) { // (heavy: this line back to the ship's own)
+    if (held & A.heavy) { // (heavy held: this line back to the ship's own)
+      if (++m.resetT < RESET_HOLD) return m.resetT === 1 ? "uiMove" : null;
       const a = BOUND[m.row]!, d = defaultPrefs(), lost = m.col === 0 ? reset(p.keys, d.keys, a) : reset(p.pad, d.pad, a);
-      m.changed = lost ? { row: BOUND.indexOf(lost), col: m.col, t: 0 } : null; m.mute = true;
+      m.changed = lost ? { row: BOUND.indexOf(lost), col: m.col, t: 0 } : null; m.mute = true; m.resetT = 0;
       return "uiDrop";
     }
+    m.resetT = 0;
     return null;
   }
   const lv = LEVELS[m.row - BOUND.length]!;

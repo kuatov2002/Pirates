@@ -2,7 +2,7 @@
 // world's slow fall and the dark round him) and cannot be pressed through; then the chart, where his boat goes down
 // with a splash; a press after the hold takes him home stood on the yard by the bell, where one swing sets out again.
 import { describe, it, expect } from "vitest";
-import { startRun, stepFlow, DEATH_END, SAIL_FRAMES } from "../src/ui/runflow.ts";
+import { startRun, stepFlow, musicFor, DEATH_END, SAIL_FRAMES } from "../src/ui/runflow.ts";
 import { createHub } from "../src/sim/hub.ts";
 import { step } from "../src/sim/world.ts";
 import { A } from "../src/sim/actions.ts";
@@ -43,6 +43,32 @@ describe("the end of a lost voyage", () => {
     w.prevHeld = A.light; // (as runStep hands it over)
     for (let i = 0; i < 8; i++) step(w, A.light);
     expect(w.hub!.bell.ring).toBe(0); expect(w.hub!.sailIn).toBe(0);
+  });
+  it("home from a loss, a jump at the bell rings it too (A on the pad brought him home); once he leaves the yard, a jump is a jump", () => {
+    const w = createHub(true);
+    for (let i = 0; i < 4; i++) step(w, 0);
+    step(w, A.jump);
+    expect(w.hub!.bell.ring).toBeGreaterThan(0);
+    const v = createHub(true);
+    v.player.y -= 30; step(v, 0); // (off the yard)
+    for (let i = 0; i < 30; i++) step(v, 0);
+    step(v, A.jump); expect(v.hub!.bell.ring).toBe(0);
+  });
+  it("the music falls silent from the blow that kills him, not only when his boat goes down", () => {
+    const fl = startRun(4); stepFlow(fl, A.light); stepFlow(fl, 0);
+    for (let i = 0; i < SAIL_FRAMES + 2; i++) stepFlow(fl, 0);
+    expect(musicFor(fl, fl.world!)[0]).not.toBe(null);
+    fl.world!.phase = "dead"; expect(musicFor(fl, fl.world!)).toEqual([null, false]);
+  });
+  it("with a voyage kept, the chest rattles shut and offers nothing (an heirloom waits for a new voyage)", () => {
+    for (const kept of [true, false]) {
+      const w = createHub(false, kept), c = w.hub!.chest;
+      w.player.x = c.x - 14; w.player.y = c.y; w.player.facing = 1; w.player.onGround = true;
+      const seen: string[] = [];
+      for (let i = 0; i < 30; i++) { step(w, i === 0 ? A.light : 0); seen.push(...w.events.map((e) => e.t)); }
+      expect(seen).toContain("chestHit");
+      expect(seen.includes("chestOpen"), `kept ${kept}`).toBe(!kept);
+    }
   });
   it("home from a won voyage (or at the start) he comes up the side as before, not at the bell", () => {
     const at = createHub(true).player, plain = createHub().player;

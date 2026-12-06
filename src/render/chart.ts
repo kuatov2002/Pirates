@@ -8,6 +8,7 @@ import { choices, legCost, fairLegs, type SeaNode } from "../sim/run.ts";
 import { C } from "./scene.ts";
 import { W, H } from "./screen.ts";
 import { drawVoyageEnd } from "./voyageend.ts";
+import { storesBarrel, coin } from "./port.ts";
 
 // 13x9 icons: # ink outline, w hull wood, s sail, r red, o gold, g pale ghost-green, k storm grey, l lamp
 export const SHIP_ICONS: Record<string, readonly string[]> = {
@@ -60,7 +61,7 @@ function boat(ctx: CanvasRenderingContext2D, x: number, y: number) {
  * she was: she rolls bow first, her mast snaps and falls aft, she slides under with a splash; then the rings spread,
  * the last air comes up, and the water closes (its line fades with the rings). */
 function sinking(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, tick: number) {
-  const under = DEATH_END.under, u = Math.min(1, t / under), wl = y + 6;
+  const under = DEATH_END.under - DEATH_END.open, u = Math.max(0, Math.min(1, t / under)), wl = y + 6;
   const roll = Math.round(u * 7), down = Math.round(u * u * 22);
   // a pixel of her, rolled (the bow, to the right, goes down first) and sunk: nothing under the water is drawn
   const px = (dx: number, dy: number, col: string) => { const yy = y + dy + down + Math.round((roll * dx) / 12); if (yy >= wl) return; ctx.fillStyle = col; ctx.fillRect(x + dx, yy, 1, 1); };
@@ -134,6 +135,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   // the nodes
   for (const n of sea.nodes) {
     const p = nodeXY(fl, n), open = opts.includes(n), done = run.visited.includes(n.id);
+    if (run.state === "dead" && run.at === n.id) continue; // (where he went down: only his ship there, nothing over her)
     icon(ctx, n.kind === "boarding" ? n.ship! : n.kind, p.x, p.y, !open && !done && run.at !== n.id);
     if (open && opts[fl.cursor] === n) {
       const pulse = (tick >> 3) % 2;
@@ -146,18 +148,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
   if (fl.sailing) { const b = nodeXY(fl, fl.sailing.to), t = fl.sailing.t / SAIL_FRAMES; bp = { x: start.x + (b.x - start.x) * t, y: start.y + (b.y - start.y) * t + Math.sin(tick / 5) }; }
   const bx = Math.round(bp.x), by = Math.round(bp.y) + 10;
   if (run.state !== "dead") boat(ctx, bx, by);
-  // the stores and the hero's health
-  // the purse: a row of coins under the stores, new ones blinking
+  // the purse, then the stores under it, drawn as on the quay; new ones blink (the stores pop in) while they are fresh
   for (let i = 0; i < run.gold && i < 30; i++) {
     const fresh = fl.gainedT > 0 && i >= run.gold - fl.goldGained;
     if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
-    ctx.fillStyle = C.ink; ctx.fillRect(8 + i * 6, 32, 5, 5); ctx.fillStyle = C.gold2; ctx.fillRect(9 + i * 6, 33, 3, 3);
+    coin(ctx, 9 + i * 6, 30, true);
   }
-  // the stores: new ones pop in and blink while they are fresh
   for (let i = 0; i < Math.max(run.provisions, 0) && i < 20; i++) {
     const fresh = fl.gainedT > 0 && i >= run.provisions - fl.gained;
     if (fresh && (fl.gainedT >> 2) % 2 === 0) continue;
-    barrel(ctx, 8 + i * 7, 22 - (fresh ? Math.round(fl.gainedT / 20) : 0), true);
+    storesBarrel(ctx, 9 + i * 8, 40 - (fresh ? Math.round(fl.gainedT / 20) : 0));
   }
   for (let i = 0; i < 4; i++) {
     const x = 10 + i * 10, y = 10, full = i < run.hp;
@@ -171,7 +171,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, fl: RunFlow, tick: numb
     // the end of a voyage: the boat sunk; a won one has its own sequence (render/voyageend.ts)
     if (run.state === "won") { drawVoyageEnd(ctx, fl, tick); return; }
     else {
-      sinking(ctx, bx, by, fl.endT, tick);
+      sinking(ctx, bx, by, fl.endT - DEATH_END.open, tick); // (she starts down once the chart is out of the black)
       if (fl.endT < DEATH_END.open) { ctx.globalAlpha = 1 - fl.endT / DEATH_END.open; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } // (out of the black his fall closed to)
     }
   }

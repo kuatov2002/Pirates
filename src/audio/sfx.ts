@@ -7,7 +7,8 @@ import { Mixer, Music } from "./music.ts";
 export class Sfx {
   private bank = new Map<SfxName, AudioBuffer[]>();
   readonly mixer = new Mixer(ZZFX.audioContext, ZZFX.volume);
-  readonly music = new Music(this.mixer, (...p: number[]) => ZZFX.buildSamples(...p));
+  // (no Worker outside a browser: the game's checks run without music)
+  readonly music = new Music(this.mixer, typeof Worker === "undefined" ? null : new Worker(new URL("./musicworker.ts", import.meta.url), { type: "module" }));
 
   constructor() {
     const ctx = ZZFX.audioContext;

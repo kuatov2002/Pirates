@@ -350,7 +350,7 @@ export function step(w: World, held: number): void {
   stepBoss(w);
   stepBelfry(w);
   stepBattery(w);
-  stepHub(w);
+  stepHub(w, pressed);
   stepHeel(w);
   drown(w);
   stepHazards(w);
